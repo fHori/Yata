@@ -86,6 +86,9 @@ func NewRouter(d *Deps) http.Handler {
 		// Reject state-changing requests browsers mark as cross-site — simple
 		// POSTs skip CORS preflight, so this is the only thing stopping a
 		// malicious web page from blindly POSTing at a reachable instance.
+		// A credential-push token works on its two routes only; refuse it
+		// everywhere else before any other auth looks at the request.
+		api.Use(credTokenGate)
 		api.Use(blockCrossSite(d))
 		// Public — reachable without a session.
 		api.Get("/version", func(w http.ResponseWriter, _ *http.Request) {
@@ -103,11 +106,16 @@ func NewRouter(d *Deps) http.Handler {
 			ro.Get("/history/series", getHistorySeries(d))
 		})
 
+		// Credential push (credentials.go) — a cred token only; the login
+		// session does not work here.
+		registerCredRoutes(api, d)
+
 		// Everything else requires a valid session once an account is
 		// configured (basic auth to protect open ports).
 		api.Group(func(pr chi.Router) {
 			pr.Use(requireAuth(d))
 			registerTokens(pr, d)
+			registerCredTokens(pr, d)
 			registerTrackers(pr, d)
 			registerStats(pr, d)
 			registerScrape(pr, d)

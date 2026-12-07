@@ -225,6 +225,28 @@ func (d *DB) migrate() error {
 			created_at   INTEGER NOT NULL,
 			last_used_at INTEGER NOT NULL DEFAULT 0
 		)`,
+		// Credential-push tokens (credtokens.go): write-only, one tracker each.
+		// Only the SHA-256 hash is stored; the plaintext is shown once.
+		`CREATE TABLE IF NOT EXISTS cred_tokens (
+			id           TEXT PRIMARY KEY,
+			tracker_id   TEXT NOT NULL,
+			name         TEXT NOT NULL,
+			kind         TEXT NOT NULL DEFAULT 'manual', -- manual | userscript
+			prefix       TEXT NOT NULL,                  -- display hint (yatac_xxxx…)
+			hash         TEXT NOT NULL UNIQUE,           -- sha256 hex of the token
+			created_at   INTEGER NOT NULL,
+			last_used_at INTEGER NOT NULL DEFAULT 0
+		)`,
+		`CREATE INDEX IF NOT EXISTS idx_cred_tokens_tracker ON cred_tokens (tracker_id)`,
+		// When a credential last arrived through a cred token, per tracker and
+		// kind — what tells "pushed, not yet confirmed by a scrape" apart.
+		`CREATE TABLE IF NOT EXISTS credential_pushes (
+			tracker_id TEXT NOT NULL,
+			kind       TEXT NOT NULL,              -- session | api_key
+			pushed_at  INTEGER NOT NULL,           -- unix seconds
+			source     TEXT NOT NULL DEFAULT '',
+			PRIMARY KEY (tracker_id, kind)
+		)`,
 		// Last outcome per contact channel (checks.go) — the Trackers table's
 		// status column. A snapshot, replaced on every attempt.
 		`CREATE TABLE IF NOT EXISTS tracker_checks (
@@ -461,6 +483,8 @@ func (d *DB) WipeData() error {
 		`DELETE FROM connection_daily`,
 		`DELETE FROM tracker_checks`,
 		`DELETE FROM api_tokens`, // a recovery reset revokes integrations too
+		`DELETE FROM cred_tokens`,
+		`DELETE FROM credential_pushes`,
 	} {
 		if _, err := d.sql.Exec(q); err != nil {
 			return err
@@ -480,6 +504,8 @@ func (d *DB) DeleteTracker(trackerID string) error {
 		`DELETE FROM connection_daily WHERE tracker_id = ?`,
 		`DELETE FROM tracker_checks WHERE tracker_id = ?`,
 		`DELETE FROM group_ladders WHERE tracker_id = ?`,
+		`DELETE FROM cred_tokens WHERE tracker_id = ?`, // its push tokens die with it
+		`DELETE FROM credential_pushes WHERE tracker_id = ?`,
 	} {
 		if _, err := d.sql.Exec(q, trackerID); err != nil {
 			return err

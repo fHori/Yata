@@ -14,6 +14,9 @@ Two things to know up front:
   endpoints documented here. It cannot add/edit/delete anything, and it can
   never read tracker credentials (API keys, session cookies) — those endpoints
   require the login session.
+- **Cookie sync tokens are write-only and bound to one tracker.** They can
+  replace that tracker's session cookie or API key and report whether it still
+  works, nothing else. See [Credential push](#credential-push).
 
 Base URL: `http://<your-yata-host>:8420` (default port).
 
@@ -191,6 +194,66 @@ Points are `[unixSeconds, value]` tuples, oldest first.
 
 ---
 
+## Credential push
+
+A separate token type lets a client keep one tracker's credentials current
+without a Yata login — typically the userscript from **Generate userscript**
+in a tracker's settings, which reads the tracker's cookies in your browser and
+sends them when they change.
+
+- Format `yatac_` + 40 hex characters, bound to one tracker. Sent as
+  `Authorization: Bearer yatac_…` only: no `X-Api-Token`, no `?token=`.
+- Works on the two routes below and nowhere else; any other route answers
+  `403 {"error": "cred_token_not_allowed"}`. The login session does not work
+  on these routes, and an instance with no account still requires a token.
+- Generating a userscript revokes the previous script's token. Revoke any
+  token in **Settings → Integrations → Cookie sync**. Deleting the tracker
+  revokes its tokens.
+- Create a token for your own client with `POST /api/cred-tokens`
+  `{"tracker_id": "…", "name": "…"}` (login session); the response carries the
+  plaintext once.
+
+### `PUT /api/trackers/{id}/credentials`
+
+```json
+{ "session_cookie": "session=…; remember=…", "api_key": null, "source": "userscript" }
+```
+
+```json
+{ "ok": true, "changed": true, "has_session": true, "has_key": true, "updated_at": "2026-12-07T13:10:01Z" }
+```
+
+- Only the fields present are written; `null` or absent leaves a value alone.
+- Pushing the value Yata already holds returns `"changed": false` and writes
+  nothing.
+- A push never triggers a scrape: the new cookie is used on the next one the
+  tracker's limits allow.
+- Values may not contain control characters; cookies are capped at 8 KB.
+- 30 pushes per token per hour, then `429`.
+
+### `GET /api/credentials/status`
+
+```json
+{
+  "tracker_id": "71bf71f14e7e02c3",
+  "session": {
+    "state": "outdated", "since": "2026-12-06T22:41:00Z", "reason": "session_expired",
+    "fingerprint": "9f2c41ab07de", "checked_at": "2026-12-07T09:41:00Z",
+    "pending_verify": false, "verifiable": true
+  },
+  "api_key": { "state": "ok", "fingerprint": "0c1d77e2a9b4", "pending_verify": false, "verifiable": true }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `state` | `missing` (nothing stored), `ok`, or `outdated` (the tracker rejected it on the latest attempt). The cookie's state is the one behind the *Session cookie expired* alert. |
+| `fingerprint` | First 12 hex characters of the SHA-256 of the stored value. Compare against your own to decide whether to push. |
+| `pending_verify` | A push arrived after the latest check, so `state` still describes the previous value until the next scrape or Test. |
+| `verifiable` | `false` when Yata never uses the credential (scraping off for this tracker), so `state` cannot change. |
+
+---
+
 ## Errors
 
 Errors are JSON with an `error` key and a matching HTTP status:
@@ -198,6 +261,8 @@ Errors are JSON with an `error` key and a matching HTTP status:
 | Status | Body | When |
 |---|---|---|
 | `401` | `{"error": "unauthorized"}` | Missing/invalid/revoked token (and no login session). |
+| `403` | `{"error": "…"}` | A cookie sync token used outside its two routes, or on another tracker. |
+| `429` | `{"error": "rate_limited"}` | Too many credential pushes on one token. |
 | `404` | `{"error": "not_found"}` | Unknown resource. |
 | `400` | `{"error": "…"}` | A bad parameter, e.g. a `limit` that is not a positive integer. |
 | `500` | `{"error": "store_error"}` | Database problem — check Settings → Logs. |

@@ -1,7 +1,7 @@
 // api.ts — all HTTP calls to the Go backend (v2 unified-stats API)
 // To add a new endpoint: add a typed function here. Nothing else needs changing.
 import type {
-  AlertRule, AlertsResponse, ApiTokenInfo, AppSettings, AuthStatus, BackupsResponse, DefsPayload, DefsReloadResult,
+  AlertRule, AlertsResponse, ApiTokenInfo, CredTokenInfo, AppSettings, AuthStatus, BackupsResponse, DefsPayload, DefsReloadResult,
   DetectTypeResponse, DryRunResult,
   HistorySeriesResponse,
   LogsResponse, NotificationConfig, NotificationsPatch, NotifyDestination, PathwayFromResponse, PathwayPathsResponse, PathwayPinnedResponse,
@@ -271,6 +271,34 @@ export const createApiToken = (name: string) =>
 
 export const revokeApiToken = (id: string) =>
   call<{ ok: boolean }>(`/api/tokens/${id}`, { method: 'DELETE' });
+
+// ── Credential-push tokens (cookie sync) ──────────────────────────────────
+
+export const fetchCredTokens = () => call<CredTokenInfo[]>('/api/cred-tokens');
+
+export const revokeCredToken = (id: string) =>
+  call<{ ok: boolean }>(`/api/cred-tokens/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+/** Generate a tracker's userscript. Not JSON, so it skips call(): the body is
+ *  the script, and a failure carries Yata's usual {"error": …}. */
+export async function generateUserscript(trackerId: string): Promise<{ ok: boolean; script?: Blob; filename?: string; error?: string }> {
+  try {
+    const res = await fetch(`/api/trackers/${encodeURIComponent(trackerId)}/userscript`, {
+      method: 'POST',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ yata_url: location.origin }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({})) as { error?: string };
+      if (res.status === 401 && data.error === 'unauthorized') onUnauthorized?.();
+      return { ok: false, error: data.error ?? `HTTP ${res.status}` };
+    }
+    const m = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '');
+    return { ok: true, script: await res.blob(), filename: m?.[1] ?? 'yata.user.js' };
+  } catch {
+    return { ok: false, error: 'network error' };
+  }
+}
 
 // ── Settings ──────────────────────────────────────────────────────────────
 

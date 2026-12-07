@@ -33,6 +33,7 @@ Everything lives in two files next to the binary (or in `./data` under Docker).
 | Your Yata password hash and 2FA secret | `yata.db` | Your dashboard account |
 | Live login sessions | `yata.db` | **Is logged in as you** — no password needed |
 | Read-only API token hashes | `yata.db` | Nothing directly (only hashes are kept); a live token reads stats, never credentials |
+| Cookie sync token hashes | `yata.db` | Nothing directly; a live token (it sits in plain text in its userscript) can replace one tracker's cookie or API key and read a 12-character fingerprint of it, never the value |
 | Stats and history | `yata.db` | Your ratio, buffer and account age per tracker — personal, not secret |
 
 Two things are worse than they look: a **session cookie** is site access, not

@@ -4,6 +4,14 @@ All notable changes to Yata, newest first. Versions are date-based builds:
 `Beta-YYYYMMDD[letter]`.
 
 
+## [Beta-20261207-fhori.1]
+
+Fork release of upstream Beta-20261207. Docker image: `ghcr.io/fhori/yata:latest` (or `:Beta-20261207-fhori.1`).
+
+### Added
+
+- **Cookie sync**: *Generate userscript* in a tracker's settings downloads a Tampermonkey script that sends the tracker's session cookie to Yata when it changes, using a token that can only update that tracker's credentials; see the API reference.
+
 ## [Beta-20261207]
 
 ### Added

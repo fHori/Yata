@@ -41,6 +41,13 @@ func blockCrossSite(d *Deps) func(http.Handler) http.Handler {
 				next.ServeHTTP(w, r)
 				return
 			}
+			// The cred routes authenticate by bearer token alone and never
+			// read the session cookie, so there is nothing to forge — and a
+			// userscript manager's request may carry an extension Origin.
+			if isCredRoute(r.URL.Path) {
+				next.ServeHTTP(w, r)
+				return
+			}
 			if crossSite(r) {
 				d.logWarnf("security: blocked cross-site %s %s from %s (origin %q)",
 					r.Method, r.URL.Path, clientIP(d, r), r.Header.Get("Origin"))
