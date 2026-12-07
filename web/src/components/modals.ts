@@ -22,6 +22,7 @@ import { commonDeadline, fanDeadline, goalDateControlHtml, wireGoalDateUI } from
 import { renderTestDetail } from './trackerTest';
 import { sameOrigin } from './qui';
 import type { ToastType } from './toast';
+import { toast } from './toast';
 import { appSettings, groupDefs, strOf } from '../state';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1364,6 +1365,9 @@ export function openEditModal(
   setPlaceholder('modal-key', t.has_key ? `${MASKED_KEY} = keep current key` : 'Your API token');
 
   setVal('modal-session-cookie', t.has_session ? MASKED_KEY : '');
+  // The userscript reads cookies on the tracker's own page, which GM_cookie
+  // and crypto.subtle only allow over https.
+  if (/^https:\/\//i.test(t.url)) show('modal-userscript-row');
   setPlaceholder('modal-session-cookie',
     t.has_session ? `${MASKED_KEY} = keep current cookie` : 'Paste cookie string from browser DevTools');
   // Best-effort default before defs are confirmed loaded: visible unless
@@ -3536,6 +3540,7 @@ function clearModal() {
   _editBaseline = null;
   _editPanel++;
   hide('modal-url-cred-hint');
+  hide('modal-userscript-row'); // edit mode only — needs a saved tracker
   // Reset the target builder + group summary between trackers.
   _editTargets = {};
   _editDeadlines = {};
@@ -3667,4 +3672,30 @@ function renderGroupHint(trackerKey: string, groupName: string): void {
   hintEl.innerHTML = `<div class="target-group-hint-wrap">${namePart}${bodyPart}${goalPart}</div>`;
   hintEl.style.display = '';
   wireGoalDateUI(hintEl);
+}
+
+/** "Generate userscript" — downloads a Tampermonkey script for the open
+ *  tracker. Each one carries a fresh token and revokes the previous script's. */
+export async function generateUserscript(btn?: HTMLButtonElement): Promise<void> {
+  const id = getVal('modal-tracker-id');
+  if (!id) return;
+  if (btn) btn.disabled = true;
+  try {
+    const res = await api.generateUserscript(id);
+    if (!res.ok || !res.script) {
+      toast(`Could not generate userscript: ${res.error ?? 'unknown error'}`, 'error');
+      return;
+    }
+    const url = URL.createObjectURL(res.script);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = res.filename ?? 'yata.user.js';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Userscript downloaded. Any earlier one for this tracker stopped working.', 'success');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }

@@ -276,6 +276,18 @@ export interface ApiTokenInfo {
   last_used_at: number; // unix seconds; 0 = never used
 }
 
+/** One credential-push token from GET /api/cred-tokens. */
+export interface CredTokenInfo {
+  id: string;
+  tracker_id: string;
+  tracker_name: string;
+  name: string;
+  kind: 'manual' | 'userscript';
+  prefix: string;       // display hint (yatac_xxxxxxxx…)
+  created_at: number;   // unix seconds
+  last_used_at: number; // unix seconds; 0 = never used
+}
+
 /** One tracker/field line from GET /api/history/series. */
 export interface HistorySeries {
   tracker_id: string;

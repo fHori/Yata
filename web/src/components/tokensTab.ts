@@ -2,7 +2,7 @@
 // Read-only integration tokens: list / create (plaintext shown ONCE) / revoke.
 // The token itself only unlocks the read-only endpoints (see docs/API.md).
 import * as api from '../api';
-import type { ApiTokenInfo } from '../types';
+import type { ApiTokenInfo, CredTokenInfo } from '../types';
 import { jsId, esc } from '../utils/format';
 import { toast } from './toast';
 
@@ -159,4 +159,50 @@ export async function revokeApiToken(id: string, btn?: HTMLButtonElement): Promi
   }
   toast('Token revoked', 'success');
   await loadApiTokens();
+}
+
+// ── Cookie sync (credential-push) tokens ────────────────────────────────────
+// Created by "Generate userscript" on a tracker; listed here to revoke.
+
+/** Load + render the cookie-sync token list. Called when Integrations opens. */
+export async function loadCredTokens(): Promise<void> {
+  const list = el('s-cred-token-list');
+  if (!list) return;
+  const { ok, data } = await api.fetchCredTokens();
+  if (!ok) {
+    list.innerHTML = '<span style="font-size:12px;color:var(--text3);font-style:italic">Could not load tokens.</span>';
+    return;
+  }
+  renderCredList(data);
+}
+
+function renderCredList(tokens: CredTokenInfo[]) {
+  const list = el('s-cred-token-list');
+  if (!list) return;
+  if (!tokens.length) {
+    list.innerHTML = '<span style="font-size:12px;color:var(--text3);font-style:italic">None yet.</span>';
+    return;
+  }
+  list.innerHTML = tokens.map(t => `
+    <div class="token-row" data-token-id="${esc(t.id)}">
+      <div class="token-row-main">
+        <span class="token-row-name">${esc(t.tracker_name || t.tracker_id)} · ${esc(t.name)}</span>
+        <code class="token-row-prefix">${esc(t.prefix)}</code>
+      </div>
+      <span class="token-row-meta">created ${esc(fmtDate(t.created_at))} · ${esc(fmtLastUsed(t.last_used_at))}</span>
+      <button type="button" class="btn btn-danger btn-sm" onclick="revokeCredToken('${jsId(t.id)}', this)">Revoke</button>
+    </div>`).join('');
+}
+
+export async function revokeCredToken(id: string, btn?: HTMLButtonElement): Promise<void> {
+  if (!confirm('Revoke this token?\n\nThe userscript using it stops updating the cookie.')) return;
+  if (btn) btn.disabled = true;
+  const { ok, data } = await api.revokeCredToken(id);
+  if (!ok) {
+    if (btn) btn.disabled = false;
+    toast(`Could not revoke token: ${(data as { error?: string }).error ?? 'unknown error'}`, 'error');
+    return;
+  }
+  toast('Token revoked', 'success');
+  await loadCredTokens();
 }

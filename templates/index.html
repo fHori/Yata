@@ -1009,6 +1009,10 @@
                       use the <em>Cookie-Editor</em> extension Export button → Header String
                        Re-paste if profile stats stop working.
                     </span>
+                    <div id="modal-userscript-row" style="display:none;margin-top:6px">
+                      <button type="button" class="btn btn-ghost btn-sm" onclick="generateUserscript(this)">Generate userscript</button>
+                      <i class="set-info" role="img" title="Downloads a Tampermonkey script that sends this tracker's cookie to Yata whenever it changes. Regenerating revokes the previous script." aria-label="Downloads a Tampermonkey script that sends this tracker's cookie to Yata whenever it changes. Regenerating revokes the previous script."></i>
+                    </div>
                   </div>
                 </div>
 
@@ -1285,6 +1289,18 @@
                   placeholder="Token name — e.g. Homepage widget" maxlength="64" style="max-width:320px"
                   onkeydown="if(event.key==='Enter'){event.preventDefault();createApiTokenFromSettings();}"/>
                 <button type="button" class="btn btn-primary btn-sm" onclick="createApiTokenFromSettings()">Create token</button>
+              </div>
+            </div>
+
+            <div class="set-section">
+              <div class="set-section-head">
+                <h2 class="set-section-title">Cookie sync</h2>
+                <p class="set-section-note">Tokens that can update one tracker&rsquo;s credentials.
+                  <i class="set-info" role="img" title="Each token can replace one tracker's session cookie or API key and see whether it still works. It cannot read anything else. Create one with Generate userscript in the tracker's settings." aria-label="Each token can replace one tracker's session cookie or API key and see whether it still works. It cannot read anything else. Create one with Generate userscript in the tracker's settings."></i>
+                </p>
+              </div>
+              <div id="s-cred-token-list" class="token-list">
+                <span class="qui-inst-note">Loading&hellip;</span>
               </div>
             </div>
           </div>

@@ -838,13 +838,14 @@ function switchSettingsTab(tab: string) {
   // Load the Alerts editor the first time its tab is opened.
   if (tab === 'alerts') void alertsTab.loadAlerts({ toast });
   // The Integrations tab also hosts the API-token list — refresh it on open.
-  if (tab === 'qui') void tokensTab.loadApiTokens();
+  if (tab === 'qui') { void tokensTab.loadApiTokens(); void tokensTab.loadCredTokens(); }
 }
 (window as any).switchSettingsTab = switchSettingsTab;
 (window as any).createApiTokenFromSettings = () => { void tokensTab.createApiToken(); };
 (window as any).revokeApiToken     = (id: string, btn?: HTMLButtonElement) => { void tokensTab.revokeApiToken(id, btn); };
 (window as any).copyNewApiToken    = (btn: HTMLButtonElement) => { void tokensTab.copyNewApiToken(btn); };
 (window as any).dismissNewApiToken = tokensTab.dismissNewApiToken;
+(window as any).revokeCredToken    = (id: string, btn?: HTMLButtonElement) => { void tokensTab.revokeCredToken(id, btn); };
 (window as any).exportAlerts     = () => alertsTab.exportAlerts();
 (window as any).importAlertsFile = (input: HTMLInputElement) => { void alertsTab.importAlertsFile(input); };
 (window as any).toggleLogLevel = (lvl: string) => logsTab.toggleLogLevel(lvl);
@@ -1199,6 +1200,7 @@ modalsReady.then(m => {
   (window as any).onAddTypeSelect      = m.onAddTypeSelect;
   (window as any).modalToggleApiOnly       = m.modalToggleApiOnly;
   (window as any).allowUnapprovedScrape    = m.allowUnapprovedScrape;
+  (window as any).generateUserscript       = (btn?: HTMLButtonElement) => { void m.generateUserscript(btn); };
   (window as any).toggleSettingsQuiAlerts  = m.toggleSettingsQuiAlerts;
   (window as any).modalValidateInterval    = m.modalValidateInterval;
   (window as any).modalOnAutoIntervalChange = m.modalOnAutoIntervalChange;
