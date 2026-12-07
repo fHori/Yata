@@ -4,7 +4,9 @@ All notable changes to Yata, newest first. Versions are date-based builds:
 `Beta-YYYYMMDD[letter]`.
 
 
-## [Unreleased]
+## [Beta-20261207-fhori.1]
+
+Fork release of upstream Beta-20261207. Docker image: `ghcr.io/fhori/yata:latest` (or `:Beta-20261207-fhori.1`).
 
 ### Added
 

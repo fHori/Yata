@@ -1,0 +1,103 @@
+name: release image
+
+# Fork-only: publishes a container image for each release, tagged with the
+# release version and `latest`.
+#
+# It follows the `release` workflow rather than the `release: published` event
+# because a release created with GITHUB_TOKEN does not trigger other workflows.
+# When `release` finishes, this checks whether the version in
+# internal/version/version.go is tagged AT the commit that was released. Only
+# then does it build: a `release` run that found the tag already existed (no
+# version bump) points at an older commit and is skipped.
+#
+# The `main` and per-commit images still come from build-main-package.yml.
+# workflow_dispatch rebuilds the image for the latest commit on the chosen
+# branch when it is a tagged release, e.g. after a failed push.
+on:
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: release-image
+  cancel-in-progress: false
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    if: >-
+      github.repository == 'fHori/Yata' && (
+        github.event_name == 'workflow_dispatch' ||
+        github.event.workflow_run.conclusion == 'success')
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Find the release for this commit
+        id: ver
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          version=$(sed -n 's/.*Version = "\(.*\)".*/\1/p' internal/version/version.go)
+          if [ -z "$version" ]; then
+            echo "could not parse Version from internal/version/version.go" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          tagged=$(git rev-parse -q --verify "refs/tags/$version^{commit}" || true)
+          if [ "$tagged" = "$SHA" ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "No image: $version is not tagged at $SHA." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: docker/setup-qemu-action@v3
+        if: steps.ver.outputs.build == 'true'
+      - uses: docker/setup-buildx-action@v3
+        if: steps.ver.outputs.build == 'true'
+
+      - name: Log in to GitHub Container Registry
+        if: steps.ver.outputs.build == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generate image metadata
+        if: steps.ver.outputs.build == 'true'
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=${{ steps.ver.outputs.version }}
+            type=raw,value=latest
+          flavor: latest=false
+
+      - name: Build and push image
+        if: steps.ver.outputs.build == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          build-args: |
+            YATA_COMMIT=${{ github.event.workflow_run.head_sha || github.sha }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Summary
+        if: steps.ver.outputs.build == 'true'
+        run: |
+          echo "Pushed ghcr.io/${GITHUB_REPOSITORY,,}:${{ steps.ver.outputs.version }} and :latest" >> "$GITHUB_STEP_SUMMARY"
