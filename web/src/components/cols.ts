@@ -2,7 +2,7 @@
 import type { ColPref } from '../types';
 import { COL_DEFS, saveColPrefs } from '../state';
 import { esc } from '../utils/format';
-import { setSwitch } from '../utils/controls';
+import { focusByKey, setSwitch } from '../utils/controls';
 import { modalFocusFor } from '../utils/dialog';
 
 let dragSrcKey: string | null = null;
@@ -14,7 +14,7 @@ export function openColCustomizer(colPrefs: ColPref[]): void {
 
   list.innerHTML = '';
 
-  colPrefs.forEach(pref => {
+  colPrefs.forEach((pref, i) => {
     const def = COL_DEFS.find(d => d.key === pref.key);
     if (!def) return;
 
@@ -31,10 +31,25 @@ export function openColCustomizer(colPrefs: ColPref[]): void {
         </svg>
       </span>
       <span class="col-item-label">${esc(def.label)}</span>
+      ${([[-1, 'up', '18 15 12 9 6 15'], [1, 'down', '6 9 12 15 18 9']] as const).map(([by, way, points]) =>
+        `<button type="button" class="col-item-move" data-by="${by}" data-focus-key="col-${way}:${esc(pref.key)}" aria-label="Move ${esc(def.label)} ${way}"${colPrefs[i + by] ? '' : ' disabled'}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="${points}"/></svg></button>`).join('')}
       <button type="button" class="col-item-toggle ${pref.visible ? 'on' : ''}" data-key="${pref.key}"
         role="switch" aria-checked="${pref.visible}" aria-label="Show the ${esc(def.label)} column"
         data-click="toggleColVisible" data-id="${esc(pref.key)}"
         ${def.always ? 'disabled' : ''}></button>`;
+
+    // The same as a drag, for a keyboard or an unsteady hand.
+    item.querySelectorAll<HTMLElement>('.col-item-move').forEach(b => {
+      b.onclick = () => {
+        const by = Number(b.dataset['by']);
+        const [moved] = colPrefs.splice(i, 1);
+        colPrefs.splice(i + by, 0, moved);
+        saveColPrefs(colPrefs);
+        openColCustomizer(colPrefs);
+        // At the end of the list its button is off: the other one is next to it.
+        focusByKey(by < 0 ? [`col-up:${pref.key}`, `col-down:${pref.key}`] : [`col-down:${pref.key}`, `col-up:${pref.key}`]);
+      };
+    });
 
     // Drag-and-drop reorder
     item.addEventListener('dragstart', e => {

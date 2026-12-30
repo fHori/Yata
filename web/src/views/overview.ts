@@ -3,7 +3,7 @@
 // a look beneath. Only for themes that ask for it (utils/layout.ts).
 import * as api from '../api';
 import { renderChart } from '../components/chart';
-import { appSettings, fieldOf, groupDefs, historyData, numOf, scrapeStatus, statsCache, strOf, trackers } from '../state';
+import { appSettings, fieldOf, groupDefs, numOf, scrapeStatus, statsCache, strOf, trackers } from '../state';
 import type { Tracker } from '../types';
 import { loginDue } from '../utils/account';
 import { isOff, trackerStatus } from '../utils/filters';
@@ -17,7 +17,8 @@ import { fmtSignedDelta, fmtUnitValue, HISTORY_RANGES, metricUnit } from '../uti
 import type { HistoryRangeKey } from '../utils/series';
 import { localStore } from '../utils/storage';
 import type { HistorySeriesResponse } from '../types';
-import { drawRowSparks, nextRank } from './grid';
+import { nextRank } from './grid';
+import { drawRowSparks } from './table';
 import { presetHistory } from './history';
 
 const METRIC_KEY = 'yata.overview.metric';
@@ -67,7 +68,7 @@ export function renderOverview(): void {
   if (!on || !used.length) { root.innerHTML = ''; return; }
   if (!root.clientWidth) return; // another page is up; drawn on the way back
   if (respRange !== range && !loading && !failed) void loadOverview();
-  drawRowSparks(historyData);
+  drawRowSparks();
 
   if (!root.firstElementChild) build(root);
   root.querySelectorAll<HTMLElement>('[data-ov-range]').forEach(b => {

@@ -1,14 +1,17 @@
 // views/table.ts — sortable tracker table view (reads merged stats fields)
 import type { AppSettings, ColDef, ColPref, Tracker, TrackerGroupMap, TrackerStatsResponse } from '../types';
 import { MANUAL_TYPE, usesAPIKey } from '../types';
-import { esc, errLabel, estMark, fieldFreshness, fmtBonusPoints, fmtBonusPointsExact, fmtRatio, fmtSeedTime, fmtStamp, fmtTrackerName, parseRatio, rateTip, ratioColor, ratioColorFor, safeColor, safeIconClass, safeUrl, srcDot, unreadFlagsHtml } from '../utils/format';
+import { esc, errLabel, estMark, fieldFreshness, fmtEtaDays, fmtBonusPoints, fmtBonusPointsExact, fmtRatio, fmtSeedTime, fmtStamp, fmtTrackerName, parseRatio, rateTip, ratioColor, ratioColorFor, safeColor, safeIconClass, safeUrl, srcDot, unreadFlagsHtml } from '../utils/format';
 import { getFaviconUrl, memberDur, parseSeedTime } from '../utils/parse';
 import { displaySize } from '../utils/units';
 import { getSortedTrackers } from '../utils/sort';
-import { fieldOf, getVisibleCols, numOf, scrapeStatus, strOf } from '../state';
+import { fieldOf, getVisibleCols, historyData, numOf, scrapeStatus, strOf } from '../state';
 import { findGroupDef, renderGroupBadge, renderSecondRank, renderUsername, withSecondRank } from '../utils/group';
 import { buildStatsPanel } from '../components/profile';
-import { buildTargets, fmtDateTime, makeSdot } from './grid';
+import { buildTargets, fmtDateTime, hiddenHere, makeSdot, nextRank } from './grid';
+import { renderSparkline } from '../components/sparkline';
+import { trackerSeries } from '../utils/history';
+import { overviewLayout } from '../utils/layout';
 import { eventGlobeSvg } from '../utils/icons';
 import { accountWarningBadges, fmtKeyExpiry, fmtLastLogin, loginRuleText } from '../utils/account';
 import { hnrText, hnrView } from '../utils/hnr';
@@ -48,10 +51,12 @@ export function renderTable(
 
   // The filters choose the rows, as on the grid: a disabled tracker only when
   // "Disabled" is chosen. The "N / M active" line follows the visible set.
-  const visible = filterTrackers(trackers, statsCache, dashFilter(), scrapeStatus);
+  const passed = filterTrackers(trackers, statsCache, dashFilter(), scrapeStatus);
+  const visible = overviewLayout() ? passed.filter(t => !hiddenHere(t.id)) : passed;
+  sayOrder(cols, sortCol, sortDir);
   if (trackers.length && !visible.length) {
     tbody.innerHTML = `<tr class="table-empty-row"><td colspan="${2 + cols.length + 1}"
-      style="color:var(--text3)"><div class="table-note">${emptyMessage()}</div></td></tr>`;
+      style="color:var(--text3)"><div class="table-note">${passed.length ? 'Every tracker is hidden. Bring some back with the Show menu.' : emptyMessage()}</div></td></tr>`;
     const statusEl = document.getElementById('t-sum-status');
     if (statusEl) statusEl.textContent = `0 / 0 active`;
     return;
@@ -78,7 +83,24 @@ export function renderTable(
 
   const statusEl = document.getElementById('t-sum-status');
   if (statusEl) statusEl.textContent = `${active} / ${sorted.length} active`;
+  drawRowSparks();
+}
 
+/** The table's name, with how it is sorted. A screen reader hears it change:
+ *  few say anything of their own when a heading's button sorts. */
+function sayOrder(cols: ColDef[], sortCol: string, sortDir: 'asc' | 'desc'): void {
+  const el = document.getElementById('table-caption');
+  if (!el) return;
+  const label = cols.find(c => c.key === sortCol)?.label;
+  const text = label ? `Trackers, by ${label}, ${sortDir === 'asc' ? 'ascending' : 'descending'}` : 'Trackers, in your own order';
+  if (el.textContent !== text) el.textContent = text;
+}
+
+/** The Buffer, 7d column, drawn once its cells are in and again when the
+ *  history they are drawn from is. */
+export function drawRowSparks(): void {
+  document.querySelectorAll<HTMLElement>('#tracker-tbody .td-spark').forEach(el =>
+    renderSparkline(el.id, trackerSeries(historyData, el.dataset['id']!, 'buffer'), '--accent'));
 }
 
 /** Seven-day reachability strip: one block per UTC day, oldest→newest.
@@ -119,15 +141,19 @@ function buildUptimeStrip(trackerId: string): string {
 
 function buildTableHeader(cols: ColDef[], sortCol: string, sortDir: string): string {
   const sortIcon = () => `<span class="sort-icon"><span class="up"></span><span class="dn"></span></span>`;
-  let html = `<tr><th style="min-width:28px"></th><th></th>`;
+  let html = `<tr><th scope="col" style="min-width:28px"><span class="sr-only">Details</span></th><th scope="col"><span class="sr-only">Status</span></th>`;
   cols.forEach(col => {
+    if (!col.sortable) {
+      html += `<th scope="col" data-col="${col.key}" style="min-width:${col.minWidth}px">${col.label}</th>`;
+      return;
+    }
     const sorted = sortCol === col.key;
     const cls = ['sortable', sorted ? 'sorted' : '', sorted ? `sort-${sortDir}` : '', col.center ? 'c-center' : '']
       .filter(Boolean).join(' ');
     // The button makes the sort reachable from the keyboard; the click still
     // lands on the th's listener. aria-sort says which way it is sorted.
-    const ariaSort = sorted ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none';
-    html += `<th class="${cls}" data-col="${col.key}" aria-sort="${ariaSort}" style="min-width:${col.minWidth}px"><button type="button" class="th-sort" data-focus-key="sort:${col.key}">${col.label}${sortIcon()}</button></th>`;
+    const ariaSort = sortDir === 'asc' ? 'ascending' : 'descending';
+    html += `<th scope="col" class="${cls}" data-col="${col.key}"${sorted ? ` aria-sort="${ariaSort}"` : ''} style="min-width:${col.minWidth}px"><button type="button" class="th-sort" data-focus-key="sort:${col.key}">${col.label}${sortIcon()}</button></th>`;
   });
   html += `<th style="text-align:right;padding-right:6px;min-width:36px">
     <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Customize columns" aria-label="Customize columns" data-focus-key="cols" data-click="openColCustomizer" style="font-size:10px;padding:4px 6px">
@@ -168,7 +194,9 @@ function buildTableRow(
 
   let cells = '';
   cols.forEach(col => {
-    cells += buildCell(col.key, t, s, settings, userGroupDef);
+    // The tracker's name heads its row, for a screen reader moving down a column.
+    cells += buildCell(col.key, t, s, settings, userGroupDef, groupDefs)
+      .replace('<td', `<td data-col="${col.key}"${col.key === 'name' ? ' role="rowheader"' : ''}`);
   });
 
   // A click anywhere on the row expands it; the chevron is the same action as
@@ -204,6 +232,7 @@ function buildCell(
   s: TrackerStatsResponse | undefined,
   settings: AppSettings,
   userGroupDef?: ReturnType<typeof findGroupDef>,
+  groupDefs: TrackerGroupMap = {},
 ): string {
   const dash = '<span style="color:var(--text3)">—</span>';
   const dot = (k: string) => srcDot(fieldOf(s, k), settings);
@@ -226,6 +255,7 @@ function buildCell(
         <span class="td-tracker-name"><button type="button" class="td-name-text tracker-name-link" title="Open tracker detail" data-focus-key="name:${esc(t.id)}" data-click="openTrackerDetail" data-id="${esc(t.id)}" data-stop>${esc(fmtTrackerName(t.name, t.abbr, settings.tracker_name_mode))}</button>${t.type === 'test' ? '<span class="mock-badge">TEST</span>' : ''}${activeEvent ? `<span class="event-beacon event-beacon-tip">${eventGlobeSvg()}<span class="event-tip">${esc(activeEvent)}</span></span>` : ''}${unreadFlags}</span>
         <a class="td-tracker-url" href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener" data-focus-key="url:${esc(t.id)}" data-click="trackerLinkOpened" data-id="${esc(t.id)}" data-stop>${esc(t.url)}</a>
         ${accountWarningBadges(s)}
+        ${strOf(s, 'group') ? `<span class="td-name-rank">${renderGroupBadge(userGroupDef, strOf(s, 'group'), settings, 'badge-group')}</span>` : ''}
       </div></td>`;
     }
     case 'username': {
@@ -432,6 +462,17 @@ function buildCell(
       }
       if (ss.last_scrape_at) return `<td class="td-center" style="color:var(--green)">✓</td>`;
       return `<td class="td-center">${dash}</td>`;
+    }
+    case 'buffer_7d':
+      return `<td><div class="td-spark" id="tspark-${esc(t.id)}" data-id="${esc(t.id)}" aria-hidden="true"></div></td>`;
+    case 'next_rank': {
+      const n = t.target_group && Object.keys(s?.fields ?? {}).length ? nextRank(t, s, groupDefs) : null;
+      if (!n) return `<td>${dash}</td>`;
+      const eta = n.ready ? 'Eligible now'
+        : settings.show_target_etas !== false && n.days > 0 ? `≈ ${fmtEtaDays(n.days)}${n.more ? '+' : ''}` : `${Math.floor(n.pct)}%`;
+      return `<td${n.blocker ? ` title="${esc(n.blocker)}"` : ''}>
+        <div class="td-next"><span>${esc(t.target_group ?? '')}</span><span>${esc(eta)}</span></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${n.pct.toFixed(1)}%;background:var(--accent)"></div></div></td>`;
     }
     default: return '<td>—</td>';
   }

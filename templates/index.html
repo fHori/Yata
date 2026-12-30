@@ -271,7 +271,7 @@
       <!-- Torrent client bars, drawn by components/qui.ts -->
       <div id="qui-bars-table"></div>
       <div class="dash-filters" id="table-filters" role="group" aria-label="Filter trackers"></div>
-      <div class="section-card" style="margin-bottom:0">
+      <div class="section-card" id="tracker-table-card" style="margin-bottom:0">
         <div class="section-head">
           <div>
             <div class="section-head-title">Tracker Detail</div>
@@ -281,6 +281,7 @@
         </div>
         <div class="table-scroll">
           <table class="tracker-table">
+            <caption class="sr-only" id="table-caption" aria-live="polite">Trackers</caption>
             <thead id="table-head"><tr></tr></thead>
             <tbody id="tracker-tbody"></tbody>
           </table>

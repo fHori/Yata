@@ -4,6 +4,7 @@ import type {
   SortDir, StatField, StatsMap, TorrentClient, Tracker, TrackerGroupMap, TrackerStatsResponse,
   ViewMode,
 } from './types';
+import { overviewLayout } from './utils/layout';
 import { localStore } from './utils/storage';
 
 // ── Column definitions ────────────────────────────────────────────────────
@@ -19,18 +20,18 @@ import { localStore } from './utils/storage';
 //
 // The last three read tracker/scrape metadata rather than a stat field.
 export const COL_DEFS: ColDef[] = [
-  { key: 'name',          label: 'Tracker',       sortable: true,  always: true,  center: false, defaultVisible: true,  minWidth: 180 },
-  { key: 'username',      label: 'User / Group',  sortable: true,  always: true,  center: false, defaultVisible: true,  minWidth: 130 },
-  { key: 'uploaded',      label: 'Uploaded',      sortable: true,  always: false, center: false, defaultVisible: true,  minWidth:  90 },
-  { key: 'downloaded',    label: 'Downloaded',    sortable: true,  always: false, center: false, defaultVisible: true,  minWidth:  90 },
-  { key: 'ratio',         label: 'Ratio',         sortable: true,  always: false, center: false, defaultVisible: true,  minWidth:  70 },
-  { key: 'buffer',        label: 'Buffer',        sortable: true,  always: false, center: false, defaultVisible: true,  minWidth:  90 },
-  { key: 'seed_size',     label: 'Seed Size',     sortable: true,  always: false, center: true,  defaultVisible: true,  minWidth:  90 },
+  { key: 'name',          label: 'Tracker',       sortable: true,  always: true,  center: false, defaultVisible: true,  minWidth: 180, overview: true },
+  { key: 'username',      label: 'User / Group',  sortable: true,  always: true,  center: false, defaultVisible: true,  minWidth: 130, overview: true },
+  { key: 'uploaded',      label: 'Uploaded',      sortable: true,  always: false, center: false, defaultVisible: true,  minWidth:  90, overview: true },
+  { key: 'downloaded',    label: 'Downloaded',    sortable: true,  always: false, center: false, defaultVisible: true,  minWidth:  90, overview: true },
+  { key: 'ratio',         label: 'Ratio',         sortable: true,  always: false, center: false, defaultVisible: true,  minWidth:  70, overview: true },
+  { key: 'buffer',        label: 'Buffer',        sortable: true,  always: false, center: false, defaultVisible: true,  minWidth:  90, overview: true },
+  { key: 'seed_size',     label: 'Seed Size',     sortable: true,  always: false, center: true,  defaultVisible: true,  minWidth:  90, overview: true },
   { key: 'avg_seed_time', label: 'Avg Seed Time', sortable: true,  always: false, center: true,  defaultVisible: true,  minWidth: 130 },
   { key: 'total_seedtime', label: 'Total Seed Time', sortable: true, always: false, center: true, defaultVisible: false, minWidth: 130 },
-  { key: 'seeding',       label: 'Seeding',       sortable: true,  always: false, center: true,  defaultVisible: true,  minWidth:  70 },
+  { key: 'seeding',       label: 'Seeding',       sortable: true,  always: false, center: true,  defaultVisible: true,  minWidth:  70, overview: true },
   { key: 'leeching',      label: 'Leeching',      sortable: true,  always: false, center: true,  defaultVisible: true,  minWidth:  75 },
-  { key: 'hit_and_runs',  label: 'H&Rs',          sortable: true,  always: false, center: true,  defaultVisible: true,  minWidth:  60 },
+  { key: 'hit_and_runs',  label: 'H&Rs',          sortable: true,  always: false, center: true,  defaultVisible: true,  minWidth:  60, overview: true },
   { key: 'account_age',   label: 'Account Age',   sortable: true,  always: false, center: false, defaultVisible: true,  minWidth: 100 },
   { key: 'bonus_points',    label: 'Bonus Points',    sortable: true, always: false, center: true, defaultVisible: false, minWidth:  95 },
   { key: 'snatched',        label: 'Snatched',        sortable: true, always: false, center: true, defaultVisible: false, minWidth:  80 },
@@ -49,6 +50,8 @@ export const COL_DEFS: ColDef[] = [
   { key: 'scrape_health', label: 'Scrape',        sortable: true,  always: false, center: true,  defaultVisible: false, minWidth:  80 },
   { key: 'last_api_update', label: 'Last API Update', sortable: true, always: false, center: true, defaultVisible: false, minWidth: 125 },
   { key: 'last_scrape',     label: 'Last Scrape',     sortable: true, always: false, center: true, defaultVisible: false, minWidth: 105 },
+  { key: 'buffer_7d',       label: 'Buffer, 7d',      sortable: false, always: false, center: false, defaultVisible: false, minWidth: 100, overview: true },
+  { key: 'next_rank',       label: 'Next Rank',       sortable: false, always: false, center: false, defaultVisible: false, minWidth: 150, overview: true },
 ];
 
 // ── Runtime state ─────────────────────────────────────────────────────────
@@ -147,25 +150,29 @@ export function numOf(resp: TrackerStatsResponse | undefined, key: string): numb
 
 // ── Column preferences ────────────────────────────────────────────────────
 
+// The layouts show different columns, so each keeps its own choice.
+const colsKey = () => overviewLayout() ? 'yata.overview.cols' : 'u3d-cols';
+const shownByDefault = (d: ColDef): boolean => overviewLayout() ? !!d.overview : d.defaultVisible;
+
 function defaultColPrefs(): ColPref[] {
-  return COL_DEFS.map(d => ({ key: d.key, visible: d.defaultVisible }));
+  return COL_DEFS.map(d => ({ key: d.key, visible: shownByDefault(d) }));
 }
 
 export function loadColPrefs(): ColPref[] {
   try {
-    const saved = JSON.parse(localStore.get('u3d-cols') || 'null') as ColPref[] | null;
+    const saved = JSON.parse(localStore.get(colsKey()) || 'null') as ColPref[] | null;
     if (!saved) return defaultColPrefs();
     const savedKeys = saved.map(c => c.key);
     const merged = saved.filter(c => COL_DEFS.some(d => d.key === c.key));
     COL_DEFS.forEach(d => {
-      if (!savedKeys.includes(d.key)) merged.push({ key: d.key, visible: d.defaultVisible });
+      if (!savedKeys.includes(d.key)) merged.push({ key: d.key, visible: shownByDefault(d) });
     });
     return merged;
   } catch { return defaultColPrefs(); }
 }
 
 export function saveColPrefs(prefs: ColPref[]) {
-  localStore.set('u3d-cols', JSON.stringify(prefs));
+  localStore.set(colsKey(), JSON.stringify(prefs));
 }
 
 export function getVisibleCols(prefs: ColPref[]): ColDef[] {

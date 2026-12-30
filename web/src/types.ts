@@ -994,6 +994,7 @@ export interface ColDef {
   center: boolean;
   defaultVisible: boolean;
   minWidth: number; // px — minimum column width; prevents squishing when many cols visible
+  overview?: boolean; // shown by default in the Overview layout, whose choice of columns is its own
 }
 
 export interface ColPref {

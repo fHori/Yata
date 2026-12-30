@@ -1,7 +1,7 @@
 // views/grid.ts — tracker card grid view (reads merged stats fields)
-import type { AppSettings, GroupDef, GroupRequirements, HistoryPoint, Tracker, TrackerGroupMap, TrackerStatsResponse } from '../types';
+import type { AppSettings, GroupDef, GroupRequirements, Tracker, TrackerGroupMap, TrackerStatsResponse } from '../types';
 import { MANUAL_TYPE, usesAPIKey } from '../types';
-import { appSettings, COL_DEFS, fieldOf, historyData, numOf, scrapeStatus, strOf } from '../state';
+import { appSettings, COL_DEFS, fieldOf, numOf, scrapeStatus, strOf } from '../state';
 import { getSortedTrackers } from '../utils/sort';
 import type { SortDir } from '../types';
 import { eventGlobeSvg, unavailEyeSvg } from '../utils/icons';
@@ -18,8 +18,6 @@ import { keepFocus } from '../utils/controls';
 import { hnrText, hnrView } from '../utils/hnr';
 import { filterTrackers, isOff, offMessage } from '../utils/filters';
 import { overviewLayout } from '../utils/layout';
-import { trackerSeries } from '../utils/history';
-import { renderSparkline } from '../components/sparkline';
 import { dashFilter, emptyMessage, renderFilterBar } from './filterBar';
 
 type ReorderFn = (srcId: string, dstId: string) => void;
@@ -73,6 +71,9 @@ function saveGridUI() {
  *  order — dragging a card in an alphabetical list would either be ignored or
  *  silently rewrite an order you can't see. */
 function customOrderActive(): boolean { return gridUI.sort === ''; }
+
+/** Whether the Show menu hides a tracker. */
+export const hiddenHere = (id: string): boolean => gridUI.hidden.includes(id);
 
 /** Re-render callback, set by main.ts so the controls can refresh the grid
  *  without grid.ts reaching back into app state. */
@@ -151,6 +152,7 @@ export function renderGrid(
   // Controls see every tracker the filters let through (the Show menu has to
   // list the ones it's hiding); the grid sees what survives it and the sort.
   renderGridControls(enabled, statsCache);
+  if (overviewLayout()) return; // its trackers are in the table (views/table.ts)
   const hidden = new Set(gridUI.hidden);
   const shown = enabled.filter(t => !hidden.has(t.id));
   const ordered = customOrderActive()
@@ -166,7 +168,6 @@ export function renderGrid(
     return;
   }
 
-  if (overviewLayout()) grid.appendChild(rowHead());
   ordered.forEach(t => {
     const el = document.createElement('div');
     el.className = 'tracker-card';
@@ -210,6 +211,7 @@ function renderGridControls(enabled: Tracker[], statsCache: Record<string, Track
         <button type="button" class="history-menu-item" id="grid-filter-all" data-focus-key="grid-filter-all" data-focus-then="grid-filter-btn">Show all</button>
       </div>
     </div>
+    ${overviewLayout() ? '<button type="button" class="history-menu-btn" data-click="openColCustomizer" data-focus-key="grid-cols" aria-haspopup="dialog">Columns</button>' : ''}
     <button type="button" class="history-range-btn${gridUI.evenHeights ? ' active' : ''}" id="grid-even" data-focus-key="grid-even"
       title="Line the cards up by collapsing each one's Targets and More Stats — expand any card individually">Even heights</button>
     <span class="grid-ctl-hint" id="grid-ctl-hint">${customOrderActive()
@@ -352,7 +354,6 @@ export function renderCard(
   </div>`;
 
   let body: string;
-  const asRow = overviewLayout();
   const hasFields = !!stats && Object.keys(stats.fields ?? {}).length > 0;
 
   if (!hasFields && tracker.type === MANUAL_TYPE) {
@@ -509,26 +510,7 @@ export function renderCard(
     </div>`;
   }
 
-  if (asRow) {
-    const open = openRows.has(tracker.id);
-    keepFocus(() => {
-      el.innerHTML = rowHtml(tracker, stats, settings, groupDefs, open, `${eventBeacon}${unreadFlags}${deadlineBadges}`)
-        + (open ? `<div class="ov-expand">
-          <div class="card-header-meta">
-            <a class="card-tracker-url" href="${esc(safeUrl(tracker.url))}" target="_blank" rel="noopener" data-focus-key="card-url:${esc(tracker.id)}" data-focus-then="ov-toggle:${esc(tracker.id)}" data-click="trackerLinkOpened" data-id="${esc(tracker.id)}" data-stop>${esc(tracker.url)}</a>
-            ${memberBadge}
-            ${tracker.profile_url ? `<a class="card-profile-link" href="${esc(safeUrl(tracker.profile_url))}" target="_blank" rel="noopener noreferrer" data-focus-key="card-profile:${esc(tracker.id)}" data-focus-then="ov-toggle:${esc(tracker.id)}" data-click="trackerLinkOpened" data-id="${esc(tracker.id)}" data-stop>Open profile&nbsp;&#8599;</a>` : ''}
-          </div>${body}</div>` : '');
-    });
-    el.querySelector<HTMLElement>('.ov-row')!.onclick = e => {
-      if ((e.target as HTMLElement).closest('a, button:not(.ov-toggle), .drag-handle')) return;
-      if (open) openRows.delete(tracker.id); else openRows.add(tracker.id);
-      renderCard(tracker, stats, settings, groupDefs);
-    };
-    drawRowSpark(tracker.id, historyData);
-  } else {
-    keepFocus(() => { el.innerHTML = header + body; });
-  }
+  keepFocus(() => { el.innerHTML = header + body; });
   // Card listeners survive the innerHTML swap; only the handle is new. Re-attaching them stacked up.
   wireDragHandle(el);
   // Per-card expand for the collapsed extras. Local to the card and not
@@ -538,92 +520,6 @@ export function renderCard(
     const wrap = toggle.closest<HTMLElement>('.card-extra');
     if (wrap) wrap.dataset['open'] = wrap.dataset['open'] === '1' ? '0' : '1';
   });
-}
-
-// ── Rows, for themes with the overview layout ───────────────────────────────
-// A tracker is one line that opens into the rest of its card.
-
-const openRows = new Set<string>();
-
-const ROW_COLS: { sort: string; label: string; cls?: string }[] = [
-  { sort: 'name', label: 'Tracker', cls: 'ov-c-name' },
-  { sort: 'uploaded', label: 'Uploaded' },
-  { sort: 'downloaded', label: 'Downloaded' },
-  { sort: 'ratio', label: 'Ratio' },
-  { sort: 'buffer', label: 'Buffer' },
-  { sort: 'seeding', label: 'Seeding' },
-  { sort: 'hit_and_runs', label: 'H&Rs' },
-  { sort: '', label: 'Buffer, 7d', cls: 'ov-c-spark' },
-  { sort: '', label: 'Next rank', cls: 'ov-c-next' },
-];
-
-/** The column names; one that sorts goes up, down, then back to the user's order. */
-function rowHead(): HTMLElement {
-  const head = document.createElement('div');
-  head.className = 'ov-head';
-  head.innerHTML = '<span></span>' + ROW_COLS.map(c => {
-    const on = !!c.sort && gridUI.sort === c.sort;
-    return `<span class="${c.cls ?? ''}">${c.sort
-      ? `<button type="button" data-sort="${c.sort}" data-focus-key="ov-sort:${c.sort}"${on ? ' class="active"' : ''}>${esc(c.label)}${on ? (gridUI.dir === 'asc' ? ' ↑' : ' ↓') : ''}</button>`
-      : esc(c.label)}</span>`;
-  }).join('') + '<span></span>';
-  head.onclick = e => {
-    const col = (e.target as HTMLElement).closest<HTMLElement>('[data-sort]')?.dataset['sort'];
-    if (!col) return;
-    // Names start at A, figures at the highest.
-    const first: SortDir = col === 'name' ? 'asc' : 'desc';
-    if (gridUI.sort !== col) { gridUI.sort = col; gridUI.dir = first; }
-    else if (gridUI.dir === first) gridUI.dir = first === 'asc' ? 'desc' : 'asc';
-    else { gridUI.sort = ''; gridUI.dir = 'asc'; }
-    saveGridUI();
-    rerender();
-  };
-  return head;
-}
-
-function rowHtml(
-  t: Tracker, stats: TrackerStatsResponse | undefined, settings: AppSettings,
-  groupDefs: TrackerGroupMap | undefined, open: boolean, flags: string,
-): string {
-  const rank = strOf(stats, 'group');
-  const ratio = parseRatio(strOf(stats, 'ratio'));
-  const required = parseRatio(strOf(stats, 'required_ratio'));
-  const hnr = hnrView(stats, settings);
-  const hasFields = Object.keys(stats?.fields ?? {}).length > 0;
-  const num = (label: string, value: string, cls = '') => `<span class="ov-num ${cls}" data-label="${esc(label)}">${value}</span>`;
-  const size = (key: string) => esc(displaySize(strOf(stats, key)) || '—');
-  const n = t.target_group ? nextRank(t, stats, groupDefs) : null;
-  const eta = !n ? '' : n.ready ? 'Eligible now'
-    : settings.show_target_etas !== false && n.days > 0 ? `≈ ${fmtEtaDays(n.days)}${n.more ? '+' : ''}` : `${Math.floor(n.pct)}%`;
-  const next = !hasFields ? `<span class="ov-muted">${isOff(t) ? '' : stats && !stats.ok ? esc(errLabel(stats.error_kind || stats.error || 'error')) : 'No stats yet'}</span>`
-    : n ? `<span class="ov-next-line" title="${esc(n.blocker)}"><span class="ov-next-name">${esc(t.target_group ?? '')}</span><span>${esc(eta)}</span></span>
-      <span class="ov-bar"><span style="width:${n.pct.toFixed(1)}%"></span></span>` : '<span class="ov-muted">—</span>';
-  const name = esc(fmtTrackerName(t.name, t.abbr ?? '', settings.tracker_name_mode));
-  return `<div class="ov-row">
-    <span class="ov-lead"><span class="drag-handle"><svg width="8" height="14" viewBox="0 0 8 14" fill="currentColor"><circle cx="2" cy="2" r="1.2"/><circle cx="6" cy="2" r="1.2"/><circle cx="2" cy="7" r="1.2"/><circle cx="6" cy="7" r="1.2"/><circle cx="2" cy="12" r="1.2"/><circle cx="6" cy="12" r="1.2"/></svg></span>${makeSdot(t, stats)}</span>
-    <span class="ov-c-name">
-      <span class="ov-name-line">${settings.show_favicons && t.url ? `<img class="tracker-favicon" src="${getFaviconUrl(t.url)}" alt="" data-error="hide" width="14" height="14">` : ''}<button type="button" class="tracker-name-link" title="Open tracker detail" data-focus-key="card-name:${esc(t.id)}" data-click="openTrackerDetail" data-id="${esc(t.id)}" data-stop>${name}</button>${t.type === 'test' ? '<span class="mock-badge">TEST</span>' : ''}${flags}</span>
-      ${rank ? `<span class="ov-rank">${esc(rank)}</span>` : ''}
-    </span>
-    ${num('Uploaded', size('uploaded'))}
-    ${num('Downloaded', size('downloaded'))}
-    ${num('Ratio', fmtRatio(ratio), ratioColorFor(ratio, required > 0 ? required : t.min_ratio))}
-    ${num('Buffer', size('buffer'))}
-    ${num('Seeding', numOf(stats, 'seeding')?.toLocaleString() ?? '—')}
-    ${num('H&Rs', hnr.total === null ? '—' : esc(hnrText(hnr)), hnr.color)}
-    <span class="ov-c-spark" id="ov-spark-${esc(t.id)}"></span>
-    <span class="ov-c-next">${next}</span>
-    <button type="button" class="ov-toggle" aria-expanded="${open}" aria-label="${open ? 'Close' : 'Open'} ${name}" data-focus-key="ov-toggle:${esc(t.id)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
-  </div>`;
-}
-
-function drawRowSpark(id: string, points: HistoryPoint[]): void {
-  if (document.getElementById(`ov-spark-${id}`)) renderSparkline(`ov-spark-${id}`, trackerSeries(points, id, 'buffer'), '--accent');
-}
-
-/** Every row's sparkline, once the history they are drawn from is in. */
-export function drawRowSparks(points: HistoryPoint[]): void {
-  document.querySelectorAll<HTMLElement>('#tracker-grid .tracker-card').forEach(c => drawRowSpark(c.id.slice('card-'.length), points));
 }
 
 /**

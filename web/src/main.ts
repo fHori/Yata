@@ -32,7 +32,7 @@ import * as tokensTab from './components/tokensTab';
 import * as panel from './components/trackerPanel';
 import * as settingsPage from './components/settingsPage';
 import { loadOverview, renderOverview, wireOverview } from './views/overview';
-import { applyLayout } from './utils/layout';
+import { applyLayout, overviewLayout } from './utils/layout';
 import * as detail from './views/detail';
 import * as historyView from './views/history';
 import * as tableView from './views/table';
@@ -477,6 +477,20 @@ function handleReorder(srcId: string, dstId: string) {
   renderTable();
 }
 
+/** The overview layout has one page for the trackers, with the table on it. */
+function placeTable() {
+  const on = overviewLayout();
+  const card = document.getElementById('tracker-table-card')!;
+  if (on) document.getElementById('tracker-grid')!.after(card);
+  else document.getElementById('view-table')!.append(card);
+  document.getElementById('btn-table-view')!.style.display = on ? 'none' : '';
+  const tab = document.getElementById('btn-grid-view')!;
+  tab.title = tab.querySelector('.view-btn-label')!.textContent = on ? 'Overview' : 'Grid';
+  colPrefs = loadColPrefs();
+  if (state.trackers.length) renderTable();
+  if (on && route.page === 'view' && route.view === 'table') go(route, 'replace');
+}
+
 /** The totals, and in the overview layout what they drive. */
 function renderTotals() {
   renderAggCards(state.trackers, state.statsCache, state.historyData);
@@ -495,7 +509,7 @@ function syncGridFilter() {
 }
 // The grid's own controls (order / show / even heights) re-render through this
 // rather than reaching into app state themselves.
-setGridRerender(renderGridFull);
+setGridRerender(() => { renderGridFull(); if (overviewLayout()) renderTable(); });
 // A change of filter redraws both views, which share it.
 setFilterRerender(() => { renderGridFull(); renderTable(); });
 
@@ -806,8 +820,13 @@ function renderTable() {
 }
 
 function handleSort(col: string) {
-  if (state.sortCol === col) state.setSortDir(state.sortDir === 'asc' ? 'desc' : 'asc');
-  else { state.setSortCol(col); state.setSortDir('asc'); }
+  // In the overview layout figures start at the highest, and a third press goes
+  // back to the user's own order.
+  const text = !overviewLayout() || col === 'name' || col === 'username';
+  const first = text ? 'asc' : 'desc';
+  if (state.sortCol === col && overviewLayout() && state.sortDir !== first) state.setSortCol('');
+  else if (state.sortCol === col) state.setSortDir(state.sortDir === 'asc' ? 'desc' : 'asc');
+  else { state.setSortCol(col); state.setSortDir(first); }
   renderTable();
 }
 
@@ -834,11 +853,13 @@ const settingsAt = (tab: string): Route =>
   ({ page: 'settings', tab, form: tab === 'trackers' ? panel.openForm() ?? '' : '' });
 
 function resolveRoute(r: Route): Route {
+  const noTable = overviewLayout() ? 'grid' : null; // that layout's Grid has the table
   if (r.page === 'start') r = { page: 'view', view: state.currentView };
   // Pathways, remembered or linked, would be an empty page without route data.
   if (r.page === 'dashboard' || (r.page === 'view' && r.view === 'pathways' && pathwaysOff)) {
-    return { page: 'view', view: state.dashboardView };
+    return { page: 'view', view: noTable ?? state.dashboardView };
   }
+  if (r.page === 'view' && r.view === 'table' && noTable) return { page: 'view', view: noTable };
   if (r.page === 'settings' && !r.tab) return settingsAt(settingsTab);
   return r;
 }
@@ -1201,6 +1222,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const redrawCharts = () => { renderTotals(); historyView.redrawHistory(); detail.redrawDetail(); };
   document.addEventListener('themechange', redrawCharts);
   document.addEventListener('layoutchange', () => {
+    placeTable();
     if (state.trackers.length) renderGridFull(); // none yet while the page opens
     redrawPathways();
     redrawCharts();
@@ -1236,6 +1258,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Sync inner width → mirror inner, so scrollbar range matches table
     const syncMirrorWidth = () => {
       mirrorInner.style.width = `${scrollEl.scrollWidth}px`;
+      scrollEl.classList.toggle('fits', scrollEl.scrollWidth <= scrollEl.clientWidth);
       // A hidden view measures 0. Writing that would pin
       // --table-scroll-w at 0px and collapse every expanded row to a sliver
       // (its inner is `width: var(--table-scroll-w, 100vw)`) until something
