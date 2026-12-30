@@ -5,6 +5,7 @@
 // scraping. Without saying which, the first explanation is the one users
 // reach for. These icons say which, in the two places the question comes up:
 // choosing a tracker to add, and looking at one you already have.
+import { tr, th } from '../i18n/i18n';
 import type { TrackerCapabilities } from '../types';
 import { esc, fieldLabel } from '../utils/format';
 import { localStore } from '../utils/storage';
@@ -14,9 +15,9 @@ import { registerActions } from '../utils/actions';
  *  names — the same vocabulary as everything else, so there is no second list
  *  to keep in step with the defs. */
 const NOTABLE_ICONS: { field: string; icon: string; label: string }[] = [
-  { field: 'unread_mail',          icon: 'fa-envelope', label: 'Unread mail' },
-  { field: 'unread_notifications', icon: 'fa-bell',     label: 'Unread notifications' },
-  { field: 'active_events',        icon: 'fa-bullhorn', label: 'Site events (freeleech, contests)' },
+  { field: 'unread_mail',          icon: 'fa-envelope', get label() { return tr('common.unread_mail'); } },
+  { field: 'unread_notifications', icon: 'fa-bell',     get label() { return tr('common.unread_notifications'); } },
+  { field: 'active_events',        icon: 'fa-bullhorn', get label() { return tr('capabilities.site_events_freeleech_contests'); } },
 ];
 
 /** How a capability is obtained, in words. Rendering "not available" as an
@@ -27,9 +28,9 @@ const NOTABLE_ICONS: { field: string; icon: string; label: string }[] = [
  *  the same thing. */
 function sourceText(source: string, label: string): string {
   switch (source) {
-    case 'api':    return `${label}: from the API`;
-    case 'scrape': return `${label}: from scraping`;
-    default:       return `${label}: not reported`;
+    case 'api':    return tr('capabilities.from_the_api', { label });
+    case 'scrape': return tr('capabilities.from_scraping', { label });
+    default:       return tr('capabilities.not_reported', { label });
   }
 }
 
@@ -54,11 +55,10 @@ export function capabilityRow(
     const cls = caps.met_api === caps.ladder_total ? 'cap-full'
       : caps.met_api === 0 ? 'cap-none' : 'cap-part';
     const missing = caps.missing?.length
-      ? ` Not reported: ${caps.missing.map(fieldLabel).join(', ')}.`
+      ? ` ${tr('capabilities.missing', { stats: caps.missing.map(fieldLabel).join(', ') })}`
       : '';
-    const tip = `${caps.met_api} of ${caps.ladder_total} promotion requirements can be tracked from this tracker's API`
-      + (extra ? `, ${caps.met_scrape} of ${caps.ladder_total} if profile scraping is on.` : '.')
-      + missing;
+    const counts = { met: caps.met_api, total: caps.ladder_total };
+    const tip = (extra ? tr('capabilities.tip_scrape', { ...counts, scraped: caps.met_scrape }) : tr('capabilities.tip', counts)) + missing;
     // The fraction stays whole and the scrape bonus follows it — "3/6 +1"
     // rather than "3+1/6", which reads as a broken fraction.
     parts.push(`<span class="cap-chip ${cls}" title="${esc(tip)}">
@@ -79,12 +79,12 @@ export function capabilityRow(
   // the effect on what Yata collects is identical; the tooltip says which.
   if (!caps.scrape_possible) {
     const tip = opts?.unsanctioned
-      ? 'API only, scraping not approved by this tracker'
-      : 'API only, scraping not allowed';
+      ? tr('capabilities.api_only_scraping_not_approved')
+      : tr('capabilities.api_only_scraping_not_allowed');
     parts.push(`<span class="cap-icon cap-apionly" title="${esc(tip)}">
       <i class="fas fa-plug"></i></span>`);
   } else if (opts?.userApiOnly) {
-    parts.push(`<span class="cap-icon cap-apionly" title="${esc('API only — user set')}">
+    parts.push(`<span class="cap-icon cap-apionly" title="${esc(tr('capabilities.api_only_set_by_you'))}">
       <i class="fas fa-plug"></i></span>`);
   }
   return `<span class="cap-row">${parts.join('')}</span>`;
@@ -116,8 +116,8 @@ export function capabilityCard(caps: TrackerCapabilities | undefined): string {
           ? `<span class="cap-plus">+${caps.met_scrape - caps.met_api}</span>` : ''}</span>`
     : '';
   return `<details class="cap-card"${capsOpen() ? ' open' : ''} data-toggle="capsToggled">
-    <summary class="cap-card-summary" title="From this tracker's definition">
-      <span>What this tracker reports</span>${chip}
+    <summary class="cap-card-summary" title="${th('capabilities.from_this_trackers_definition')}">
+      <span>${th('capabilities.what_this_tracker_reports')}</span>${chip}
     </summary>
     ${capabilityPanel(caps)}
   </details>`;
@@ -130,7 +130,7 @@ export function capabilityCard(caps: TrackerCapabilities | undefined): string {
  */
 export function capabilityPanel(caps: TrackerCapabilities | undefined): string {
   if (!caps || !caps.known) {
-    return `<div class="cap-panel-empty">This tracker's definition doesn't say what its API reports.</div>`;
+    return `<div class="cap-panel-empty">${th('capabilities.this_trackers_definition_doesnt_say')}</div>`;
   }
   const rows: string[] = [];
 
@@ -138,15 +138,15 @@ export function capabilityPanel(caps: TrackerCapabilities | undefined): string {
     const pct = Math.round((caps.met_api / caps.ladder_total) * 100);
     const extra = caps.scrape_possible && caps.met_scrape > caps.met_api;
     rows.push(`<div class="cap-panel-row">
-      <span class="cap-panel-label">Promotion tracking</span>
-      <span class="cap-panel-val">${caps.met_api} of ${caps.ladder_total} requirements${
-        extra ? ` <span class="cap-plus-txt">(${caps.met_scrape} with scraping)</span>` : ''}</span>
+      <span class="cap-panel-label">${th('capabilities.promotion_tracking')}</span>
+      <span class="cap-panel-val">${th('capabilities.of_requirements', { met: caps.met_api, total: caps.ladder_total })}${
+        extra ? ` <span class="cap-plus-txt">(${th('capabilities.with_scraping', { met: caps.met_scrape })})</span>` : ''}</span>
       <div class="cap-bar"><div class="cap-bar-fill" style="width:${pct}%"></div></div>
     </div>`);
   }
   if (caps.missing?.length) {
     rows.push(`<div class="cap-panel-note">
-      <strong>Not reported by this tracker:</strong> ${esc(caps.missing.map(fieldLabel).join(', '))}. Those requirements still apply, but Yata can't track them.
+      ${th('capabilities.not_reported_note', { stats: caps.missing.map(fieldLabel).join(', ') })}
     </div>`);
   }
   for (const n of NOTABLE_ICONS) {
@@ -154,12 +154,12 @@ export function capabilityPanel(caps: TrackerCapabilities | undefined): string {
     rows.push(`<div class="cap-panel-row cap-panel-row--flag">
       <span class="cap-panel-label"><i class="fas ${n.icon}"></i> ${esc(n.label)}</span>
       <span class="cap-panel-val cap-${source || 'off'}">${
-        source === 'api' ? 'From API' : source === 'scrape' ? 'From Scrape' : 'Not reported'}</span>
+        source === 'api' ? th('common.from_api') : source === 'scrape' ? th('capabilities.from_scrape') : th('capabilities.not_reported_2')}</span>
     </div>`);
   }
   if (caps.api_stats?.length) {
     rows.push(`<details class="cap-panel-details">
-      <summary>${caps.api_stats.length} stats from the API</summary>
+      <summary>${th('capabilities.stats_from_the_api', { count: caps.api_stats.length })}</summary>
       <div class="cap-stat-list">${caps.api_stats.map(f =>
         `<span>${esc(fieldLabel(f))}</span>`).join('')}</div>
     </details>`);

@@ -1,6 +1,7 @@
 // components/trackersTab.ts — Settings → Trackers tab
 // Configured-trackers table (enabled toggle / edit / inline-confirm delete)
 // plus the collapsible "Import from Prowlarr" / "Import from Jackett" sections.
+import { tr, th } from '../i18n/i18n';
 import type {
   OptOutEntry, ProwlarrIndexer, TestStatusMap, Tracker,
 } from '../types';
@@ -136,7 +137,7 @@ function favicon(t: Tracker): string {
 export function trkFavFailed(img: HTMLImageElement): void {
   const ph = document.createElement('span');
   ph.className = 'trk-fav trk-fav-ph';
-  ph.title = 'No favicon';
+  ph.title = tr('trackersTab.no_favicon');
   img.replaceWith(ph);
 }
 
@@ -147,8 +148,8 @@ function optedOutRow(t: Tracker, actions: string): string {
   return `<tr class="trk-row" id="trk-row-${esc(t.id)}">
       <td class="trk-td-toggle"></td>
       <td class="trk-td-name" colspan="5">
-        <span class="trk-name">${esc(t.name)}</span> <span class="trk-optout-badge">⛔ opted out</span>
-        <div class="trk-optout-why">Its operator asked not to be supported, so Yata no longer contacts it or shows its stats.${esc(note)} Delete removes it and its history.</div>
+        <span class="trk-name">${esc(t.name)}</span> <span class="trk-optout-badge">${th('trackersTab.opted_out')}</span>
+        <div class="trk-optout-why">${th('trackersTab.its_operator_asked_not_to', { note })}</div>
       </td>
       <td class="trk-td-actions">${actions}</td>
     </tr>`;
@@ -163,7 +164,7 @@ export function renderTrackersTable(trackers: Tracker[], deps: TabDeps): void {
   paintSortHeaders();
 
   if (!trackers.length) {
-    tbody.innerHTML = `<tr><td colspan="7" class="trk-empty"><div class="table-note">No trackers yet.</div></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="trk-empty"><div class="table-note">${th('trackersTab.no_trackers_yet')}</div></td></tr>`;
     return;
   }
 
@@ -177,19 +178,19 @@ export function renderTrackersTable(trackers: Tracker[], deps: TabDeps): void {
     // returns stats. Say so where the user is already looking.
     const needsType = !t.def_key && (!t.type || t.type === UNKNOWN_TYPE);
     const typeBadge = needsType
-      ? ` <span class="trk-def-badge needs-type" title="Nothing is collected until a type is set. Open Edit to pick one or run Detect.">needs type</span>`
+      ? ` <span class="trk-def-badge needs-type" title="${th('trackersTab.nothing_is_collected_until_a')}">${th('trackersTab.needs_type')}</span>`
       : '';
     // Capabilities moved out of this cell into a column of their own: def keys
     // are all different lengths, so icons trailing them never lined up down
     // the table and could not be compared at a glance, which is the only
     // thing that column is for.
     const defBadge = (t.def_key
-      ? `<span class="trk-def-badge" title="Definition file: ${esc(t.def_key)}.json">${esc(t.def_key)}</span>`
-      : `<span class="trk-def-badge manual">manual</span>`)
+      ? `<span class="trk-def-badge" title="${th('trackersTab.definition_file_json', { def_key: t.def_key })}">${esc(t.def_key)}</span>`
+      : `<span class="trk-def-badge manual">${th('trackersTab.manual')}</span>`)
       + typeBadge
       + approvalIcon(t.def_approval, t.def_approval_note);
     const testCell = _testing.has(t.id)
-      ? `<span class="trk-test-untested"><i class="fas fa-spinner fa-spin"></i> Testing…</span>`
+      ? `<span class="trk-test-untested"><i class="fas fa-spinner fa-spin"></i> ${th('trackersTab.testing')}</span>`
       : renderTestPills(_testStatus[t.id]);
     const confirming = _pendingRowDelete === t.id;
     // After the confirmation: this row's Delete if the delete failed; once
@@ -202,26 +203,26 @@ export function renderTrackersTable(trackers: Tracker[], deps: TabDeps): void {
     // noise. Delete is separated and red, so the destructive one is neither
     // adjacent to Edit nor the same colour as it.
     const del = `<button class="trk-act trk-act-danger" data-click="trkAskDelete" data-id="${esc(t.id)}"
-           title="Delete this tracker and its history" aria-label="Delete ${esc(t.name)}"
+           title="${th('trackersTab.delete_this_tracker_and_its')}" aria-label="${th('trackersTab.delete', { name: t.name })}"
            data-focus-key="trk-del:${esc(t.id)}" data-focus-then="trk-del-no:${esc(t.id)}">
            <i class="fas fa-trash"></i>
          </button>`;
     const actions = confirming
-      ? `<span class="trk-del-confirm">Delete <strong>${esc(t.name)}</strong>?</span>
+      ? `<span class="trk-del-confirm">${th('common.delete', { name: t.name })}</span>
          <button class="btn btn-danger btn-sm" data-click="trkConfirmDelete" data-id="${esc(t.id)}"
-           data-focus-key="trk-del-yes:${esc(t.id)}" data-focus-then="${afterDelete}">Delete</button>
+           data-focus-key="trk-del-yes:${esc(t.id)}" data-focus-then="${afterDelete}">${th('common.delete_2')}</button>
          <button class="btn btn-ghost btn-sm" data-click="trkCancelDelete"
-           data-focus-key="trk-del-no:${esc(t.id)}" data-focus-then="trk-del:${esc(t.id)}">Cancel</button>`
+           data-focus-key="trk-del-no:${esc(t.id)}" data-focus-then="trk-del:${esc(t.id)}">${th('common.cancel')}</button>`
       // Test stays a focusable button while it runs (aria-disabled, not
       // disabled), so a keyboard user who pressed it isn't dropped; trkTest
       // ignores a second press.
       : t.opted_out ? del
       : `<button class="trk-act" data-click="trkTest" data-id="${esc(t.id)}" ${_testing.has(t.id) ? 'aria-disabled="true"' : ''}
-           title="Test the API and profile scrape" aria-label="Test ${esc(t.name)}" data-focus-key="trk-test:${esc(t.id)}">
+           title="${th('trackersTab.test_the_api_and_profile')}" aria-label="${th('trackersTab.test', { name: t.name })}" data-focus-key="trk-test:${esc(t.id)}">
            <i class="fas fa-vial"></i>
          </button>
          <button class="trk-act" data-click="openEditModal" data-id="${esc(t.id)}"
-           title="Edit" aria-label="Edit ${esc(t.name)}" data-focus-key="trk-edit:${esc(t.id)}">
+           title="${th('common.edit')}" aria-label="${th('trackersTab.edit', { name: t.name })}" data-focus-key="trk-edit:${esc(t.id)}">
            <i class="fas fa-pen-to-square"></i>
          </button>
          ${del}`;
@@ -229,8 +230,8 @@ export function renderTrackersTable(trackers: Tracker[], deps: TabDeps): void {
     return `<tr class="trk-row${t.enabled === false ? ' trk-row-disabled' : ''}" id="trk-row-${esc(t.id)}">
       <td class="trk-td-toggle">
         <button type="button" class="toggle-track trk-toggle ${t.enabled !== false ? 'on' : ''}" role="switch" aria-checked="${t.enabled !== false}"
-          title="${t.enabled !== false ? 'Disable' : 'Enable'}"
-          aria-label="${esc(t.name)} enabled" data-focus-key="trk-on:${esc(t.id)}"
+          title="${t.enabled !== false ? th('trackersTab.disable') : th('trackersTab.enable')}"
+          aria-label="${th('trackersTab.enabled', { name: t.name })}" data-focus-key="trk-on:${esc(t.id)}"
           data-click="trkToggleEnabled" data-id="${esc(t.id)}"><span class="toggle-thumb"></span></button>
       </td>
       <td class="trk-td-name">
@@ -239,7 +240,7 @@ export function renderTrackersTable(trackers: Tracker[], deps: TabDeps): void {
           <a class="trk-id-url" href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener noreferrer" data-focus-key="trk-url:${esc(t.id)}">${esc(t.url)}</a>
         </div></div>
       </td>
-      <td class="trk-td-type" title="Type key: ${esc(t.type)}">${esc(typeLabel(t.type))}</td>
+      <td class="trk-td-type" title="${th('trackersTab.type_key', { type: t.type })}">${esc(typeLabel(t.type))}</td>
       <td class="trk-td-caps">${capabilityRow(t.capabilities, {
         userApiOnly: t.api_only, unsanctioned: !scrapeSanctioned(t.def_approval),
       })}</td>
@@ -270,9 +271,9 @@ export async function trkTest(id: string): Promise<void> {
   if (ok && data) {
     _testStatus[id] = data;
     const { text, type } = testToast(data);
-    _deps.toast(`${t?.name ?? 'Tracker'}: ${text}`, type);
+    _deps.toast(`${t?.name ?? tr('common.tracker')}: ${text}`, type);
   } else {
-    _deps.toast(`Could not test ${t?.name ?? 'tracker'}`, 'error');
+    _deps.toast(tr('trackersTab.could_not_test', { name: t?.name ?? 'tracker' }), 'error');
   }
   renderTrackersTable(_trackers, _deps);
 }
@@ -290,12 +291,12 @@ export async function testAllTrackers(): Promise<void> {
   let i = 0;
   for (const t of trackers) {
     i++;
-    if (btn) btn.textContent = `Testing ${i}/${trackers.length}…`;
+    if (btn) btn.textContent = tr('trackersTab.testing_2', { n: i, count: trackers.length });
     await trkTest(t.id);
   }
   _testingAll = false;
-  if (btn) { btn.disabled = false; btn.textContent = 'Test All'; }
-  _deps.toast('All trackers tested', 'success');
+  if (btn) { btn.disabled = false; btn.textContent = tr('trackersTab.test_all'); }
+  _deps.toast(tr('trackersTab.all_trackers_tested'), 'success');
 }
 
 /** Enabled toggle — immediate PUT {enabled}. */
@@ -306,12 +307,12 @@ export async function trkToggleEnabled(id: string): Promise<void> {
   const newEnabled = t.enabled === false; // toggling
   const { ok } = await api.updateTracker(id, { enabled: newEnabled });
   if (ok) {
-    _deps.toast(`${t.name} ${newEnabled ? 'enabled' : 'disabled'}`, 'success');
+    _deps.toast(tr(newEnabled ? 'trackersTab.enabled' : 'trackersTab.disabled', { name: t.name }), 'success');
     await _deps.loadTrackers();
     await _deps.loadScrapeStatus(); // disabling stops scraping — badges must reflect that now
     redrawDetail(); // no-op unless this tracker's detail page is open
   } else {
-    _deps.toast(`Failed to ${newEnabled ? 'enable' : 'disable'} ${t.name}`, 'error');
+    _deps.toast(tr(newEnabled ? 'trackersTab.enable_failed' : 'trackersTab.disable_failed', { name: t.name }), 'error');
   }
 }
 
@@ -331,15 +332,15 @@ export async function trkConfirmDelete(id: string): Promise<void> {
   _pendingRowDelete = null;
   const { ok, data } = await api.deleteTracker(id);
   if (ok) {
-    if (data.history_pending) _deps.toast(`${t?.name ?? 'Tracker'} removed. Its history couldn’t be deleted yet; Yata will try again.`, 'warning');
-    else _deps.toast(`${t?.name ?? 'Tracker'} removed`, 'success');
+    if (data.history_pending) _deps.toast(tr('trackerPanel.removed_pending', { name: t?.name ?? tr('common.tracker') }), 'warning');
+    else _deps.toast(tr('trackerPanel.removed', { name: t?.name ?? tr('common.tracker') }), 'success');
     await _deps.loadTrackers();
     await _deps.loadScrapeStatus();
     // Redraw an open detail page for this tracker — closing it rather than
     // rendering a "not found" ghost, since it no longer exists in state.
     detailTrackerDeleted(id);
   } else {
-    _deps.toast('Failed to remove tracker', 'error');
+    _deps.toast(tr('common.failed_to_remove_tracker'), 'error');
     renderTrackersTable(_trackers, _deps);
   }
 }
@@ -451,8 +452,8 @@ function renderImportConn(key: ImportKey): void {
   const fields = document.getElementById(`${key}-conn`);
   if (summary) {
     summary.textContent = saved.url
-      ? `${saved.url}${saved.secret ? ' · key saved' : ''}`
-      : 'Not set up';
+      ? `${saved.url}${saved.secret ? ` ${tr('trackersTab.key_saved')}` : ''}`
+      : tr('common.not_set_up');
     summary.classList.toggle('is-unset', !saved.url);
   }
   if (fields && !saved.url) setImportConnOpen(key, true);
@@ -464,7 +465,7 @@ function setImportConnOpen(key: ImportKey, open: boolean): void {
   if (!fields) return;
   fields.hidden = !open;
   btn?.setAttribute('aria-expanded', String(open));
-  if (btn) btn.textContent = open ? 'Done' : 'Edit';
+  if (btn) btn.textContent = open ? tr('common.done') : tr('common.edit');
 }
 
 export function toggleImportConn(key: ImportKey): void {
@@ -509,22 +510,22 @@ export async function fetchImportIndexers(key: ImportKey): Promise<void> {
   // Blank fields fall back to the saved connection server-side.
   const saved = src.saved();
   if (!url && !saved.url) {
-    _deps.toast(`${src.label} URL is required`, 'error');
+    _deps.toast(tr('trackersTab.url_is_required', { label: src.label }), 'error');
     return;
   }
   if (src.secretRequired && !secret && !saved.secret) {
-    _deps.toast(`${src.label} URL and API key are required`, 'error');
+    _deps.toast(tr('trackersTab.url_and_api_key_are', { label: src.label }), 'error');
     return;
   }
 
-  if (btn) { btn.disabled = true; btn.textContent = 'Fetching…'; }
-  results.innerHTML = `<span style="font-size:12px;color:var(--text3);font-style:italic">Contacting ${src.label}…</span>`;
+  if (btn) { btn.disabled = true; btn.textContent = tr('trackersTab.fetching'); }
+  results.innerHTML = `<span style="font-size:12px;color:var(--text3);font-style:italic">${th('trackersTab.contacting', { name: src.label })}</span>`;
   const [{ ok, data }] = await Promise.all([src.fetch(url, secret), ensureOptOutsLoaded()]);
-  if (btn) { btn.disabled = false; btn.textContent = 'Fetch indexers'; }
+  if (btn) { btn.disabled = false; btn.textContent = tr('trackersTab.fetch_indexers'); }
 
   if (!ok || !Array.isArray(data)) {
     const err = (data as unknown as { error?: string })?.error ?? 'connection_error';
-    results.innerHTML = `<span style="font-size:12px;color:var(--red)">Could not fetch indexers: ${esc(err)}</span>`;
+    results.innerHTML = `<span style="font-size:12px;color:var(--red)">${th('trackersTab.could_not_fetch_indexers', { err })}</span>`;
     _deps.toast(`${src.label}: ${err}`, 'error');
     return;
   }
@@ -538,7 +539,7 @@ export async function fetchImportIndexers(key: ImportKey): Promise<void> {
 
   _importLists[key] = data;
   if (!data.length) {
-    results.innerHTML = `<span style="font-size:12px;color:var(--text3)">${src.label} returned no torrent indexers</span>`;
+    results.innerHTML = `<span style="font-size:12px;color:var(--text3)">${th('trackersTab.no_indexers', { name: src.label })}</span>`;
     return;
   }
   renderImportResults(key, results);
@@ -555,18 +556,18 @@ function renderImportResults(key: ImportKey, results: HTMLElement, ticked?: Prow
     const checked = !disabled && (ticked ? ticked.includes(ix)
       : ix.privacy === 'private' && (ix.has_api_key || !!ix.session_cookie));
     const badges: string[] = [];
-    if (ix.def_key)        badges.push(`<span class="prowlarr-badge def">✓ ${esc(ix.def_key)} def</span>`);
+    if (ix.def_key)        badges.push(`<span class="prowlarr-badge def">${th('trackersTab.def', { def_key: ix.def_key })}</span>`);
     if (ix.def_key && approvalWarns(ix.def_approval))
-      badges.push(`<span class="prowlarr-badge approval" title="${esc(approvalTitle(ix.def_approval))}">⚠ not approved</span>`);
-    if (ix.has_api_key)    badges.push(`<span class="prowlarr-badge key">has API key</span>`);
+      badges.push(`<span class="prowlarr-badge approval" title="${esc(approvalTitle(ix.def_approval))}">${th('trackersTab.not_approved')}</span>`);
+    if (ix.has_api_key)    badges.push(`<span class="prowlarr-badge key">${th('trackersTab.has_api_key')}</span>`);
     if (ix.api_key_masked)
-      badges.push(`<span class="prowlarr-badge masked" title="Prowlarr doesn't share this key. ${askKey ? 'Paste it here, or add it via Edit after importing.' : 'Add it via Edit.'}">key masked by Prowlarr</span>`);
-    if (ix.session_cookie) badges.push(`<span class="prowlarr-badge key">has cookie</span>`);
+      badges.push(`<span class="prowlarr-badge masked" title="${askKey ? th('trackersTab.key_masked_ask') : th('trackersTab.key_masked')}">${th('trackersTab.key_masked_by_prowlarr')}</span>`);
+    if (ix.session_cookie) badges.push(`<span class="prowlarr-badge key">${th('trackersTab.has_cookie')}</span>`);
     // Public and private are the difference between a tracker worth watching
     // and one anybody can reach, so they should not look identical.
     if (ix.privacy)        badges.push(`<span class="prowlarr-badge privacy privacy-${esc(ix.privacy)}">${esc(ix.privacy)}</span>`);
-    if (ix.already_added)  badges.push(`<span class="prowlarr-badge added">✓ added</span>`);
-    if (optedOut)          badges.push(`<span class="prowlarr-badge optout">opted out</span>`);
+    if (ix.already_added)  badges.push(`<span class="prowlarr-badge added">${th('trackersTab.added')}</span>`);
+    if (optedOut)          badges.push(`<span class="prowlarr-badge optout">${th('trackersTab.opted_out_2')}</span>`);
     const row = `<label class="prowlarr-row${disabled ? ' disabled' : ''}">
       <input type="checkbox" class="prowlarr-check" value="${i}" ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}
         data-change="updateImportBtn" data-id="${esc(key)}">
@@ -577,7 +578,7 @@ function renderImportResults(key: ImportKey, results: HTMLElement, ticked?: Prow
     if (!askKey) return row;
     return `<div class="prowlarr-ask">${row}
       <input type="password" class="form-input prowlarr-ask-key" value="${esc(ix.api_key ?? '')}" autocomplete="new-password"
-        placeholder="Paste its API key" aria-label="API key for ${esc(ix.name)}"
+        placeholder="${th('trackersTab.paste_its_api_key')}" aria-label="${th('trackersTab.api_key_for', { name: ix.name })}"
         data-input="importKeyTyped" data-id="${esc(key)}" data-index="${i}">
     </div>`;
   }).join('');
@@ -602,7 +603,7 @@ export function updateImportBtn(key: ImportKey): void {
   if (!btn || !results) return;
   const n = results.querySelectorAll<HTMLInputElement>('.prowlarr-check:checked').length;
   if (_importing.has(key)) return;
-  btn.textContent = `Import ${n} selected`;
+  btn.textContent = tr('trackersTab.import_selected', { n });
   btn.disabled = n === 0;
 }
 
@@ -617,7 +618,7 @@ export async function importSelected(key: ImportKey): Promise<void> {
   if (!selected.length) return;
 
   const btn = document.getElementById(`${key}-import-btn`) as HTMLButtonElement | null;
-  if (btn) { btn.disabled = true; btn.textContent = 'Importing…'; }
+  if (btn) { btn.disabled = true; btn.textContent = tr('trackersTab.importing'); }
   // The list is what is being sent, so it can't be changed or fetched again
   // until that is done. Drawing it again turns its inputs back on.
   _importing.add(key);
@@ -651,7 +652,7 @@ async function importAll(selected: ProwlarrIndexer[], deps: TabDeps): Promise<vo
   }
 
   deps.toast(
-    failed ? `${imported} imported, ${failed} failed` : `${imported} imported`,
+    failed ? tr('trackersTab.imported_failed', { imported, failed }) : tr('trackersTab.imported', { imported }),
     failed ? 'error' : 'success',
   );
   await deps.loadTrackers(); // refreshes trackers table + dashboard state

@@ -39,7 +39,7 @@ const account = (days: number, fields: Record<string, unknown>, rates: Record<st
   }).map(([k, value]) => [k, { value }])),
 }) as unknown as TrackerStatsResponse;
 const tips = (stats: TrackerStatsResponse, held = 'Keeper') =>
-  coachTips(ranksAhead(ladder, held).map(g => rankOutlook(g, tracker, stats))).map(t => t.replace(/<\/?b>/g, '*'));
+  coachTips(ranksAhead(ladder, held).map(g => rankOutlook(g, tracker, stats))).map(t => t.replace(/<\/?b>/g, '*').replace(/&#39;/g, "'"));
 
 test('the next rank, and the one to prepare for', () => {
   assert.deepEqual(tips(account(205, {})), [
@@ -96,13 +96,13 @@ test('an estimated seed time is shown as one, and reaches nothing', () => {
   assert.equal(outlook(40, 'api').met, true);
   const guess = outlook(40, 'qui');
   assert.equal(guess.met, false);
-  assert.equal(coachTips([guess])[0],
+  assert.equal(coachTips([guess])[0].replace(/&#39;/g, "'"),
     "<b>Long Haul</b> still needs Avg Seed Time (1M, which your torrent client's estimate says you have: check the tracker).");
   assert.match(renderTargetRow(guess.rows[0]), /title="Estimated from your torrent client[^>]*>≈ 1M 1W 3D/);
   assert.doesNotMatch(renderTargetRow(outlook(40, 'api').rows[0]), /≈|Estimated/);
   assert.equal(outlook(20, 'qui').days, 10, 'short of it, it is still a time to wait');
   assert.equal(coachTips([outlook(20, 'api')])[0], '<b>Long Haul</b> is about 10D away if you keep seeding.');
-  assert.equal(coachTips([outlook(20, 'qui')])[0], '<b>Long Haul</b> is about 10D away if you keep seeding.'
+  assert.equal(coachTips([outlook(20, 'qui')])[0].replace(/&#39;/g, "'"), '<b>Long Haul</b> is about 10D away if you keep seeding.'
     + " That's by an estimate of your seed time from your torrent client, which reads high: check the tracker.");
 });
 

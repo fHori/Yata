@@ -2,6 +2,7 @@
 // The server captures EVERYTHING; this view just filters which levels are
 // shown (the selection is a display filter, persisted in localStorage — it
 // never changes what is logged to the file/buffer).
+import { tr, intlLocale } from '../i18n/i18n';
 import * as api from '../api';
 import type { LogEntry } from '../types';
 import { esc } from '../utils/format';
@@ -73,10 +74,10 @@ function renderEntries(): void {
   updateCount(entries.length, lastEntries.length);
   if (!entries.length) {
     // Three different nothings, and they call for different next steps.
-    const why = !lastEntries.length ? ' yet'
-      : q ? ' matching that search'
-      : ' at the selected levels';
-    view.innerHTML = `<div class="log-empty">No log entries to display${why}.</div>`;
+    const why = !lastEntries.length ? tr('logs.no_log_entries_yet')
+      : q ? tr('logs.no_log_entries_match_that')
+      : tr('logs.no_log_entries_at_the');
+    view.innerHTML = `<div class="log-empty">${esc(why)}</div>`;
     return;
   }
   const autoScroll = (document.getElementById('s-log-autoscroll') as HTMLInputElement | null)?.checked ?? true;
@@ -85,7 +86,7 @@ function renderEntries(): void {
     const lvl = String(e.level).toLowerCase();
     // Full date on hover: the line shows only a time, which is ambiguous on a
     // log that rolls over days.
-    const stamp = new Date(e.time).toLocaleString();
+    const stamp = new Date(e.time).toLocaleString(intlLocale());
     return `<div class="log-line log-${esc(lvl)}"><span class="log-time" title="${esc(stamp)}">${fmtTime(e.time)}</span><span class="log-lvl">${esc(lvl.slice(0, 3).toUpperCase())}</span><span class="log-msg">${highlight(String(e.msg), query.trim())}</span></div>`;
   }).join('');
   if (autoScroll && atBottom) view.scrollTop = view.scrollHeight;
@@ -120,7 +121,7 @@ export function stopLogsAuto(): void {
 function updateCount(shownN: number, total: number): void {
   const el = document.getElementById('s-log-count');
   if (!el) return;
-  el.textContent = total === 0 ? '' : shownN === total ? `${total} lines` : `${shownN} of ${total}`;
+  el.textContent = total === 0 ? '' : shownN === total ? tr('logs.lines', { total }) : tr('logs.of', { shownN, total });
 }
 
 /** Search box handler — filters the lines already fetched, so it costs no
@@ -140,13 +141,13 @@ export function toggleLogLevel(level: string): void {
 export function toggleLogPause(): void {
   paused = !paused;
   const btn = document.getElementById('s-log-pause');
-  if (btn) btn.textContent = paused ? 'Resume' : 'Pause';
+  if (btn) btn.textContent = paused ? tr('logs.resume') : tr('logs.pause');
   if (!paused) void refreshLogs();
 }
 
 export async function clearLogs(): Promise<void> {
   const { ok } = await api.clearLogs();
-  if (ok) { toastFn?.('Logs cleared', 'success'); await refreshLogs(); }
+  if (ok) { toastFn?.(tr('logs.logs_cleared'), 'success'); await refreshLogs(); }
 }
 
 export function downloadLogs(): void {

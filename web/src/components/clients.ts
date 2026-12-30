@@ -3,6 +3,7 @@
 // one to connect another. Unlike the settings around it, a card is saved by
 // what is done on it, and a login only by Connect: a few wrong ones make
 // qBittorrent block Yata's address.
+import { tr, th, html } from '../i18n/i18n';
 import type { ClientKind, QUIInstance, TorrentClient } from '../types';
 import * as api from '../api';
 import { appSettings, quiInstances, setTorrentClients } from '../state';
@@ -25,59 +26,61 @@ interface Kind {
 }
 const KINDS: Kind[] = [{
   id: 'qui', name: 'qui',
-  about: 'Reads every qBittorrent that your <a class="link-accent" href="https://github.com/autobrr/qui" target="_blank" rel="noopener noreferrer">qui</a> manages.',
-  address: { label: 'Address', placeholder: 'http://localhost:7476', hint: 'The address you open qui at.' },
+  get about() {
+    return th('clients.about_qui', { qui: html('<a class="link-accent" href="https://github.com/autobrr/qui" target="_blank" rel="noopener noreferrer">qui</a>') });
+  },
+  address: { get label() { return tr('clients.address'); }, placeholder: 'http://localhost:7476', get hint() { return tr('clients.the_address_you_open_qui'); } },
   username: false,
-  password: { label: 'API key', hint: 'qui &rarr; Settings &rarr; API keys. Needs read access to Instances and Torrents. Settings is optional and adds tracker customizations.' },
+  password: { get label() { return tr('clients.api_key'); }, get hint() { return tr('clients.qui_and_rarr_settings_and'); } },
   problems: {
-    connection_error: 'Nothing answers at that address. Is qui running?',
-    login_needed: 'qui wants an API key.',
-    http_401: 'qui didn’t accept this API key.',
-    http_403: 'qui refused this API key the instance list: give it Instances and Torrents at read.',
-    not_qui: 'Something answers there, but it isn’t qui.',
-    no_instances: 'qui has no instance switched on. Add your qBittorrent to it first.',
-    password_needed: 'This is a different address, so enter its API key again.',
+    get connection_error() { return tr('clients.nothing_answers_at_that_address'); },
+    get login_needed() { return tr('clients.qui_wants_an_api_key'); },
+    get http_401() { return tr('clients.qui_didnt_accept_this_api'); },
+    get http_403() { return tr('clients.qui_refused_this_api_key'); },
+    get not_qui() { return tr('clients.something_answers_there_but_it'); },
+    get no_instances() { return tr('clients.qui_has_no_instance_switched'); },
+    get password_needed() { return tr('clients.this_is_a_different_address'); },
   },
 }, {
   id: 'qbittorrent', name: 'qBittorrent',
-  about: 'Reads one qBittorrent directly, without qui.',
-  address: { label: 'Web UI address', placeholder: 'http://localhost:8080', hint: 'qBittorrent &rarr; Options &rarr; Web UI. Works with VueTorrent and other web UIs too.' },
+  get about() { return tr('clients.reads_one_qbittorrent_directly_without'); },
+  address: { get label() { return tr('clients.web_ui_address'); }, placeholder: 'http://localhost:8080', get hint() { return tr('clients.qbittorrent_and_rarr_options_and'); } },
   username: true,
-  password: { label: 'Password or API key', hint: 'An API key (qBittorrent 5.2 and later) needs no username.' },
+  password: { get label() { return tr('clients.password_or_api_key'); }, get hint() { return tr('clients.an_api_key_qbittorrent_5'); } },
   problems: {
-    connection_error: 'Nothing answers at that address. Is the Web UI switched on in qBittorrent’s options?',
-    login_refused: 'qBittorrent didn’t accept this username and password. After five wrong tries it blocks Yata’s address for an hour.',
-    login_blocked: 'qBittorrent has blocked Yata after too many wrong logins, normally for up to an hour.',
-    key_refused: 'qBittorrent didn’t accept this API key. Before version 5.2 it takes only a username and password.',
-    login_needed: 'qBittorrent wants a username and a password.',
-    not_qbittorrent: 'Something answers there, but it isn’t qBittorrent’s Web UI.',
-    address_refused: 'qBittorrent refuses the address Yata uses. Add it to “Server domains” in qBittorrent’s Web UI options.',
-    proxy_login: 'A proxy in front of qBittorrent asks for its own login. Use qBittorrent’s direct address.',
+    get connection_error() { return tr('clients.nothing_answers_at_that_address_2'); },
+    get login_refused() { return tr('clients.qbittorrent_didnt_accept_this_username'); },
+    get login_blocked() { return tr('clients.qbittorrent_has_blocked_yata_after'); },
+    get key_refused() { return tr('clients.qbittorrent_didnt_accept_this_api'); },
+    get login_needed() { return tr('clients.qbittorrent_wants_a_username_and'); },
+    get not_qbittorrent() { return tr('clients.something_answers_there_but_it_2'); },
+    get address_refused() { return tr('clients.address_refused'); },
+    get proxy_login() { return tr('clients.proxy_login'); },
   },
 }, {
   id: 'deluge', name: 'Deluge',
-  about: 'Reads one Deluge, through its Web UI.',
-  address: { label: 'Web UI address', placeholder: 'http://localhost:8112', hint: 'Not the daemon&rsquo;s, which is on port 58846.' },
+  get about() { return tr('clients.reads_one_deluge_through_its'); },
+  address: { get label() { return tr('clients.web_ui_address'); }, placeholder: 'http://localhost:8112', get hint() { return tr('clients.not_the_daemon_and_rsquo'); } },
   username: false,
-  password: { label: 'Web UI password' },
+  password: { get label() { return tr('clients.web_ui_password'); } },
   problems: {
-    connection_error: 'Nothing answers at that address. Is Deluge’s Web UI running?',
-    login_refused: 'Deluge didn’t accept this password. Use the one for its Web UI.',
-    not_deluge: 'Something answers there, but it isn’t Deluge’s Web UI.',
-    daemon_offline: 'Deluge’s Web UI answers, but the daemon behind it doesn’t. Is deluged running?',
-    daemon_not_chosen: 'Deluge’s Web UI isn’t connected to a daemon. Choose one in its Connection Manager.',
+    get connection_error() { return tr('clients.nothing_answers_at_that_address_3'); },
+    get login_refused() { return tr('clients.deluge_didnt_accept_this_password'); },
+    get not_deluge() { return tr('clients.something_answers_there_but_it_3'); },
+    get daemon_offline() { return tr('clients.deluges_web_ui_answers_but'); },
+    get daemon_not_chosen() { return tr('clients.deluges_web_ui_isnt_connected'); },
   },
 }];
 const kindOf = (id: ClientKind) => KINDS.find(k => k.id === id)!;
 const PROBLEMS: Record<string, string> = {
-  redirected: 'That address redirects. Enter the one your browser ends up at.',
-  bad_certificate: 'Yata’s machine doesn’t trust its HTTPS certificate. Use its http:// address, or a certificate the machine trusts.',
-  bad_reply: 'Its answer couldn’t be read.',
-  password_needed: 'This is a different address, so enter its password again.',
+  get redirected() { return tr('clients.that_address_redirects_enter_the'); },
+  get bad_certificate() { return tr('clients.yatas_machine_doesnt_trust_its'); },
+  get bad_reply() { return tr('clients.its_answer_couldnt_be_read'); },
+  get password_needed() { return tr('clients.this_is_a_different_address_2'); },
 };
 export const connectProblem = (kind: ClientKind, code: string): string =>
   kindOf(kind).problems[code] ?? PROBLEMS[code] ?? (code.startsWith('http_')
-    ? `Something answers there, with HTTP ${code.slice(5)}. Is it the address of ${kindOf(kind).name}?` : `Couldn’t connect: ${code}`);
+    ? tr('clients.something_answers_there_with_http', { code: code.slice(5), name: kindOf(kind).name }) : tr('clients.couldnt_connect', { code }));
 
 export interface ClientsDeps {
   toast: (msg: string, type?: ToastType) => void;
@@ -196,7 +199,7 @@ export async function loadQUIInstances(): Promise<void> {
 export async function checkClient(id: string): Promise<void> {
   const c = clientOf(id);
   if (!c) return;
-  if (!c.enabled) { showInstances(id, 'Switch it on to see them.'); return; }
+  if (!c.enabled) { showInstances(id, tr('clients.switch_it_on_to_see')); return; }
   const before = tries.get(id);
   let code = '';
   if (c.kind === 'qui') code = await readInstances(id);
@@ -206,10 +209,10 @@ export async function checkClient(id: string): Promise<void> {
     code = String(data?.['error'] ?? '');
   }
   if (tries.get(id) !== before || connecting.has(id)) return; // Connect has the later word
-  showInstances(id, code && UNREAD);
+  showInstances(id, code && unread());
   if (!clientOf(id)?.enabled) return;
   setStatus(id, code ? { short: barProblem(code), text: connectProblem(c.kind, code), colour: 'red' }
-    : { short: 'Connected', text: 'Connected', colour: 'green' });
+    : { short: tr('clients.connected'), text: tr('clients.connected'), colour: 'green' });
 }
 
 // ── The cards ─────────────────────────────────────────────────────────────
@@ -221,13 +224,13 @@ function button(action: string, id: string, label: string, look: string, key: st
 }
 
 function actionsHTML(id: string, name: string): string {
-  if (id === NEW) return button('cancelNewClient', id, 'Cancel', 'ghost', 'cancel');
+  if (id === NEW) return button('cancelNewClient', id, tr('common.cancel'), 'ghost', 'cancel');
   if (asking === id) {
-    return `<span class="trk-del-confirm">Delete <strong>${esc(name)}</strong>?</span>`
-      + button('deleteClient', id, 'Delete', 'danger', 'confirm') + button('keepClient', id, 'Cancel', 'ghost', 'keep', 'ask');
+    return `<span class="trk-del-confirm">${th('common.delete', { name })}</span>`
+      + button('deleteClient', id, tr('common.delete_2'), 'danger', 'confirm') + button('keepClient', id, tr('common.cancel'), 'ghost', 'keep', 'ask');
   }
-  return (open === id ? button('closeClient', id, 'Done', 'primary', 'edit') : button('editClient', id, 'Edit', 'ghost', 'edit'))
-    + button('askDeleteClient', id, 'Delete', 'danger', 'ask', 'keep');
+  return (open === id ? button('closeClient', id, tr('common.done'), 'primary', 'edit') : button('editClient', id, tr('common.edit'), 'ghost', 'edit'))
+    + button('askDeleteClient', id, tr('common.delete_2'), 'danger', 'ask', 'keep');
 }
 
 function field(id: string, name: string, label: string, type: string, value: string, more: string, hint = ''): string {
@@ -247,22 +250,22 @@ function bodyHTML(k: Kind, c?: TorrentClient): string {
   const address = field(id, 'url', k.address.label, 'url', c?.url ?? '', `placeholder="${k.address.placeholder}" data-keydown="connectClientOnEnter"`, k.address.hint);
   const login = (k.username ? field(id, 'username', 'Username', 'text', c?.username ?? '', `autocomplete="off" ${LOGIN}`) : '')
     + field(id, 'password', k.password.label, 'password', c?.password ?? '', `autocomplete="new-password" ${LOGIN}`, k.password.hint)
-    + `<div>${button('connectClient', id, c ? 'Reconnect' : 'Connect', c ? 'ghost' : 'primary', 'connect')}</div>
+    + `<div>${button('connectClient', id, c ? tr('clients.reconnect') : tr('clients.connect'), c ? 'ghost' : 'primary', 'connect')}</div>
     <div class="form-hint client-status" role="status" style="margin-top:8px"></div>`;
   if (!c) {
     const kinds = KINDS.map(x => `<button type="button" class="seg-btn${x === k ? ' active' : ''}" aria-pressed="${x === k}"
       data-click="chooseClientKind" data-kind="${x.id}" data-focus-key="kind-${x.id}">${x.name}</button>`).join('');
-    return `<div class="seg" role="group" aria-label="Kind of torrent client">${kinds}</div>
+    return `<div class="seg" role="group" aria-label="${th('clients.kind_of_torrent_client')}">${kinds}</div>
       <p class="form-hint" style="margin:8px 0 12px">${k.about}</p>${cols(address, login)}`;
   }
   const isQUI = c.kind === 'qui';
   const name = field(id, 'name', 'Name', 'text', c.name, 'maxlength="40" autocomplete="off" data-change="renameClient"',
-    isQUI ? 'Used in notices, and on its bars beside those of another qui.' : 'Shown on its bar and in notices.');
-  const instances = `<div class="set-subhead"><span class="set-subhead-title">Instances</span>${button('reloadInstances', id, 'Reload', 'ghost', 'reload')}</div>
-    <div class="qui-inst-list"><span class="qui-inst-note">Loading&hellip;</span></div>`;
+    isQUI ? tr('clients.used_in_notices_and_on') : tr('clients.shown_on_its_bar_and'));
+  const instances = `<div class="set-subhead"><span class="set-subhead-title">${th('clients.instances')}</span>${button('reloadInstances', id, tr('clients.reload'), 'ghost', 'reload')}</div>
+    <div class="qui-inst-list"><span class="qui-inst-note">${th('common.loading')}</span></div>`;
   return (isQUI ? cols(name + address + login, instances) : cols(name + address + '<div class="form-group client-role"></div>', login))
     + `<div class="set-card-row"><label class="set-toggle" style="margin-bottom:0"><button type="button" class="toggle-track client-bar" role="switch" aria-checked="false"
-      data-click="toggleClientBar" data-client="${esc(id)}"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Show ${isQUI ? 'a bar for each instance' : 'its bar'} on the dashboard</span></label></div>`;
+      data-click="toggleClientBar" data-client="${esc(id)}"><span class="toggle-thumb"></span></button><span class="set-toggle-label">${isQUI ? th('clients.show_bars') : th('clients.show_bar')}</span></label></div>`;
 }
 
 /** What to do with a client's torrents: only where there is a choice. */
@@ -272,34 +275,34 @@ function roleHTML(c: TorrentClient): string {
   const at = esc(`client-${c.id}-role`);
   const option = (source: string, label: string) =>
     `<option value="${esc(source)}"${source === (c.backup_for ?? '') ? ' selected' : ''}>${esc(label)}</option>`;
-  return `<label class="form-label" for="${at}">Its torrents</label>
+  return `<label class="form-label" for="${at}">${th('clients.its_torrents')}</label>
     <select class="form-input" id="${at}" data-client="${esc(c.id)}" data-change="chooseRole" data-focus-key="role-${esc(c.id)}">
-      ${option('', 'Count with the others')}${choices.map(s => option(s, `Backup for ${nameOf(s)}`)).join('')}</select>
-    <span class="form-hint">A backup is read only while the other can&rsquo;t be, in its place.</span>`;
+      ${option('', tr('clients.count_with_the_others'))}${choices.map(s => option(s, tr('clients.backup_for', { name: nameOf(s) }))).join('')}</select>
+    <span class="form-hint">${th('clients.a_backup_is_read_only')}</span>`;
 }
 
 /** What a card says of a client that is a backup, or could be one. */
 function pairHTML(c: TorrentClient): string {
   if (c.backup_for) {
-    const what = `Backup for ${esc(nameOf(c.backup_for))}`;
-    return isRead(c.backup_for, appSettings.torrent_clients) ? what : `${what}, which isn&rsquo;t read, so this one counts with the others`;
+    const name = nameOf(c.backup_for);
+    return isRead(c.backup_for, appSettings.torrent_clients) ? th('clients.backup_for', { name }) : th('clients.backup_unread', { name });
   }
   const other = same.get(c.id);
   if (!other || !c.enabled || !backupChoices(c).includes(other)) return '';
-  return `<span>This is the same ${kindOf(c.kind).name} as ${esc(nameOf(other))}, so it counts once.</span> `
-    + button('makeBackup', c.id, 'Make it the backup', 'ghost', 'backup', 'edit');
+  return `<span>${th('clients.same_as', { kind: kindOf(c.kind).name, name: nameOf(other) })}</span> `
+    + button('makeBackup', c.id, tr('clients.make_it_the_backup'), 'ghost', 'backup', 'edit');
 }
 
 function instanceHTML(id: string, i: QUIInstance, read: boolean): string {
   return `<label class="qui-inst-row">
     <input type="checkbox" class="qui-inst-toggle" value="${esc(String(i.id))}" ${read ? 'checked' : ''} data-change="chooseInstances" data-client="${esc(id)}">
     <span class="sdot ${i.connected ? 'green' : 'red'}" style="width:6px;height:6px;flex-shrink:0"></span>
-    <span class="qui-inst-label">${esc(i.name || `Instance ${i.id}`)}</span>
-    <span class="qui-inst-host">${esc(i.isActive === false ? 'switched off in qui' : i.host || `id:${i.id}`)}</span>
+    <span class="qui-inst-label">${esc(i.name || tr('clients.instance', { id: i.id }))}</span>
+    <span class="qui-inst-host">${esc(i.isActive === false ? tr('clients.switched_off_in_qui') : i.host || `id:${i.id}`)}</span>
   </label>`;
 }
 
-const UNREAD = 'They can’t be read just now.';
+const unread = () => tr('clients.they_cant_be_read_just');
 
 /** Draw a qui's instances where its options are open, or why there are none. */
 function showInstances(id: string, note: string): void {
@@ -308,7 +311,7 @@ function showInstances(id: string, note: string): void {
   if (!box || !c) return;
   box.innerHTML = note ? `<span class="qui-inst-note">${note}</span>`
     : (quiInstances.get(id) ?? []).map(i => instanceHTML(id, i, c.instances.includes(i.id))).join('')
-      || '<span class="qui-inst-note">qui has no instances yet.</span>';
+      || `<span class="qui-inst-note">${th('clients.qui_has_no_instances_yet')}</span>`;
 }
 
 function drawActions(id: string): void {
@@ -332,7 +335,7 @@ function addCard(id: string): void {
   const el = document.createElement('div');
   el.className = 'set-card';
   el.dataset['clientCard'] = id;
-  el.innerHTML = `<div class="set-card-head">${id === NEW ? '<span class="set-card-name">New torrent client</span>'
+  el.innerHTML = `<div class="set-card-head">${id === NEW ? `<span class="set-card-name">${th('clients.new_torrent_client')}</span>`
     : `<button type="button" class="toggle-track client-on" role="switch" aria-checked="false" data-click="toggleClient" data-client="${esc(id)}"><span class="toggle-thumb"></span></button>
       <span class="set-card-name"></span>
       <span class="set-card-meta client-kind"></span>
@@ -352,8 +355,8 @@ function sync(c: TorrentClient): void {
   card.classList.toggle('is-off', !c.enabled);
   const on = card.querySelector('.client-on');
   setSwitch(on, c.enabled);
-  on?.setAttribute('aria-label', `Read ${c.name}`);
-  on?.setAttribute('title', c.enabled ? 'Read, and counted with the others' : 'Not read');
+  on?.setAttribute('aria-label', tr('clients.read', { name: c.name }));
+  on?.setAttribute('title', c.enabled ? tr('clients.read_and_counted_with_the') : tr('clients.not_read'));
   setSwitch(card.querySelector('.client-bar'), c.bar);
   const kind = kindOf(c.kind).name;
   put('.set-card-name', c.name);
@@ -410,7 +413,7 @@ async function save(change: () => ReturnType<typeof api.changeClient>): Promise<
   const { ok, status, data } = await inTurn(change).finally(() => { waiting--; });
   if (ok) setTorrentClients(data.torrent_clients ?? []);
   else {
-    _deps.toast(data?.error ?? 'Yata didn’t answer, so this may not be saved', 'error');
+    _deps.toast(data?.error ?? tr('clients.yata_didnt_answer_so_this'), 'error');
     if (status === 404) await _deps.loadSettings(); // removed in another tab
   }
   if (!waiting) syncAll(); // or an instance ticked meanwhile would be unticked
@@ -422,7 +425,7 @@ async function save(change: () => ReturnType<typeof api.changeClient>): Promise<
 async function remove(id: string): Promise<void> {
   const backups = appSettings.torrent_clients.filter(c => c.backup_for?.split('/')[0] === id);
   if (!await save(() => api.removeClient(id))) return;
-  for (const c of backups) if (clientOf(c.id)?.enabled) _deps.toast(`${c.name} was its backup, and counts with the others now`, 'success');
+  for (const c of backups) if (clientOf(c.id)?.enabled) _deps.toast(tr('clients.was_its_backup_and_counts', { name: c.name }), 'success');
 }
 
 async function toggle(id: string): Promise<void> {
@@ -438,17 +441,17 @@ export async function connect(id: string): Promise<void> {
   if (!kind || connecting.has(id)) return;
   const typed = (name: string) => fieldOf(id, name)?.value ?? '';
   const login = { url: typed('url').trim(), username: typed('username'), password: typed('password') };
-  if (!login.url) { say(id, 'Enter its address first.', 'amber'); return; }
+  if (!login.url) { say(id, tr('clients.enter_its_address_first'), 'amber'); return; }
   const buttons = [...cardOf(id)?.querySelectorAll<HTMLButtonElement>('[data-click="connectClient"], [data-click="cancelNewClient"], [data-click="chooseClientKind"]') ?? []];
   connecting.add(id);
   tries.set(id, (tries.get(id) ?? 0) + 1);
   same.delete(id);
   buttons.forEach(b => { b.disabled = true; });
-  say(id, 'Connecting…', '');
+  say(id, tr('clients.connecting'), '');
   try {
     const { ok, status, data } = await inTurn(() => id === NEW ? api.addClient(kind, login) : api.changeClient(id, login));
     if (!ok) {
-      say(id, status ? connectProblem(kind, data?.error ?? 'bad_reply') : 'Yata didn’t answer. Reload the page to see whether it was saved.', 'red');
+      say(id, status ? connectProblem(kind, data?.error ?? 'bad_reply') : tr('clients.yata_didnt_answer_reload_the'), 'red');
       return;
     }
     setTorrentClients(data.torrent_clients ?? []);
@@ -457,9 +460,9 @@ export async function connect(id: string): Promise<void> {
     if (id === NEW) { setAdding(null); show(c.id); }
     for (const name of ['url', 'username', 'password'] as const) { const el = fieldOf(c.id, name); if (el) el.value = c[name]; }
     syncAll();
-    setStatus(c.id, { short: 'Connected', text: `Connected to ${kindOf(kind).name} ${data.version ?? ''}`.trim(), colour: 'green' });
+    setStatus(c.id, { short: tr('clients.connected'), text: tr('clients.connected_to', { name: kindOf(kind).name, version: data.version ?? '' }).trim(), colour: 'green' });
     if (kind === 'qui') {
-      showInstances(c.id, await readInstances(c.id) && UNREAD);
+      showInstances(c.id, await readInstances(c.id) && unread());
       syncAll(); // a backup is named after one
     }
     _deps.refreshBars();

@@ -9,7 +9,7 @@ import { openPage } from './page.ts';
 const page = openPage();
 const { classSection, pathEtaLabel, pathEtaTitle } = await import('../src/views/pathways.ts');
 const { routeEtaChip } = await import('../src/views/detail.ts');
-const { PACE_TITLE } = await import('../src/utils/pace.ts');
+const { paceTitle } = await import('../src/utils/pace.ts');
 
 const show = (ce: Partial<PathwayClassEval>) => {
   const el = page.document.createElement('div');
@@ -48,13 +48,13 @@ test('a path says how long it takes, and what sets the time', () => {
   // Only an upload count left, none made: no number at all.
   assert.deepEqual(both(path(0, 0, true)), ['Only stats left', '']);
   // Upload and seed size left, age met: the slowest stat at its pace.
-  assert.deepEqual(both(path(0, 75, false)), ['Only stats left · ≈ 2M 2W at your pace', PACE_TITLE]);
+  assert.deepEqual(both(path(0, 75, false)), ['Only stats left · ≈ 2M 2W at your pace', paceTitle()]);
   // The same, with an upload count still to make as well.
   assert.equal(pathEtaLabel(path(0, 75, true)), 'Only stats left · ≈ 2M 2W+ at your pace');
   // Stats outlast the account-age wait.
   assert.equal(pathEtaLabel(path(30, 75, false)), '≈ 2M 2W at your pace');
   // Less than half a day of stats left: never "0D".
-  assert.deepEqual(both(path(0, 0.25, false)), ['Only stats left · under a day at your pace', PACE_TITLE]);
+  assert.deepEqual(both(path(0, 0.25, false)), ['Only stats left · under a day at your pace', paceTitle()]);
   assert.equal(pathEtaLabel(path(0, 0.25, true)), 'Only stats left');
   // Account age is the longest wait: exact, no pace wording.
   assert.deepEqual(both(path(90, 90, false)), ['3M', '']);
@@ -78,8 +78,8 @@ test('a route on the Detail page is short, and silent without a number', () => {
     return [el.textContent, el.querySelector('span')?.getAttribute('title') ?? ''];
   };
   assert.deepEqual(chip(0, 0, true), ['', ''], 'only stats with no rate left');
-  assert.deepEqual(chip(0, 75), ['≈ 2M 2W', PACE_TITLE]);
-  assert.deepEqual(chip(0, 0.25), ['under a day', PACE_TITLE]);
+  assert.deepEqual(chip(0, 75), ['≈ 2M 2W', paceTitle()]);
+  assert.deepEqual(chip(0, 0.25), ['under a day', paceTitle()]);
   assert.deepEqual(chip(0.25, 0.25), ['under a day', '']);
   assert.deepEqual(chip(90, 90, true), ['3M+', '']);
 });

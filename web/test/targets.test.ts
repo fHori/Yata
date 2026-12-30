@@ -38,7 +38,7 @@ test('a target on a stat no longer reported keeps its label', () => {
   const none = buildAvailableTargetSpecs(tracker(), stats({ ratio: 1 }));
   assert.equal(targetSpecFor('days', none).label, 'Account Age');
   assert.equal(targetSpecFor('avg_seed', none).placeholder, 'e.g. 3M or 90D');
-  assert.equal(targetSpecFor('fl_tokens', none).label, 'Fl Tokens');
+  assert.equal(targetSpecFor('fl_tokens', none).label, 'FL Tokens');
 });
 
 test('an age or seed time saved as it was shown is unchanged', () => {

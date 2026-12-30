@@ -1,6 +1,7 @@
 // utils/checkStatus.ts — how a Test or refresh outcome ranks and reads, kept
 // free of the page so it can be tested.
 
+import { tr } from '../i18n/i18n';
 import type { CheckResult, TrackerTestResult } from '../types';
 
 /** The tracker answered, but Yata couldn't store what it sent: the channel
@@ -31,11 +32,11 @@ export function testRank(res: TrackerTestResult | undefined): number {
 /** How a Test's toast words a channel and colours the whole: red if one
  *  failed, amber if one worked but couldn't be stored, else green. */
 export function testToast(res: TrackerTestResult): { text: string; type: 'error' | 'warning' | 'success' } {
-  const word = (c: CheckResult) => (notStored(c) ? 'ok, not stored' : c.status);
+  const word = (c: CheckResult) => (notStored(c) ? tr('checkStatus.ok_not_stored') : c.status);
   const failed = res.api.status === 'fail' || res.scrape.status === 'fail';
   const unstored = notStored(res.api) || notStored(res.scrape);
   return {
-    text: `API ${word(res.api)}, scrape ${word(res.scrape)}`,
+    text: tr('checkStatus.api_scrape', { api: word(res.api), scrape: word(res.scrape) }),
     type: failed ? 'error' : unstored ? 'warning' : 'success',
   };
 }

@@ -5,6 +5,7 @@
 // chips + dropdown with search) so 100+ trackers stay manageable.
 // State is held in memory; Save sends only what changed since the load
 // (PATCH /api/notifications), so an older tab can't put old rules back.
+import { tr, th, thn, tn, intlLocale } from '../i18n/i18n';
 import * as api from '../api';
 import { esc } from '../utils/format';
 import { setSwitch } from '../utils/controls';
@@ -60,7 +61,7 @@ const NUM_OPS: OpDef[] = [
   { value: 'lt', label: '<' }, { value: 'lte', label: '≤' },
   { value: 'eq', label: '=' }, { value: 'ne', label: '≠' },
 ];
-const BOOL_OPS: OpDef[] = [{ value: 'is_true', label: 'is true' }, { value: 'is_false', label: 'is false' }];
+const BOOL_OPS: OpDef[] = [{ value: 'is_true', get label() { return tr('alertsTab.is_true'); } }, { value: 'is_false', get label() { return tr('alertsTab.is_false'); } }];
 const STR_OPS: OpDef[] = [{ value: 'changed', label: 'changed' }];
 const EVENT_OPS: OpDef[] = [{ value: 'is_true', label: 'occurs' }];
 
@@ -78,26 +79,26 @@ const GROUP_OPS: OpDef[] = [
 const PROWLARR_FIELD = 'prowlarr_failing_hours';
 
 const FIELDS: FieldDef[] = [
-  { value: 'ratio',            label: 'Ratio',              type: 'numeric' },
-  { value: 'buffer',           label: 'Buffer (size)',      type: 'size' },
-  { value: 'uploaded',         label: 'Uploaded (size)',    type: 'size' },
-  { value: 'seed_size',        label: 'Seed size (size)',   type: 'size' },
-  { value: 'warnings',         label: 'Warnings',           type: 'numeric' },
-  { value: 'hit_and_runs',     label: 'Hit & runs',         type: 'numeric' },
-  { value: 'active_hit_and_runs', label: 'Active hit & runs (where reported)', type: 'numeric' },
-  { value: 'hit_and_runs_rose', label: 'New hit & run',      type: 'event',
-    hint: 'Fires each time a tracker’s hit & run count goes up.' },
-  { value: 'bonus_points',     label: 'Bonus points',       type: 'numeric' },
-  { value: 'seeding',          label: 'Seeding',            type: 'numeric' },
-  { value: 'leeching',         label: 'Leeching',           type: 'numeric' },
-  { value: 'avg_seed_time',    label: 'Avg seed time (days)', type: 'numeric' },
-  { value: 'total_seedtime',   label: 'Total seed time (days)', type: 'numeric' },
+  { value: 'ratio',            get label() { return tr('common.ratio'); },              type: 'numeric' },
+  { value: 'buffer',           get label() { return tr('alertsTab.buffer_size'); },      type: 'size' },
+  { value: 'uploaded',         get label() { return tr('alertsTab.uploaded_size'); },    type: 'size' },
+  { value: 'seed_size',        get label() { return tr('alertsTab.seed_size_size'); },   type: 'size' },
+  { value: 'warnings',         get label() { return tr('common.warnings'); },           type: 'numeric' },
+  { value: 'hit_and_runs',     get label() { return tr('alertsTab.hit_and_runs'); },         type: 'numeric' },
+  { value: 'active_hit_and_runs', get label() { return tr('alertsTab.active_hit_and_runs_where'); }, type: 'numeric' },
+  { value: 'hit_and_runs_rose', get label() { return tr('alertsTab.new_hit_and_run'); },      type: 'event',
+    get hint() { return tr('alertsTab.fires_each_time_a_trackers'); } },
+  { value: 'bonus_points',     get label() { return tr('alertsTab.bonus_points'); },       type: 'numeric' },
+  { value: 'seeding',          get label() { return tr('common.seeding'); },            type: 'numeric' },
+  { value: 'leeching',         get label() { return tr('common.leeching'); },           type: 'numeric' },
+  { value: 'avg_seed_time',    get label() { return tr('alertsTab.avg_seed_time_days'); }, type: 'numeric' },
+  { value: 'total_seedtime',   get label() { return tr('alertsTab.total_seed_time_days'); }, type: 'numeric' },
   // Standing guards — predictive decline signals (internal/stats's
   // DeclineSignals). Silent (never match) until enough history exists.
-  { value: 'ratio_min_eta_days',   label: 'Ratio hits tracker min within (days)', type: 'numeric' },
-  { value: 'buffer_zero_eta_days', label: 'Buffer runs out within (days)',        type: 'numeric' },
-  { value: 'seed_size_drop_7d_pct', label: 'Seed size drop over 7d (%)',          type: 'numeric' },
-  { value: 'seeding_drop_7d_pct',  label: 'Seeding count drop over 7d (%)',       type: 'numeric' },
+  { value: 'ratio_min_eta_days',   get label() { return tr('alertsTab.ratio_hits_tracker_min_within'); }, type: 'numeric' },
+  { value: 'buffer_zero_eta_days', get label() { return tr('alertsTab.buffer_runs_out_within_days'); },        type: 'numeric' },
+  { value: 'seed_size_drop_7d_pct', get label() { return tr('alertsTab.seed_size_drop_over_7d'); },          type: 'numeric' },
+  { value: 'seeding_drop_7d_pct',  get label() { return tr('alertsTab.seeding_count_drop_over_7d'); },       type: 'numeric' },
   // Account deadlines (internal/stats/account.go). Absent — and so silently
   // false — on every tracker that reports no login time or key expiry.
   //
@@ -108,39 +109,39 @@ const FIELDS: FieldDef[] = [
   // against each tracker's own declared policy, so one rule means the same
   // thing everywhere. days_since_login is still offered, because it is the
   // only one available on a tracker whose policy Yata does not know.
-  { value: 'login_days_remaining', label: 'Login deadline within (days)', type: 'numeric',
-    hint: 'Uses each tracker’s own deadline, where its definition has one.' },
-  { value: 'days_since_login',     label: 'Days since last login',        type: 'numeric' },
-  { value: 'api_key_expiry_days',  label: 'API key expires within (days)', type: 'numeric' },
-  { value: 'freeleech_active', label: 'Active event (freeleech / announcement)', type: 'bool' },
-  { value: 'unread_mail',          label: 'Unread mail (inbox)', type: 'bool' },
-  { value: 'unread_notifications', label: 'Unread notifications (bell)', type: 'bool' },
-  { value: 'reachable',        label: 'Tracker reachable',  type: 'bool' },
-  { value: 'scrape_limited',   label: 'Daily scrape limit reached', type: 'bool',
-    hint: 'The cap may be the tracker’s own.' },
-  { value: 'cookie_expired',   label: 'Session cookie expired', type: 'bool',
-    hint: 'Copy the cookie again in Settings → Trackers.' },
-  { value: 'goal_behind_pace', label: 'Behind goal pace',   type: 'bool' },
+  { value: 'login_days_remaining', get label() { return tr('alertsTab.login_deadline_within_days'); }, type: 'numeric',
+    get hint() { return tr('alertsTab.uses_each_trackers_own_deadline'); } },
+  { value: 'days_since_login',     get label() { return tr('alertsTab.days_since_last_login'); },        type: 'numeric' },
+  { value: 'api_key_expiry_days',  get label() { return tr('alertsTab.api_key_expires_within_days'); }, type: 'numeric' },
+  { value: 'freeleech_active', get label() { return tr('alertsTab.active_event_freeleech_announcement'); }, type: 'bool' },
+  { value: 'unread_mail',          get label() { return tr('alertsTab.unread_mail_inbox'); }, type: 'bool' },
+  { value: 'unread_notifications', get label() { return tr('alertsTab.unread_notifications_bell'); }, type: 'bool' },
+  { value: 'reachable',        get label() { return tr('alertsTab.tracker_reachable'); },  type: 'bool' },
+  { value: 'scrape_limited',   get label() { return tr('common.daily_scrape_limit_reached'); }, type: 'bool',
+    get hint() { return tr('alertsTab.the_cap_may_be_the'); } },
+  { value: 'cookie_expired',   get label() { return tr('common.session_cookie_expired'); }, type: 'bool',
+    get hint() { return tr('alertsTab.copy_the_cookie_again_in'); } },
+  { value: 'goal_behind_pace', get label() { return tr('alertsTab.behind_goal_pace'); },   type: 'bool' },
   // Problem counts from qui or a client read directly, per tracker.
   // Labelled rather than hidden without one: a filtered catalogue would silently rewrite a
   // saved rule that uses one, see fieldDef. Absent — so never matching —
   // whenever the counts are off or the client could not be read.
-  { value: 'qui_unregistered',  label: 'Unregistered torrents (torrent client)',        type: 'numeric' },
-  { value: 'qui_tracker_down',  label: 'Torrents with tracker down (torrent client)',   type: 'numeric' },
-  { value: 'qui_tracker_error', label: 'Torrents with tracker error (torrent client)',  type: 'numeric' },
-  { value: 'qui_errored',       label: 'Errored torrents (torrent client)',             type: 'numeric' },
-  { value: 'qui_seed_stopped',  label: 'Torrents stopped too soon (torrent client)',    type: 'numeric',
-    hint: 'Stopped before the tracker’s minimum seed time, where Yata knows it.' },
-  { value: PROWLARR_FIELD, label: 'Stopped by Prowlarr, errors for (hours)', type: 'numeric',
-    hint: 'Prowlarr leaves a tracker alone for up to a day after errors.' },
-  { value: 'group', label: 'Group / class', type: 'string', ops: GROUP_OPS,
-    hint: 'Promotions and demotions fire once.' },
+  { value: 'qui_unregistered',  get label() { return tr('alertsTab.unregistered_torrents_torrent_client'); },        type: 'numeric' },
+  { value: 'qui_tracker_down',  get label() { return tr('alertsTab.torrents_with_tracker_down_torrent'); },   type: 'numeric' },
+  { value: 'qui_tracker_error', get label() { return tr('alertsTab.torrents_with_tracker_error_torrent'); },  type: 'numeric' },
+  { value: 'qui_errored',       get label() { return tr('alertsTab.errored_torrents_torrent_client'); },             type: 'numeric' },
+  { value: 'qui_seed_stopped',  get label() { return tr('alertsTab.torrents_stopped_too_soon_torrent'); },    type: 'numeric',
+    get hint() { return tr('alertsTab.stopped_before_the_trackers_minimum'); } },
+  { value: PROWLARR_FIELD, get label() { return tr('alertsTab.stopped_by_prowlarr_errors_for'); }, type: 'numeric',
+    get hint() { return tr('alertsTab.prowlarr_leaves_a_tracker_alone'); } },
+  { value: 'group', get label() { return tr('common.group_class'); }, type: 'string', ops: GROUP_OPS,
+    get hint() { return tr('alertsTab.promotions_and_demotions_fire_once'); } },
   // One-shot events (fire at the moment they happen, not polled) — see
   // notify.EvaluateEvent/EvaluateTargets. Promotions and demotions are events
   // too, but are presented as operators on 'group' rather than as their own
   // fields; toDisplay/fromDisplay do the translation.
-  { value: 'target_met', label: 'Target met (any target row)', type: 'event' },
-  { value: 'pathway_ready', label: 'Pinned path requirements met (next hop)', type: 'event' },
+  { value: 'target_met', get label() { return tr('alertsTab.target_met_any_target_row'); }, type: 'event' },
+  { value: 'pathway_ready', get label() { return tr('alertsTab.pinned_path_requirements_met_next'); }, type: 'event' },
 ];
 
 /** A stored field the catalogue does not know — a config written by a newer
@@ -148,7 +149,7 @@ const FIELDS: FieldDef[] = [
  *  show "Ratio", and the next collectFromDOM saved that: a rule quietly
  *  rewritten by being looked at. */
 function fieldDef(name: string): FieldDef {
-  return FIELDS.find(f => f.value === name) ?? { value: name, label: `${name} (unknown field)`, type: 'numeric' };
+  return FIELDS.find(f => f.value === name) ?? { value: name, label: tr('alertsTab.unknown_field', { name }), type: 'numeric' };
 }
 const isQuiField = (name: string) => name.startsWith('qui_');
 function opsFor(fd: FieldDef): OpDef[] {
@@ -177,7 +178,10 @@ function genId(): string { return Math.random().toString(16).slice(2, 10) + Date
 function opt(value: string, label: string, sel: string): string {
   return `<option value="${esc(value)}"${value === sel ? ' selected' : ''}>${esc(label)}</option>`;
 }
-const DEST_TYPE_LABEL: Record<string, string> = { in_app: 'In-app', discord: 'Discord', telegram: 'Telegram', gotify: 'Gotify', generic: 'Generic JSON' };
+const DEST_TYPE_LABEL: Record<string, string> = { get in_app() { return tr('alertsTab.in_app'); }, discord: 'Discord', telegram: 'Telegram', gotify: 'Gotify', get generic() { return tr('alertsTab.generic_json'); } };
+/** The notification centre can't be renamed, so its stored English name isn't shown. */
+const destName = (d: NotifyDestination): string => isInAppDest(d) ? tr('alertsTab.notification_centre_name') : d.name;
+const destLabel = (d: NotifyDestination): string => destName(d) || DEST_TYPE_LABEL[d.type] || d.type;
 
 /** The notification centre is a destination like any webhook — that is what
  *  lets a rule go in-app only, or to Discord only, or both. It differs in that
@@ -201,7 +205,7 @@ function msOptions(kind: MsKind): MsOption[] {
     ? trackers.map(t => ({ id: t.id, label: t.name }))
     : destinations
         .filter(d => kind !== 'digest-dest' || !isInAppDest(d))
-        .map(d => ({ id: d.id, label: d.name || DEST_TYPE_LABEL[d.type] || d.type }));
+        .map(d => ({ id: d.id, label: destLabel(d) }));
 }
 function msArr(kind: MsKind, ri: number): string[] {
   if (kind === 'tracker') return rules[ri].tracker_ids;
@@ -226,11 +230,11 @@ function msHtml(kind: MsKind, ri: number, placeholder: string): string {
   const opts = msOptions(kind);
   const optsHtml = opts.length
     ? opts.map(o => `<button type="button" class="ms-option${arr.has(o.id) ? ' selected' : ''}" aria-pressed="${arr.has(o.id)}" data-action="ms-toggle" data-kind="${kind}" data-rule="${ri}" data-id="${esc(o.id)}" data-label="${esc(o.label.toLowerCase())}"><span>${esc(o.label)}</span><span class="ms-check" aria-hidden="true">✓</span></button>`).join('')
-    : `<div class="ms-empty">${kind === 'tracker' ? 'No trackers configured' : 'Add a destination first'}</div>`;
+    : `<div class="ms-empty">${kind === 'tracker' ? th('alertsTab.no_trackers_configured') : th('alertsTab.add_a_destination_first')}</div>`;
   return `<div class="ms" data-kind="${kind}" data-rule="${ri}">
-    <div class="ms-control" data-action="ms-open"><div class="ms-chips">${msChips(kind, ri, placeholder)}</div><button type="button" class="ms-caret" data-action="ms-open" aria-expanded="false" aria-label="${kind === 'tracker' ? 'Choose trackers' : 'Choose destinations'}">▾</button></div>
+    <div class="ms-control" data-action="ms-open"><div class="ms-chips">${msChips(kind, ri, placeholder)}</div><button type="button" class="ms-caret" data-action="ms-open" aria-expanded="false" aria-label="${kind === 'tracker' ? th('alertsTab.choose_trackers') : th('alertsTab.choose_destinations')}">▾</button></div>
     <div class="ms-dropdown" hidden>
-      <input class="ms-search" type="text" placeholder="Search…" data-action="ms-search"/>
+      <input class="ms-search" type="text" placeholder="${th('alertsTab.search')}" data-action="ms-search"/>
       <div class="ms-options">${optsHtml}</div>
     </div>
   </div>`;
@@ -243,7 +247,7 @@ function msRefresh(msEl: HTMLElement): void {
   const ri = Number(msEl.dataset['rule']);
   const arr = new Set(msArr(kind, ri));
   const chips = msEl.querySelector('.ms-chips');
-  if (chips) chips.innerHTML = msChips(kind, ri, kind === 'tracker' ? 'All trackers' : 'All enabled destinations');
+  if (chips) chips.innerHTML = msChips(kind, ri, kind === 'tracker' ? tr('alertsTab.all_trackers') : tr('alertsTab.all_enabled_destinations'));
   msEl.querySelectorAll<HTMLElement>('.ms-option').forEach(o => {
     const on = arr.has(o.dataset['id'] ?? '');
     o.classList.toggle('selected', on);
@@ -322,21 +326,21 @@ async function fetchAndInstall(): Promise<void> {
 /** Inline delete confirmation (same pattern as the trackers table) — a
  *  one-click Delete is too easy to fat-finger on a rule built up over time. */
 function confirmDeleteHtml(kind: 'dest' | 'rule', idx: number, name: string): string {
-  return `<span class="trk-del-confirm">Delete <strong>${esc(name)}</strong>?</span>
-    <button type="button" class="btn btn-danger btn-sm" data-action="remove-${kind}" data-${kind === 'dest' ? 'dest' : 'rule'}="${idx}">Delete</button>
-    <button type="button" class="btn btn-ghost btn-sm" data-action="cancel-remove">Cancel</button>`;
+  return `<span class="trk-del-confirm">${th('common.delete', { name })}</span>
+    <button type="button" class="btn btn-danger btn-sm" data-action="remove-${kind}" data-${kind === 'dest' ? 'dest' : 'rule'}="${idx}">${th('common.delete_2')}</button>
+    <button type="button" class="btn btn-ghost btn-sm" data-action="cancel-remove">${th('common.cancel')}</button>`;
 }
 
 export async function saveAlerts(): Promise<void> {
   if (gate.busy) return;
-  if (!loaded) { toast('Alerts haven’t loaded, so there is nothing to save yet', 'error'); return; }
+  if (!loaded) { toast(tr('alertsTab.alerts_havent_loaded_so_there'), 'error'); return; }
   collectFromDOM();
   // A threshold that is not a size or a number is refused here, not stored:
   // the engine would read "1 terabyte" as 0 and the rule would be quietly
   // wrong forever. Only open rule cards have inputs to flag; a collapsed
   // rule's conditions were checked when it was last edited and saved.
   if (!flagInvalidThresholds()) {
-    toast('Fix the highlighted value first', 'error');
+    toast(tr('common.fix_the_highlighted_value_first'), 'error');
     return;
   }
   const { patch, destKeys, ruleKeys } = changesSinceLoad();
@@ -352,7 +356,7 @@ export async function saveAlerts(): Promise<void> {
     if (patch.digest) baseDigest = { ...baseDigest, ...patch.digest };
     if (patch.client_down) baseClientDown = { ...baseClientDown, ...patch.client_down };
   }
-  toast(ok ? 'Alerts saved' : 'Failed to save alerts', ok ? 'success' : 'error');
+  toast(ok ? tr('alertsTab.alerts_saved') : tr('alertsTab.failed_to_save_alerts'), ok ? 'success' : 'error');
 }
 
 /** A destination's or rule's editable content, for comparing with the last
@@ -434,19 +438,19 @@ export async function importAlertsFile(input: HTMLInputElement): Promise<void> {
   const file = input.files?.[0];
   if (!file) return;
   // Import keeps the current digest schedule, which is only known once loaded.
-  if (!loaded) { input.value = ''; toast('Alerts haven’t loaded yet, so import would reset the digest. Retry first.', 'error'); return; }
+  if (!loaded) { input.value = ''; toast(tr('alertsTab.alerts_havent_loaded_yet_so'), 'error'); return; }
   // A save landing after the import would put edited rules back over it.
-  if (gate.busy) { input.value = ''; toast('A save is still running. Import again once it finishes.', 'error'); return; }
+  if (gate.busy) { input.value = ''; toast(tr('alertsTab.a_save_is_still_running'), 'error'); return; }
   const text = await file.text();
   input.value = '';
   let parsed: { destinations?: NotifyDestination[]; rules?: AlertRule[] };
-  try { parsed = JSON.parse(text); } catch { toast('Import failed: not valid JSON', 'error'); return; }
+  try { parsed = JSON.parse(text); } catch { toast(tr('alertsTab.import_failed_not_valid_json'), 'error'); return; }
   if (!parsed || (!Array.isArray(parsed.destinations) && !Array.isArray(parsed.rules))) {
-    toast('Import failed: not an alerts file', 'error'); return;
+    toast(tr('alertsTab.import_failed_not_an_alerts'), 'error'); return;
   }
-  if (!confirm('Import alerts?\n\nThis REPLACES your destinations and rules. A new rule that is already met notifies at once.')) return;
+  if (!confirm(tr('alertsTab.import_alerts_this_replaces_your'))) return;
   // Again: a save may have started while the file was read.
-  if (gate.busy) { toast('A save is still running. Import again once it finishes.', 'error'); return; }
+  if (gate.busy) { toast(tr('alertsTab.a_save_is_still_running'), 'error'); return; }
   // digest isn't part of the share-safe export/import format (it has no
   // secrets to strip) — carry the CURRENT schedule forward so importing an
   // alerts file never resets the weekly digest as a side effect.
@@ -457,7 +461,7 @@ export async function importAlertsFile(input: HTMLInputElement): Promise<void> {
   const res = await gate.write(() => api.saveNotifications({ destinations: parsed.destinations ?? [], rules: parsed.rules ?? [], digest }));
   switch (writeOutcome(res)) {
     case 'applied':
-      toast('Alerts imported', 'success');
+      toast(tr('alertsTab.alerts_imported'), 'success');
       await reload();
       return;
     case 'refused': {
@@ -465,13 +469,13 @@ export async function importAlertsFile(input: HTMLInputElement): Promise<void> {
       loaded = true;
       setSaveEnabled(true);
       const why = (res.data as { error?: unknown } | null)?.error;
-      toast(typeof why === 'string' && why ? `Import failed: ${why}` : 'Import failed', 'error');
+      toast(typeof why === 'string' && why ? tr('main.import_failed', { why }) : tr('alertsTab.import_failed'), 'error');
       return;
     }
     case 'unknown':
       // No reply, or a server error: the import may have landed. Editing stays
       // off until a load shows what is stored; if that fails, the tab offers Retry.
-      toast('Couldn’t confirm the import. Reloading your alerts.', 'warning');
+      toast(tr('alertsTab.couldnt_confirm_the_import_reloading'), 'warning');
       await reload();
   }
 }
@@ -490,8 +494,8 @@ function renderLoadError(): void {
   setSaveEnabled(false);
   const root = document.getElementById('alerts-content');
   if (!root) return;
-  root.innerHTML = `<div class="set-empty">Couldn${'’'}t load your alerts, so they can${'’'}t be edited or saved right now.
-    <button type="button" class="btn btn-ghost btn-sm" style="margin-left:8px" data-action="retry-load">Retry</button></div>`;
+  root.innerHTML = `<div class="set-empty">${th('alertsTab.couldnt_load_your_alerts_so')}
+    <button type="button" class="btn btn-ghost btn-sm" style="margin-left:8px" data-action="retry-load">${th('common.retry')}</button></div>`;
 }
 
 function render(): void {
@@ -503,11 +507,11 @@ function render(): void {
   <div class="set-grid">
     <div class="set-section">
       <div class="set-section-head">
-        <h2 class="set-section-title">Where alerts go</h2>
-        <p class="set-section-note">Alerts always work in the notification centre. Add a webhook to send them elsewhere too.</p>
+        <h2 class="set-section-title">${th('alertsTab.where_alerts_go')}</h2>
+        <p class="set-section-note">${th('alertsTab.alerts_always_work_in_the')}</p>
       </div>
       ${destinations.map((d, i) => i === editingDest ? renderDestEdit(d, i) : renderDestRow(d, i)).join('')}
-      <button type="button" class="btn btn-ghost btn-sm" style="margin-top:8px" data-action="add-dest">+ Add destination</button>
+      <button type="button" class="btn btn-ghost btn-sm" style="margin-top:8px" data-action="add-dest">${th('alertsTab.add_destination')}</button>
     </div>
 
     <div>
@@ -518,52 +522,53 @@ function render(): void {
 
   <div class="set-section">
       <div class="set-section-head">
-        <h2 class="set-section-title">Rules</h2>
-        <p class="set-section-note">A rule fires once when its conditions become true, and again only after they clear. ${webhookCount === 0
-          ? 'With no webhook set up, every rule goes to the notification centre.'
-          : `A rule that names no destination goes to all ${webhookCount + 1} enabled destinations.`}</p>
+        <h2 class="set-section-title">${th('common.rules')}</h2>
+        <p class="set-section-note">${th('alertsTab.rules_note')} ${webhookCount === 0
+          ? th('alertsTab.rules_centre') : thn('alertsTab.rules_all', webhookCount + 1)}</p>
       </div>
       ${rules.map((r, ri) => ri === editingRule ? renderRule(r, ri) : renderRuleRow(r, ri)).join('')
-        || `<div class="set-empty">No rules yet.</div>`}
-    <button type="button" class="btn btn-ghost btn-sm" style="margin-top:8px" data-action="add-rule">+ Add rule</button>
+        || `<div class="set-empty">${th('alertsTab.no_rules_yet')}</div>`}
+    <button type="button" class="btn btn-ghost btn-sm" style="margin-top:8px" data-action="add-rule">${th('alertsTab.add_rule')}</button>
   </div>`;
 }
 
 // ── Weekly digest card ───────────────────────────────────────────────────────
-const WEEKDAY_LABELS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+/** Sunday first, as the server counts them. */
+const weekdayLabels = () => Array.from({ length: 7 }, (_, i) =>
+  new Date(Date.UTC(2023, 0, 1 + i)).toLocaleDateString(intlLocale(), { weekday: 'long', timeZone: 'UTC' }));
 
 function renderDigestCard(): string {
-  const dayOpts = WEEKDAY_LABELS.map((label, i) => opt(String(i), label, String(digest.weekday))).join('');
+  const dayOpts = weekdayLabels().map((label, i) => opt(String(i), label, String(digest.weekday))).join('');
   const hourOpts = Array.from({ length: 24 }, (_, h) => opt(String(h), `${String(h).padStart(2, '0')}:00`, String(digest.hour))).join('');
   return `<div class="set-section">
     <div class="set-section-head">
-      <h2 class="set-section-title">Weekly digest</h2>
-      <p class="set-section-note">Changes, goal progress, promotions and pathways you qualify for, once a week. Webhooks only.</p>
+      <h2 class="set-section-title">${th('alertsTab.weekly_digest')}</h2>
+      <p class="set-section-note">${th('alertsTab.changes_goal_progress_promotions_and')}</p>
     </div>
     <div class="set-card">
       <div class="set-field">
-        <span class="set-field-label">Send digest</span>
+        <span class="set-field-label">${th('alertsTab.send_digest')}</span>
         <div class="set-field-control">
-          <label class="alerts-inline"><input type="checkbox" id="digest-enabled" ${digest.enabled ? 'checked' : ''}/> Enabled</label>
+          <label class="alerts-inline"><input type="checkbox" id="digest-enabled" ${digest.enabled ? 'checked' : ''}/> ${th('common.enabled')}</label>
         </div>
       </div>
       <div class="set-field">
-        <span class="set-field-label">When</span>
+        <span class="set-field-label">${th('alertsTab.when')}</span>
         <div class="set-field-control">
           <select class="form-input" id="digest-weekday" style="width:auto">${dayOpts}</select>
           <select class="form-input" id="digest-hour" style="width:auto">${hourOpts}</select>
         </div>
       </div>
       <div class="set-field">
-        <span class="set-field-label">Send to</span>
-        <div class="set-field-control">${msHtml('digest-dest', -1, 'All enabled webhooks')}</div>
+        <span class="set-field-label">${th('alertsTab.send_to')}</span>
+        <div class="set-field-control">${msHtml('digest-dest', -1, tr('alertsTab.all_enabled_webhooks'))}</div>
       </div>
       <div class="set-card-actions" style="margin-top:10px">
-        <button type="button" class="btn btn-ghost btn-sm" data-action="digest-preview">Preview</button>
-        <button type="button" class="btn btn-primary btn-sm" data-action="digest-send">Send now</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="digest-preview">${th('alertsTab.preview')}</button>
+        <button type="button" class="btn btn-primary btn-sm" data-action="digest-send">${th('alertsTab.send_now')}</button>
       </div>
     </div>
-    ${digestPreviewText !== null ? resultPanel('digest-preview-panel', 'Digest preview',
+    ${digestPreviewText !== null ? resultPanel('digest-preview-panel', tr('alertsTab.digest_preview'),
         `<pre style="white-space:pre-wrap;margin:0;font:inherit">${esc(digestPreviewText)}</pre>`) : ''}
   </div>`;
 }
@@ -571,19 +576,19 @@ function renderDigestCard(): string {
 function renderClientDownCard(): string {
   return `<div class="set-section">
     <div class="set-section-head">
-      <h2 class="set-section-title">Torrent client down</h2>
-      <p class="set-section-note">Sent after two missed refreshes, and again when it is back.</p>
+      <h2 class="set-section-title">${th('alertsTab.torrent_client_down')}</h2>
+      <p class="set-section-note">${th('alertsTab.sent_after_two_missed_refreshes')}</p>
     </div>
     <div class="set-card">
       <div class="set-field">
-        <span class="set-field-label">Send notices</span>
+        <span class="set-field-label">${th('alertsTab.send_notices')}</span>
         <div class="set-field-control">
-          <label class="alerts-inline"><input type="checkbox" id="client-down-enabled" ${clientDown.enabled ? 'checked' : ''}/> Enabled</label>
+          <label class="alerts-inline"><input type="checkbox" id="client-down-enabled" ${clientDown.enabled ? 'checked' : ''}/> ${th('common.enabled')}</label>
         </div>
       </div>
       <div class="set-field">
-        <span class="set-field-label">Send to</span>
-        <div class="set-field-control">${msHtml('client-dest', -1, 'All enabled destinations')}</div>
+        <span class="set-field-label">${th('alertsTab.send_to')}</span>
+        <div class="set-field-control">${msHtml('client-dest', -1, tr('alertsTab.all_enabled_destinations'))}</div>
       </div>
     </div>
   </div>`;
@@ -598,7 +603,7 @@ function resultPanel(id: string, summary: string, body: string, open = true): st
       <button type="button" class="set-result-summary" data-action="result-toggle" data-result="${id}">
         <i class="fas fa-chevron-right set-result-caret"></i>${summary}
       </button>
-      <button type="button" class="set-result-x" data-action="result-dismiss" data-result="${id}" aria-label="Dismiss">&times;</button>
+      <button type="button" class="set-result-x" data-action="result-dismiss" data-result="${id}" aria-label="${th('common.dismiss')}">&times;</button>
     </div>
     <div class="set-result-body">${body}</div>
   </div>`;
@@ -608,15 +613,15 @@ function resultPanel(id: string, summary: string, body: string, open = true): st
 // "ALL", a short name list ("Seedpool, Aither"), or a count ("6 trackers").
 function scopeSummary(r: AlertRule): string {
   const names = r.tracker_ids.map(id => trackers.find(t => t.id === id)?.name ?? id);
-  const list = names.length <= 3 ? names.join(', ') : `${names.length} trackers`;
-  if (r.tracker_mode === 'exclude') return names.length ? `All except ${list}` : 'ALL';
-  return names.length ? list : 'ALL';
+  const list = names.length <= 3 ? names.join(', ') : tr('alertsTab.trackers', { count: names.length });
+  if (r.tracker_mode === 'exclude') return names.length ? tr('alertsTab.all_except', { list }) : tr('alertsTab.all_trackers');
+  return names.length ? list : tr('alertsTab.all_trackers');
 }
 
 function destSummary(r: AlertRule): string {
   const names = r.destinations.map(id => {
     const d = destinations.find(x => x.id === id);
-    return d ? (d.name || DEST_TYPE_LABEL[d.type] || d.type) : id;
+    return d ? destLabel(d) : id;
   });
   // "all destinations" was accurate but told you nothing — every seeded rule
   // said it. Naming the count makes it clear that adding a webhook silently
@@ -629,26 +634,26 @@ function destSummary(r: AlertRule): string {
     const on = destinations.filter(d => d.enabled);
     if (on.length === 1) {
       const d = on[0]!;
-      return isInAppDest(d) ? 'notification centre' : (d.name || DEST_TYPE_LABEL[d.type] || d.type);
+      return isInAppDest(d) ? tr('alertsTab.notification_centre') : destLabel(d);
     }
-    return on.length === 0 ? 'nowhere (every destination is off)' : `all ${on.length} destinations`;
+    return on.length === 0 ? tr('alertsTab.nowhere_every_destination_is_off') : tr('alertsTab.all_destinations', { count: on.length });
   }
-  return names.length <= 2 ? names.join(', ') : `${names.length} destinations`;
+  return names.length <= 2 ? names.join(', ') : tr('alertsTab.destinations', { count: names.length });
 }
 
 function renderRuleRow(r: AlertRule, ri: number): string {
   const n = r.conditions.length;
   const actions = pendingDelete === r.id
-    ? confirmDeleteHtml('rule', ri, r.name || '(unnamed rule)')
-    : `<button type="button" class="btn btn-ghost btn-sm" data-action="dryrun-rule" data-rule="${ri}" title="Check against current stats without sending anything">Dry run</button>
-      <button type="button" class="btn btn-ghost btn-sm" data-action="edit-rule" data-rule="${ri}">Edit</button>
-      <button type="button" class="btn btn-danger btn-sm" data-action="ask-remove-rule" data-rule="${ri}">Delete</button>`;
+    ? confirmDeleteHtml('rule', ri, r.name || tr('alertsTab.unnamed_rule'))
+    : `<button type="button" class="btn btn-ghost btn-sm" data-action="dryrun-rule" data-rule="${ri}" title="${th('alertsTab.check_against_current_stats_without')}">${th('alertsTab.dry_run')}</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-action="edit-rule" data-rule="${ri}">${th('common.edit')}</button>
+      <button type="button" class="btn btn-danger btn-sm" data-action="ask-remove-rule" data-rule="${ri}">${th('common.delete_2')}</button>`;
   return `<div class="set-card${r.enabled ? '' : ' is-off'}" data-rule-card="${ri}" data-rule="${ri}">
     <div class="set-card-head">
-      <button type="button" class="toggle-track ${r.enabled ? 'on' : ''}" role="switch" aria-checked="${!!r.enabled}" aria-label="Rule enabled: ${esc(r.name || '(unnamed rule)')}" data-action="rule-toggle" data-rule="${ri}" title="Enabled"><span class="toggle-thumb"></span></button>
-      <span class="set-card-name">${esc(r.name || '(unnamed rule)')}</span>
-      <span class="set-card-meta">${n} condition${n === 1 ? '' : 's'}</span>
-      <span class="set-card-meta rule-row-scope" title="Trackers → destinations">${esc(scopeSummary(r))} <span class="rule-row-arrow">→</span> ${esc(destSummary(r))}</span>
+      <button type="button" class="toggle-track ${r.enabled ? 'on' : ''}" role="switch" aria-checked="${!!r.enabled}" aria-label="${th('alertsTab.rule_enabled', { name: r.name || tr('alertsTab.unnamed_rule') })}" data-action="rule-toggle" data-rule="${ri}" title="${th('common.enabled')}"><span class="toggle-thumb"></span></button>
+      <span class="set-card-name">${esc(r.name || tr('alertsTab.unnamed_rule'))}</span>
+      <span class="set-card-meta">${esc(tn('alertsTab.conditions', n))}</span>
+      <span class="set-card-meta rule-row-scope" title="${th('alertsTab.trackers_destinations')}">${esc(scopeSummary(r))} <span class="rule-row-arrow">→</span> ${esc(destSummary(r))}</span>
       <div class="set-card-actions">${actions}</div>
     </div>
     ${dryRunFor === r.id ? renderDryRunBox(r) : ''}
@@ -659,16 +664,16 @@ function renderDryRunBox(r: AlertRule): string {
   // Dry run deliberately works on disabled rules (test before enabling) —
   // but say so, or "would fire" reads as if the rule is live.
   const disabledNote = r.enabled ? ''
-    : `<div class="dryrun-disabled-note">This rule is currently <strong>disabled</strong>.</div>`;
-  if (!dryRunResults) return `<div class="alerts-dryrun">Evaluating…</div>`;
-  if (!dryRunResults.length) return `<div class="alerts-dryrun">${disabledNote}No enabled trackers are in this rule's scope.</div>`;
+    : `<div class="dryrun-disabled-note">${th('alertsTab.this_rule_is_currently_disabled')}</div>`;
+  if (!dryRunResults) return `<div class="alerts-dryrun">${th('alertsTab.evaluating')}</div>`;
+  if (!dryRunResults.length) return `<div class="alerts-dryrun">${disabledNote}${th('alertsTab.no_trackers_in_scope')}</div>`;
   const fired = dryRunResults.filter(x => x.matched);
   // The count IS the answer; the per-tracker rows are the evidence, and on 22
   // trackers they buried the page. Summary in the header, rows behind the
   // disclosure, and the whole thing dismissible.
   const summary = fired.length
-    ? `Would fire for <strong>${fired.length}</strong> of ${dryRunResults.length} tracker${dryRunResults.length === 1 ? '' : 's'}.`
-    : `Would not fire for any of ${dryRunResults.length} tracker${dryRunResults.length === 1 ? '' : 's'}.`;
+    ? `${thn('alertsTab.would_fire_for_of_trackers', dryRunResults.length, { count: fired.length })}`
+    : tn('alertsTab.would_not_fire_for_any', dryRunResults.length);
   const rows = dryRunResults.map(x =>
     `<div class="dryrun-row${x.matched ? ' hit' : ''}"><span class="dryrun-mark">${x.matched ? '✓' : '–'}</span><span class="dryrun-name">${esc(x.tracker_name)}</span><span class="dryrun-detail">${esc(x.detail)}</span></div>`).join('');
   // Collapsed when nothing fired: "no" is the whole answer, and the rows are
@@ -681,17 +686,17 @@ function renderDestRow(d: NotifyDestination, i: number): string {
   // URL, no token, and the server re-creates it. Its toggle is the whole
   // control: off means alerts stop being recorded and the flag disappears.
   const actions = isInAppDest(d)
-    ? `<span class="dest-row-builtin">Built in</span>
-      <button type="button" class="btn btn-ghost btn-sm" data-action="test-dest" data-dest="${i}">Test</button>`
+    ? `<span class="dest-row-builtin">${th('alertsTab.built_in')}</span>
+      <button type="button" class="btn btn-ghost btn-sm" data-action="test-dest" data-dest="${i}">${th('alertsTab.test')}</button>`
     : pendingDelete === d.id
-      ? confirmDeleteHtml('dest', i, d.name || '(unnamed)')
-      : `<button type="button" class="btn btn-ghost btn-sm" data-action="test-dest" data-dest="${i}">Test</button>
-      <button type="button" class="btn btn-ghost btn-sm" data-action="edit-dest" data-dest="${i}">Edit</button>
-      <button type="button" class="btn btn-danger btn-sm" data-action="ask-remove-dest" data-dest="${i}">Delete</button>`;
+      ? confirmDeleteHtml('dest', i, destName(d) || tr('alertsTab.unnamed'))
+      : `<button type="button" class="btn btn-ghost btn-sm" data-action="test-dest" data-dest="${i}">${th('alertsTab.test')}</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-action="edit-dest" data-dest="${i}">${th('common.edit')}</button>
+      <button type="button" class="btn btn-danger btn-sm" data-action="ask-remove-dest" data-dest="${i}">${th('common.delete_2')}</button>`;
   return `<div class="set-card${d.enabled ? '' : ' is-off'}" data-dest-card="${i}" data-dest="${i}">
     <div class="set-card-head">
-      <button type="button" class="toggle-track ${d.enabled ? 'on' : ''}" role="switch" aria-checked="${!!d.enabled}" aria-label="Destination enabled: ${esc(d.name || '(unnamed)')}" data-action="dest-toggle" data-dest="${i}" title="Enabled"><span class="toggle-thumb"></span></button>
-      <span class="set-card-name">${esc(d.name || '(unnamed)')}</span>
+      <button type="button" class="toggle-track ${d.enabled ? 'on' : ''}" role="switch" aria-checked="${!!d.enabled}" aria-label="${th('alertsTab.dest_enabled', { name: destName(d) || tr('alertsTab.unnamed') })}" data-action="dest-toggle" data-dest="${i}" title="${th('common.enabled')}"><span class="toggle-thumb"></span></button>
+      <span class="set-card-name">${esc(destName(d) || tr('alertsTab.unnamed'))}</span>
       <span class="set-card-meta">${esc(DEST_TYPE_LABEL[d.type] || d.type)}</span>
       <div class="set-card-actions">${actions}</div>
     </div>
@@ -701,23 +706,23 @@ function renderDestRow(d: NotifyDestination, i: number): string {
 function renderDestEdit(d: NotifyDestination, i: number): string {
   return `<div class="set-card" data-dest-card="${i}" data-dest="${i}">
     <div class="alerts-row">
-      <input class="form-input dest-name" placeholder="Name (e.g. My Discord)" value="${esc(d.name)}" style="flex:2"/>
+      <input class="form-input dest-name" placeholder="${th('alertsTab.name_e_g_my_discord')}" value="${esc(d.name)}" style="flex:2"/>
       <select class="form-input dest-type" data-action="dest-type" data-dest="${i}" style="flex:1">
-        ${opt('discord', 'Discord', d.type)}${opt('telegram', 'Telegram', d.type)}${opt('gotify', 'Gotify', d.type)}${opt('generic', 'Generic JSON', d.type)}
+        ${opt('discord', 'Discord', d.type)}${opt('telegram', 'Telegram', d.type)}${opt('gotify', 'Gotify', d.type)}${opt('generic', tr('alertsTab.generic_json'), d.type)}
       </select>
-      <label class="alerts-inline"><input type="checkbox" class="dest-enabled" ${d.enabled ? 'checked' : ''}/> Enabled</label>
+      <label class="alerts-inline"><input type="checkbox" class="dest-enabled" ${d.enabled ? 'checked' : ''}/> ${th('common.enabled')}</label>
     </div>
     <div class="alerts-row" style="margin-top:6px">
-      <input class="form-input dest-url" placeholder="${d.type === 'gotify' ? 'Gotify base URL (e.g. https://gotify.example)' : 'Webhook URL'}" value="${esc(d.url)}" style="flex:3;${d.type === 'telegram' ? 'display:none' : ''}"/>
-      <input class="form-input dest-token" placeholder="${d.type === 'gotify' ? 'App token' : 'Bot token'}" value="${esc(d.token)}" style="flex:2;${(d.type === 'gotify' || d.type === 'telegram') ? '' : 'display:none'}"/>
-      <input class="form-input dest-chatid" placeholder="Chat ID" value="${esc(d.chat_id)}" style="flex:1;${d.type === 'telegram' ? '' : 'display:none'}"/>
+      <input class="form-input dest-url" placeholder="${d.type === 'gotify' ? th('alertsTab.gotify_base_url_e_g') : th('alertsTab.webhook_url')}" value="${esc(d.url)}" style="flex:3;${d.type === 'telegram' ? 'display:none' : ''}"/>
+      <input class="form-input dest-token" placeholder="${d.type === 'gotify' ? th('alertsTab.app_token') : th('alertsTab.bot_token')}" value="${esc(d.token)}" style="flex:2;${(d.type === 'gotify' || d.type === 'telegram') ? '' : 'display:none'}"/>
+      <input class="form-input dest-chatid" placeholder="${th('alertsTab.chat_id')}" value="${esc(d.chat_id)}" style="flex:1;${d.type === 'telegram' ? '' : 'display:none'}"/>
     </div>
     <div class="alerts-row" style="margin-top:6px;justify-content:flex-end;gap:6px;align-items:center">
       ${pendingDelete === d.id
-        ? confirmDeleteHtml('dest', i, d.name || '(unnamed)')
-        : `<button type="button" class="btn btn-ghost btn-sm" data-action="test-dest" data-dest="${i}">Test</button>
-      <button type="button" class="btn btn-danger btn-sm" data-action="ask-remove-dest" data-dest="${i}">Delete</button>
-      <button type="button" class="btn btn-primary btn-sm" data-action="done-dest" data-dest="${i}">Done</button>`}
+        ? confirmDeleteHtml('dest', i, destName(d) || tr('alertsTab.unnamed'))
+        : `<button type="button" class="btn btn-ghost btn-sm" data-action="test-dest" data-dest="${i}">${th('alertsTab.test')}</button>
+      <button type="button" class="btn btn-danger btn-sm" data-action="ask-remove-dest" data-dest="${i}">${th('common.delete_2')}</button>
+      <button type="button" class="btn btn-primary btn-sm" data-action="done-dest" data-dest="${i}">${th('common.done')}</button>`}
     </div>
   </div>`;
 }
@@ -725,45 +730,45 @@ function renderDestEdit(d: NotifyDestination, i: number): string {
 function renderRule(r: AlertRule, ri: number): string {
   const mode = r.tracker_mode === 'exclude' ? 'exclude' : 'include';
   const scopeHint = mode === 'exclude'
-    ? 'All trackers except those selected.'
-    : (r.tracker_ids.length === 0 ? 'No trackers selected = all trackers.' : 'Only the selected trackers.');
+    ? tr('alertsTab.all_trackers_except_those_selected')
+    : (r.tracker_ids.length === 0 ? tr('alertsTab.no_trackers_selected_all_trackers') : tr('alertsTab.only_the_selected_trackers'));
   return `<div class="set-card" data-rule-card="${ri}" data-rule="${ri}">
     <div class="alerts-row">
-      <input class="form-input rule-name" placeholder="Rule name (e.g. Low ratio)" value="${esc(r.name)}" style="flex:2"/>
-      <label class="alerts-inline"><input type="checkbox" class="rule-enabled" ${r.enabled ? 'checked' : ''}/> Enabled</label>
+      <input class="form-input rule-name" placeholder="${th('alertsTab.rule_name_e_g_low')}" value="${esc(r.name)}" style="flex:2"/>
+      <label class="alerts-inline"><input type="checkbox" class="rule-enabled" ${r.enabled ? 'checked' : ''}/> ${th('common.enabled')}</label>
     </div>
     <div class="alerts-row" style="margin-top:8px;align-items:center;gap:8px">
-      <span style="font-size:11px;color:var(--text3);width:60px">Trackers</span>
+      <span style="font-size:11px;color:var(--text3);width:60px">${th('common.trackers')}</span>
       <div class="seg">
-        <button type="button" class="seg-btn${mode === 'include' ? ' active' : ''}" data-action="rule-mode" data-mode="include">Include</button>
-        <button type="button" class="seg-btn${mode === 'exclude' ? ' active' : ''}" data-action="rule-mode" data-mode="exclude">Exclude</button>
+        <button type="button" class="seg-btn${mode === 'include' ? ' active' : ''}" data-action="rule-mode" data-mode="include">${th('alertsTab.include')}</button>
+        <button type="button" class="seg-btn${mode === 'exclude' ? ' active' : ''}" data-action="rule-mode" data-mode="exclude">${th('alertsTab.exclude')}</button>
       </div>
-      ${msHtml('tracker', ri, 'All trackers')}
+      ${msHtml('tracker', ri, tr('alertsTab.all_trackers'))}
     </div>
     <div style="font-size:11px;color:var(--text3);margin:4px 0 8px 68px">${scopeHint}</div>
     <div class="alerts-row" style="align-items:center;gap:8px">
-      <span style="font-size:11px;color:var(--text3);width:60px">Match</span>
-      <select class="form-input rule-match" style="width:auto">${opt('all', 'all (AND)', r.match)}${opt('any', 'any (OR)', r.match)}</select>
-      <span style="font-size:11px;color:var(--text3)">of these conditions</span>
+      <span style="font-size:11px;color:var(--text3);width:60px">${th('alertsTab.match')}</span>
+      <select class="form-input rule-match" style="width:auto">${opt('all', tr('alertsTab.all_and'), r.match)}${opt('any', tr('alertsTab.any_or'), r.match)}</select>
+      <span style="font-size:11px;color:var(--text3)">${th('alertsTab.of_these_conditions')}</span>
     </div>
     <div class="alerts-conds">
       ${r.conditions.map((c, ci) => renderCond(c, ri, ci)).join('')}
-      <button type="button" class="btn btn-ghost btn-sm" data-action="add-cond" data-rule="${ri}">+ Add condition</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-action="add-cond" data-rule="${ri}">${th('alertsTab.add_condition')}</button>
       ${quiNeededNote(r)}
       ${prowlarrNeededNote(r)}
     </div>
     <div class="alerts-row" style="margin-top:8px;align-items:center;gap:8px">
-      <span style="font-size:11px;color:var(--text3);width:60px">Send to</span>
-      ${msHtml('dest', ri, 'All enabled destinations')}
-      <span style="font-size:11px;color:var(--text3);margin-left:auto">Cooldown (min)</span>
+      <span style="font-size:11px;color:var(--text3);width:60px">${th('alertsTab.send_to')}</span>
+      ${msHtml('dest', ri, tr('alertsTab.all_enabled_destinations'))}
+      <span style="font-size:11px;color:var(--text3);margin-left:auto">${th('alertsTab.cooldown_min')}</span>
       <input class="form-input rule-cooldown" type="number" min="0" value="${r.cooldown_minutes || 0}" style="width:70px"/>
     </div>
     <div class="alerts-row" style="margin-top:8px;justify-content:flex-end;gap:6px;align-items:center">
       ${pendingDelete === r.id
-        ? confirmDeleteHtml('rule', ri, r.name || '(unnamed rule)')
-        : `<button type="button" class="btn btn-ghost btn-sm" data-action="dryrun-rule" data-rule="${ri}" title="Check against current stats without sending anything">Dry run</button>
-      <button type="button" class="btn btn-danger btn-sm" data-action="ask-remove-rule" data-rule="${ri}">Delete</button>
-      <button type="button" class="btn btn-primary btn-sm" data-action="done-rule" data-rule="${ri}">Done</button>`}
+        ? confirmDeleteHtml('rule', ri, r.name || tr('alertsTab.unnamed_rule'))
+        : `<button type="button" class="btn btn-ghost btn-sm" data-action="dryrun-rule" data-rule="${ri}" title="${th('alertsTab.check_against_current_stats_without')}">${th('alertsTab.dry_run')}</button>
+      <button type="button" class="btn btn-danger btn-sm" data-action="ask-remove-rule" data-rule="${ri}">${th('common.delete_2')}</button>
+      <button type="button" class="btn btn-primary btn-sm" data-action="done-rule" data-rule="${ri}">${th('common.done')}</button>`}
     </div>
   </div>${dryRunFor === r.id ? renderDryRunBox(r) : ''}`;
 }
@@ -777,7 +782,7 @@ function renderCond(c: AlertCondition, ri: number, ci: number): string {
   const opTitle = fd.hint ? ` title="${esc(fd.hint)}"` : '';
   const opSel = `<select class="form-input cond-op" style="flex:1"${opTitle}>${opsFor(fd).map(o => opt(o.value, o.label, d.op)).join('')}</select>`;
   const needsValue = fd.type === 'numeric' || fd.type === 'size';
-  const valInput = `<input class="form-input cond-value" placeholder="${fd.type === 'size' ? 'e.g. 1 TiB' : 'value'}" value="${esc(c.value)}" style="flex:1;${needsValue ? '' : 'visibility:hidden'}"/>`;
+  const valInput = `<input class="form-input cond-value" placeholder="${fd.type === 'size' ? th('alertsTab.e_g_1_tib') : th('alertsTab.value')}" value="${esc(c.value)}" style="flex:1;${needsValue ? '' : 'visibility:hidden'}"/>`;
   return `<div class="alerts-row cond-row" data-rule="${ri}" data-cond="${ci}" style="margin-top:6px;gap:6px">
     ${fieldSel}${opSel}${valInput}
     <button type="button" class="btn btn-ghost btn-sm" data-action="remove-cond" data-rule="${ri}" data-cond="${ci}">✕</button>
@@ -790,7 +795,7 @@ function renderCond(c: AlertCondition, ri: number, ci: number): string {
 /** Rules on Prowlarr need its connection, which an import saves. */
 function prowlarrNeededNote(r: AlertRule): string {
   if (!r.conditions.some(c => c.field === PROWLARR_FIELD) || appSettings.prowlarr_url?.trim()) return '';
-  return neededNote('This rule asks Prowlarr, which isn’t connected. Fetch its indexers once in Settings → Trackers → Import trackers.');
+  return neededNote(tr('alertsTab.this_rule_asks_prowlarr_which'));
 }
 const neededNote = (text: string): string =>
   `<div style="font-size:11px;color:var(--amber);margin-top:6px"><i class="fas fa-triangle-exclamation" style="margin-right:5px"></i>${text}</div>`;
@@ -800,8 +805,9 @@ function quiNeededNote(r: AlertRule): string {
   const clients = appSettings.torrent_clients;
   const read = clients.some(c => c.enabled);
   if (read && appSettings.qui_alerts_enabled) return '';
-  const why = !clients.length ? 'none is set up' : !read ? 'none is switched on' : 'those counts are switched off';
-  return neededNote(`This rule uses a count from your torrent client, but ${why}. Change that in Settings → Integrations.`);
+  return neededNote(!clients.length ? tr('alertsTab.this_rule_uses_a_count')
+    : !read ? tr('alertsTab.this_rule_uses_a_count_2')
+    : tr('alertsTab.this_rule_uses_a_count_3'));
 }
 
 // ── Collect DOM → model (selections live in the model, not the DOM) ──────────
@@ -1052,7 +1058,7 @@ async function runDryRun(ri: number): Promise<void> {
   collectFromDOM();
   const r = rules[ri];
   if (!r) return;
-  if (!r.conditions.length) { toast('Add at least one condition first', 'error'); return; }
+  if (!r.conditions.length) { toast(tr('alertsTab.add_at_least_one_condition'), 'error'); return; }
   const seq = ++dryRunSeq;
   dryRunFor = r.id;
   dryRunResults = null;
@@ -1060,14 +1066,14 @@ async function runDryRun(ri: number): Promise<void> {
   const { ok, data } = await api.dryRunRule(r);
   if (seq !== dryRunSeq) return; // a newer dry run started while this one ran
   if (!ok) {
-    toast(`Dry run failed: ${data.error ?? 'error'}`, 'error');
+    toast(tr('alertsTab.dry_run_failed', { error: data.error ?? 'error' }), 'error');
     dryRunFor = null;
     render();
     return;
   }
   dryRunResults = data.results ?? [];
   const fired = dryRunResults.filter(x => x.matched).length;
-  toast(fired ? `Dry run: would fire for ${fired} tracker${fired === 1 ? '' : 's'}` : 'Dry run: no tracker matches right now', 'success');
+  toast(fired ? tn('alertsTab.dry_run_would_fire_for', fired) : tr('alertsTab.dry_run_no_tracker_matches'), 'success');
   render();
 }
 
@@ -1075,9 +1081,9 @@ async function testDest(i: number): Promise<void> {
   collectFromDOM();
   const d = destinations[i];
   if (!d) return;
-  toast('Sending test…', 'success');
+  toast(tr('alertsTab.sending_test'), 'success');
   const { ok, data } = await api.testNotification(d);
-  toast(ok && data.ok ? `Test sent to ${d.name || d.type}` : `Test failed: ${data.error ?? 'error'}`, ok && data.ok ? 'success' : 'error');
+  toast(ok && data.ok ? tr('alertsTab.test_sent_to', { name: d.name || d.type }) : tr('alertsTab.test_failed', { error: data.error ?? 'error' }), ok && data.ok ? 'success' : 'error');
 }
 
 /** Builds the digest text server-side (against LIVE stats, not the unsaved
@@ -1086,7 +1092,7 @@ async function testDest(i: number): Promise<void> {
 async function previewDigest(): Promise<void> {
   collectFromDOM();
   const { ok, data } = await api.fetchDigestPreview();
-  if (!ok) { toast('Preview failed', 'error'); return; }
+  if (!ok) { toast(tr('alertsTab.preview_failed'), 'error'); return; }
   digestPreviewText = data.text;
   render();
 }
@@ -1094,9 +1100,9 @@ async function previewDigest(): Promise<void> {
 /** Builds and sends the digest right now, independent of the schedule. */
 async function sendDigestNowClick(): Promise<void> {
   collectFromDOM();
-  toast('Sending digest…', 'success');
+  toast(tr('alertsTab.sending_digest'), 'success');
   const { ok, data } = await api.sendDigestNow();
   toast(ok && data.ok
-    ? `Digest sent to ${data.sent_to} destination${data.sent_to === 1 ? '' : 's'}`
-    : `Send failed: ${data.error ?? 'error'}`, ok && data.ok ? 'success' : 'error');
+    ? tn('alertsTab.digest_sent_to_destinations', data.sent_to)
+    : tr('alertsTab.send_failed', { error: data.error ?? 'error' }), ok && data.ok ? 'success' : 'error');
 }

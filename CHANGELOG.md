@@ -10,6 +10,7 @@ All notable changes to Yata, newest first. Versions are date-based builds:
 
 - **API: how your rank looks on its tracker**: its colour, icon and sparkle, as `group_style` in `/api/summary` and `style` for your rank and your goal's in `/api/standing`. What `/api/standing` sends now stays as it is: from here on it only gains fields.
 - **DataScene**: a definition for datascene.xyz, API only and approved by its staff.
+- **Yata can be translated**: Settings → Display has a language setting, and [adding a language](docs/CONTRIBUTING.md#translations) takes one file. English is the only one so far.
 
 ### Changed
 

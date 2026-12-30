@@ -90,6 +90,28 @@ with Node's own test runner: helpers in `web/src/utils/`, scans of the
 templates' markup, and the page itself in happy-dom (`web/test/page.ts`).
 happy-dom has no layout, styles or canvas, so check those in a browser.
 
+## Translations
+
+Texts live in `web/src/i18n/en.ts`, by key. To add a language:
+
+1. Copy `en.ts` to a file named after its [BCP 47 tag](https://en.wikipedia.org/wiki/IETF_language_tag),
+   such as `de.ts`, declared `export const de: Locale = {`. Translate the values and keep the
+   `{names}` and tags.
+2. Add it to `LOCALES` in `web/src/i18n/locales.ts`.
+
+A key ending in `.one` / `.other` is a plural: add the other forms your language has (`.few`, `.many`).
+A text you leave out is shown in English, and `npm test` lists it.
+
+New text in the page gets a key in `en.ts` and `tr()`, `tn()` or `th()` (see `i18n.ts`), or
+`data-i18n` in `templates/index.html`. To find text without one, and layouts too tight for longer
+words, set the test language, then reload:
+
+```bash
+curl -X PATCH localhost:8420/api/settings -H 'Content-Type: application/json' -d '{"language":"en-XA"}'
+```
+
+Alerts, the weekly digest, some server errors, logs and definitions are in English only.
+
 ## Branches and pull requests
 
 ```

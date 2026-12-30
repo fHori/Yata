@@ -1,4 +1,5 @@
 // components/cols.ts — column visibility & order customizer
+import { th } from '../i18n/i18n';
 import type { ColPref } from '../types';
 import { COL_DEFS, saveColPrefs } from '../state';
 import { esc } from '../utils/format';
@@ -32,7 +33,7 @@ export function openColCustomizer(colPrefs: ColPref[]): void {
       </span>
       <span class="col-item-label">${esc(def.label)}</span>
       <button type="button" class="col-item-toggle ${pref.visible ? 'on' : ''}" data-key="${pref.key}"
-        role="switch" aria-checked="${pref.visible}" aria-label="Show the ${esc(def.label)} column"
+        role="switch" aria-checked="${pref.visible}" aria-label="${th('cols.show_the_column', { label: def.label })}"
         data-click="toggleColVisible" data-id="${esc(pref.key)}"
         ${def.always ? 'disabled' : ''}></button>`;
 

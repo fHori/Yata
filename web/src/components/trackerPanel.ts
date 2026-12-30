@@ -1,6 +1,7 @@
 // components/trackerPanel.ts — the tracker panel: adding, editing and deleting a
 // tracker. It opens on the Settings page (settingsPage.ts); the element IDs
 // keep their old "modal-" prefix.
+import { thn, tr, th, tn, intlLocale } from '../i18n/i18n';
 import type {
   AppSettings, DefInfo, DefsPayload, DetectAttempt, GroupRequirements, OptOutEntry, StatsMap, Tracker, TrackerPayload, TrackerTestOverrides,
 } from '../types';
@@ -106,8 +107,8 @@ function populateAddSelect(defs: DefsPayload, filter = ''): DefInfo[] {
     (typeLabels.get(a) ?? a).localeCompare(typeLabels.get(b) ?? b)
   );
 
-  let html = `<option value="">${q ? `${matches.length} match${matches.length === 1 ? '' : 'es'}` : 'Choose a tracker'}</option>`;
-  html += `<optgroup label="Manual"><option value="__manual__">Add Manually…</option></optgroup>`;
+  let html = `<option value="">${q ? esc(tn('trackerPanel.matches', matches.length)) : th('trackerPanel.choose_a_tracker')}</option>`;
+  html += `<optgroup label="Manual"><option value="__manual__">${th('trackerPanel.add_manually')}</option></optgroup>`;
   for (const typeKey of sortedTypes) {
     const label    = typeLabels.get(typeKey) ?? typeKey;
     const trackers = byType.get(typeKey)!.sort((a, b) => a.name.localeCompare(b.name));
@@ -140,7 +141,7 @@ function populateTypeSelect(defs: DefsPayload) {
   if (!sel) return;
   const visible = defs.types.sort((a, b) => a.label.localeCompare(b.label));
   sel.innerHTML =
-    `<option value="">Select type</option>` +
+    `<option value="">${th('trackerPanel.select_type')}</option>` +
     visible.map(t => `<option value="${esc(t.key)}">${esc(t.label)}</option>`).join('');
 }
 
@@ -169,8 +170,8 @@ function setupEditTypeSection(t: Tracker): void {
   const undefinedType = !t.type || t.type === UNKNOWN_TYPE;
   if (hint) {
     hint.textContent = undefinedType
-      ? "No definition for this tracker, so nothing is collected until a type is set. Detect tries each one with your API key."
-      : 'Set by hand. If the stats look wrong, Detect tries each type with your API key.';
+      ? tr('trackerPanel.no_definition_for_this_tracker')
+      : tr('trackerPanel.set_by_hand_if_the');
   }
   const detectResult = document.getElementById('modal-detect-result');
   if (detectResult) { detectResult.style.display = 'none'; detectResult.innerHTML = ''; }
@@ -211,26 +212,26 @@ export async function detectTrackerType(): Promise<void> {
     box.style.display = 'block';
     box.innerHTML = `<span style="color:var(--${color})">${html}</span>`;
   };
-  if (btn) { btn.disabled = true; btn.textContent = 'Detecting…'; }
+  if (btn) { btn.disabled = true; btn.textContent = tr('trackerPanel.detecting'); }
   show('Trying each tracker type with your API key…');
   const { ok, data, status } = await api.detectTrackerType(id);
-  if (btn) { btn.disabled = false; btn.textContent = 'Detect'; }
+  if (btn) { btn.disabled = false; btn.textContent = tr('trackerPanel.detect'); }
 
   if (!ok) {
     const msg = status === 400 && data.error === 'no_key'
-      ? 'Add and save your API key first.'
+      ? tr('trackerPanel.add_and_save_your_api')
       : data.error === 'has_definition'
-      ? 'This tracker has a definition, so its type is already known.'
+      ? tr('trackerPanel.this_tracker_has_a_definition')
       : data.error === 'tracker_opted_out'
-      ? 'This tracker has asked not to be contacted by Yata.'
-      : 'Detection failed. Check the tracker URL and your connection.';
+      ? tr('trackerPanel.this_tracker_has_asked_not')
+      : tr('trackerPanel.detection_failed_check_the_tracker');
     show(esc(msg), 'red');
     return;
   }
   if (!data.detected) {
     const tried = (data.attempts ?? []).map((a: DetectAttempt) =>
-      `<div style="margin-top:3px">· ${esc(a.label)} — ${esc(detectDetailText(a.status, a.detail))}</div>`).join('');
-    show(`No type matched. What was tried:${tried}<div style="margin-top:6px">If you know the type, pick it above and save.</div>`, 'amber');
+      `<div style="margin-top:3px">· ${esc(a.label)}: ${esc(detectDetailText(a.status, a.detail))}</div>`).join('');
+    show(`${th('trackerPanel.no_type_matched')}${tried}<div style="margin-top:6px">${th('trackerPanel.pick_type')}</div>`, 'amber');
     return;
   }
   const sel = document.getElementById('modal-edit-type') as HTMLSelectElement | null;
@@ -238,22 +239,22 @@ export async function detectTrackerType(): Promise<void> {
   // Detection saved the type itself.
   if (_editBaseline) _editBaseline.type = data.detected;
   const hit = (data.attempts ?? []).find((a: DetectAttempt) => a.type === data.detected);
-  show(`Detected <strong>${esc(data.label ?? data.detected)}</strong> (${hit?.fields ?? 0} stats). Saved.`, 'green');
-  toast(`Type detected: ${data.label ?? data.detected}`, 'success');
+  show(thn('trackerPanel.detected_saved', hit?.fields ?? 0, { type: data.label ?? data.detected }), 'green');
+  toast(tr('trackerPanel.type_detected', { label: data.label ?? data.detected }), 'success');
 }
 
 /** Plain-English rendering of one detection attempt's outcome. */
 function detectDetailText(status: string, detail?: string): string {
-  if (status === 'ok') return 'answered, but with nothing that looks like account stats';
-  if (status === 'not_configured') return detail === 'no_username' ? 'needs a username' : 'needs an API key';
+  if (status === 'ok') return tr('trackerPanel.answered_but_with_nothing_that');
+  if (status === 'not_configured') return detail === 'no_username' ? tr('trackerPanel.needs_a_username') : tr('trackerPanel.needs_an_api_key');
   switch (detail) {
     case 'http_401':
-    case 'http_403':        return 'rejected the key';
-    case 'http_404':        return 'no such endpoint';
-    case 'timeout':         return 'timed out';
-    case 'connection_error': return 'could not connect';
-    case 'parse_error':     return 'replied in an unexpected format';
-    default:                return detail ? detail.replace(/_/g, ' ') : 'no match';
+    case 'http_403':        return tr('trackerPanel.rejected_the_key');
+    case 'http_404':        return tr('trackerPanel.no_such_endpoint');
+    case 'timeout':         return tr('trackerPanel.timed_out');
+    case 'connection_error': return tr('trackerPanel.could_not_connect');
+    case 'parse_error':     return tr('trackerPanel.replied_in_an_unexpected_format');
+    default:                return detail ? detail.replace(/_/g, ' ') : tr('trackerPanel.no_match');
   }
 }
 
@@ -278,8 +279,8 @@ function prettyScenario(key: string): string {
 // Required fields (e.g. gazelle requires a username for the API call)
 // ─────────────────────────────────────────────────────────────────────────────
 
-const DEFAULT_USERNAME_HINT =
-  'Used to scrape your profile page. Filled in from the API when there is a key.';
+const defaultUsernameHint = () =>
+  tr('trackerPanel.used_to_scrape_your_profile');
 
 /** required_fields of a type from the defs registry. */
 function typeRequiredFields(typeKey: string): string[] {
@@ -289,7 +290,7 @@ function typeRequiredFields(typeKey: string): string[] {
   return tt?.needs_session_cookie && !fields.includes('session_cookie') ? [...fields, 'session_cookie'] : fields;
 }
 
-const DEFAULT_JOINDATE_LABEL = 'Join Date <span class="opt">(optional)</span>';
+const defaultJoinDateLabel = () => `${th('common.join_date')} <span class="opt">${th('trackerPanel.optional')}</span>`;
 /** Mirrors the hint in templates/index.html — restored when the selected
  *  tracker doesn't require a join date, so switching between trackers in one
  *  modal session can't leave the "this tracker doesn't report one" text
@@ -297,7 +298,7 @@ const DEFAULT_JOINDATE_LABEL = 'Join Date <span class="opt">(optional)</span>';
 // The field is labelled "Join Date" and the panel already says what this
 // tracker is; the only non-obvious parts are when it matters and that it is
 // a one-off.
-const DEFAULT_JOINDATE_HINT = "Only used when the tracker doesn't report one.";
+const defaultJoinDateHint = () => tr('trackerPanel.only_used_when_the_tracker');
 
 /** Mark/unmark fields the selected tracker type requires (username for the
  *  API call; join_date for API-only trackers that report no join date). */
@@ -311,10 +312,10 @@ function applyRequiredFieldsUI(required: string[]) {
   const uHint  = document.getElementById('modal-username-hint');
   if (uInput) uInput.required = isUser;
   if (isUser) {
-    if (uLabel) uLabel.innerHTML = 'Username <span style="color:var(--red)">*</span>';
-    if (uHint)  uHint.textContent = 'Required by this tracker’s API.';
+    if (uLabel) uLabel.innerHTML = `${th('common.username')} <span style="color:var(--red)">*</span>`;
+    if (uHint)  uHint.textContent = tr('trackerPanel.required_by_this_trackers_api');
   } else if (uHint) {
-    uHint.textContent = DEFAULT_USERNAME_HINT;
+    uHint.textContent = defaultUsernameHint();
   }
 
   // Join date — required for API-only types that report none (e.g. MAM).
@@ -325,13 +326,13 @@ function applyRequiredFieldsUI(required: string[]) {
   if (jInput) jInput.required = isJoin;
   if (jLabel) {
     jLabel.innerHTML = isJoin
-      ? 'Join Date <span style="color:var(--red)">*</span>'
-      : DEFAULT_JOINDATE_LABEL;
+      ? `${th('common.join_date')} <span style="color:var(--red)">*</span>`
+      : defaultJoinDateLabel();
   }
   if (jHint) {
     jHint.textContent = isJoin
-      ? 'This tracker doesn\'t report one. Used for account age.'
-      : DEFAULT_JOINDATE_HINT;
+      ? tr('trackerPanel.this_tracker_doesnt_report_one')
+      : defaultJoinDateHint();
   }
 
   // Session cookie — the credential itself when the API signs in with it.
@@ -402,7 +403,7 @@ export function onAddTrackerSelect() {
   hide('modal-add-divider');
   hide('modal-name-url-group');
   hideFormSections();
-  setEl('modal-save-btn', 'Add Tracker');
+  setEl('modal-save-btn', tr('trackerPanel.add_tracker'));
 
   if (!val) return;
 
@@ -436,7 +437,7 @@ export function onAddTypeSelect() {
     applyUnapprovedScrapeNotice(typeKey, undefined);
   }
   setupManualSection(typeKey, undefined);
-  setEl('modal-save-btn', 'Add Tracker');
+  setEl('modal-save-btn', tr('trackerPanel.add_tracker'));
   setTimeout(() => (document.getElementById('modal-name') as HTMLInputElement)?.focus(), 50);
 }
 
@@ -462,7 +463,7 @@ function applyPredefinedDef(def: DefInfo) {
   const apEl = document.getElementById('modal-def-approval');
   if (apEl) {
     if (approvalWarns(def.approval_status)) {
-      apEl.innerHTML = `${approvalIcon(def.approval_status, def.approval_note)} Not officially approved by this tracker's staff. Use at your own risk.`;
+      apEl.innerHTML = `${approvalIcon(def.approval_status, def.approval_note)} ${th('trackerPanel.not_approved')}`;
       apEl.style.display = '';
     } else {
       apEl.style.display = 'none';
@@ -495,7 +496,7 @@ function applyPredefinedDef(def: DefInfo) {
     if (def.scrape_disabled) hide('modal-session-cookie-group');
     applyUnapprovedScrapeNotice(def.type, def.approval_status);
   }
-  setEl('modal-save-btn', `Add ${def.name}`);
+  setEl('modal-save-btn', tr('trackerPanel.add', { name: def.name }));
 }
 
 function showFormForType(typeKey: string) {
@@ -583,13 +584,13 @@ function applySessionCookieLabel(required: boolean) {
   const label = document.getElementById('modal-session-cookie-label');
   const hint  = document.getElementById('modal-session-cookie-hint');
   if (label) label.innerHTML = required
-    ? 'Session Cookie <span style="color:var(--red)">*</span>'
-    : 'Session Cookie <span class="opt">(optional, for profile stats)</span>';
+    ? `${th('trackerPanel.session_cookie')} <span style="color:var(--red)">*</span>`
+    : `${th('trackerPanel.session_cookie')} <span class="opt">${th('trackerPanel.optional_for_profile_stats')}</span>`;
   if (hint) hint.innerHTML =
-    (required ? 'Required: this tracker\'s API signs in with it. ' : '') +
-    'Log in to the tracker → DevTools (F12) → Console → Type <em>document.cookie</em> → copy all cookies <br>-or-\n' +
-    '  use the <em>Cookie-Editor</em> extension Export button → Header String\n' +
-    (required ? '  Re-paste if the stats stop updating.' : '  Re-paste if profile stats stop working.');
+    (required ? `${tr('trackerPanel.required_this_trackers_api_signs')} ` : '') +
+    `${th('trackerPanel.log_in_to_the_tracker')}` +
+    `  ${th('trackerPanel.use_the_cookie_editor_extension')}` +
+    (required ? ` ${tr('trackerPanel.re_paste_if_the_stats')}` : ` ${tr('trackerPanel.re_paste_if_profile_stats')}`);
 }
 
 function hideFormSections() {
@@ -609,7 +610,7 @@ export function toggleEnabled() {
   const track = document.getElementById('modal-toggle-track');
   const label = document.getElementById('modal-toggle-label');
   if (track) setSwitch(track, _modalEnabled);
-  if (label) label.textContent = _modalEnabled ? 'Enabled' : 'Disabled';
+  if (label) label.textContent = _modalEnabled ? tr('common.enabled') : tr('common.disabled');
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -623,8 +624,8 @@ export async function openAddModal(deps: ModalDeps) {
   _modalEnabled    = true;
   void deps;
 
-  setEl('modal-title',    'Add Tracker');
-  setEl('modal-save-btn', 'Add Tracker');
+  setEl('modal-title',    tr('trackerPanel.add_tracker'));
+  setEl('modal-save-btn', tr('trackerPanel.add_tracker'));
 
   hide('modal-enabled-group');
   hide('modal-delete-btn');
@@ -685,7 +686,7 @@ export async function openAddModal(deps: ModalDeps) {
  *  which that list renders in the header instead of as a row but which is
  *  worth having on a tracker whose class Yata can't read for itself. */
 const MANUAL_STAT_SPECS: { key: string; label: string }[] = [
-  { key: 'group', label: 'Group / class' },
+  { key: 'group', get label() { return tr('common.group_class'); } },
   ...STAT_ROW_DEFS.map(d => ({ key: d.key, label: d.label })),
 ];
 
@@ -693,15 +694,15 @@ const MANUAL_STAT_SPECS: { key: string; label: string }[] = [
  *  shapes that aren't just a number, and are exactly where a user would
  *  otherwise guess at the format. */
 const MANUAL_STAT_PLACEHOLDERS: Record<string, string> = {
-  uploaded: 'e.g. 5.5 TiB', downloaded: 'e.g. 1.2 TiB', buffer: 'e.g. 4.3 TiB',
-  seed_size: 'e.g. 800 GiB', real_uploaded: 'e.g. 5.5 TiB', real_downloaded: 'e.g. 1.2 TiB',
-  ratio: 'e.g. 4.58', real_ratio: 'e.g. 4.58', required_ratio: 'e.g. 1.0',
+  get uploaded() { return tr('trackerPanel.e_g_5_5_tib'); }, get downloaded() { return tr('trackerPanel.e_g_1_2_tib'); }, get buffer() { return tr('trackerPanel.e_g_4_3_tib'); },
+  get seed_size() { return tr('trackerPanel.e_g_800_gib'); }, get real_uploaded() { return tr('trackerPanel.e_g_5_5_tib'); }, get real_downloaded() { return tr('trackerPanel.e_g_1_2_tib'); },
+  get ratio() { return tr('common.example', { value: '4.58' }); }, get real_ratio() { return tr('common.example', { value: '4.58' }); }, get required_ratio() { return tr('common.example', { value: '1.0' }); },
   avg_seed_time: 'e.g. 3M 6D', total_seedtime: 'e.g. 2Y 4M',
-  group: 'e.g. Power User',
+  get group() { return tr('trackerPanel.e_g_power_user'); },
 };
 
 function manualPlaceholder(key: string): string {
-  return MANUAL_STAT_PLACEHOLDERS[key] ?? 'e.g. 100';
+  return MANUAL_STAT_PLACEHOLDERS[key] ?? tr('common.example', { value: '100' });
 }
 
 function manualStatLabel(key: string): string {
@@ -714,7 +715,7 @@ let _editManualStats: Record<string, string> = {};
 function manualRowHtml(key: string, value: string, editing = false): string {
   return chipItemHtml({
     kind: 'manual', key, label: manualStatLabel(key), value,
-    placeholder: manualPlaceholder(key), noun: 'stat',
+    placeholder: manualPlaceholder(key),
     removeAction: 'modalRemoveManualRow',
     editing,
   });
@@ -745,8 +746,8 @@ function renderManualRows(stats: Record<string, string>) {
 // "enter it yourself" just turns the preview into an ordinary row.
 
 const DERIVED_TIPS: Record<string, string> = {
-  ratio: 'Uploaded ÷ downloaded. Enter your own if this tracker counts it differently.',
-  buffer: 'Uploaded − downloaded. Enter your own if this tracker counts it differently.',
+  get ratio() { return tr('trackerPanel.uploaded_downloaded_enter_your_own'); },
+  get buffer() { return tr('trackerPanel.uploaded_downloaded_enter_your_own_2'); },
 };
 
 /** The same two formulas as the server, from what the rows currently hold. */
@@ -790,10 +791,10 @@ function refreshManualDerived(): void {
       <span class="target-chip" title="${esc(DERIVED_TIPS[k] ?? '')}">
         <span class="target-chip-k">${esc(manualStatLabel(k))}</span>
         <span class="target-chip-v">${esc(derived[k])}</span>
-        <span class="chip-item-by">calculated</span>
+        <span class="chip-item-by">${th('trackerPanel.calculated')}</span>
       </span>
       <span class="chip-item-acts">
-        <button type="button" class="trk-act trk-act-xs" data-derived-edit="${esc(k)}" title="Enter a different value" aria-label="Enter ${esc(manualStatLabel(k))} yourself"><i class="fas fa-pen-to-square"></i></button>
+        <button type="button" class="trk-act trk-act-xs" data-derived-edit="${esc(k)}" title="${th('trackerPanel.enter_a_different_value')}" aria-label="${th('trackerPanel.enter_yourself', { stat: manualStatLabel(k) })}"><i class="fas fa-pen-to-square"></i></button>
       </span>
     </div>
   </div>`).join('');
@@ -880,7 +881,7 @@ function applyManualCredentialsUI(isManual: boolean): void {
   hide('modal-session-cookie-group');
   hide('modal-test-btn');
   const uHint = document.getElementById('modal-username-hint');
-  if (uHint) uHint.textContent = 'Shown on the card. Nothing is fetched with it.';
+  if (uHint) uHint.textContent = tr('trackerPanel.shown_on_the_card_nothing');
 }
 
 /** Show the section for a manual-entry tracker, and for any other tracker
@@ -899,8 +900,8 @@ function setupManualSection(typeKey: string, stats: Record<string, string> | und
   const hint = document.getElementById('modal-manual-hint');
   if (hint) {
     hint.textContent = typeKey === MANUAL_TYPE
-      ? 'Yata never contacts this tracker. Ratio and buffer are worked out unless you enter them. Each save is added to its history.'
-      : "Only used for stats its API and profile page don't report.";
+      ? tr('trackerPanel.yata_never_contacts_this_tracker')
+      : tr('trackerPanel.only_used_for_stats_its');
   }
   renderManualRows(_editManualStats);
 }
@@ -920,7 +921,7 @@ function goalDateLabel(iso: string): string {
   if (!iso) return '';
   const d = new Date(`${iso}T00:00:00`);
   if (isNaN(d.getTime())) return '';
-  return `by ${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  return tr('grid.by', { date: d.toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) });
 }
 
 /**
@@ -953,7 +954,6 @@ function chipItemHtml(o: {
   hint?: string;
   value: string;
   placeholder: string;
-  noun: string;              // "target" / "stat", for the button labels
   removeAction: string;      // what the × and trash name in data-click
   chipExtraHtml?: string;    // trailing chip content (a goal date)
   editExtraHtml?: string;    // extra control in the fields row (the date picker)
@@ -969,16 +969,16 @@ function chipItemHtml(o: {
       </span>
       ${o.chipExtraHtml ?? ''}
       <span class="chip-item-acts">
-        <button type="button" class="trk-act trk-act-xs" data-chip-edit title="Edit this ${esc(o.noun)}" aria-label="Edit ${esc(label)}"><i class="fas fa-pen-to-square"></i></button>
-        <button type="button" class="trk-act trk-act-xs trk-act-danger" title="Remove this ${esc(o.noun)}" aria-label="Remove ${esc(label)}" data-click="${o.removeAction}" data-id="${esc(key)}"><i class="fas fa-trash"></i></button>
+        <button type="button" class="trk-act trk-act-xs" data-chip-edit title="${th('common.edit')}" aria-label="${th('trackerPanel.edit', { label })}"><i class="fas fa-pen-to-square"></i></button>
+        <button type="button" class="trk-act trk-act-xs trk-act-danger" title="${th('common.remove')}" aria-label="${th('trackerPanel.remove', { label })}" data-click="${o.removeAction}" data-id="${esc(key)}"><i class="fas fa-trash"></i></button>
       </span>
     </div>
     <div class="chip-item-edit"${editing ? '' : ' hidden'}>
       <span class="target-edit-label"${titleAttr}>${esc(label)}</span>
       <input class="form-input" type="text" data-${kind}-input data-chip-input placeholder="${esc(o.placeholder)}" value="${esc(value)}"/>
       ${o.editExtraHtml ?? ''}
-      <button type="button" class="btn btn-ghost btn-sm" data-chip-done title="Done editing">Done</button>
-      <button type="button" class="btn btn-ghost btn-icon btn-sm target-edit-remove" title="Remove ${esc(o.noun)}" data-click="${o.removeAction}" data-id="${esc(key)}">&times;</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-chip-done title="${th('trackerPanel.done_editing')}">${th('common.done')}</button>
+      <button type="button" class="btn btn-ghost btn-icon btn-sm target-edit-remove" title="${th('common.remove')}" data-click="${o.removeAction}" data-id="${esc(key)}">&times;</button>
       <span class="chip-item-err" data-chip-err hidden></span>
     </div>
   </div>`;
@@ -1003,7 +1003,7 @@ function targetRowHtml(key: string, value: string, deadline: string, editing = f
   const dateLabel = goalDateLabel(deadline);
   return chipItemHtml({
     kind: 'target', key, label: spec.label, hint: spec.hint, value,
-    placeholder: spec.placeholder, noun: 'target',
+    placeholder: spec.placeholder,
     removeAction: 'modalRemoveTargetRow',
     chipExtraHtml: `<span class="chip-item-by" data-chip-date${dateLabel ? '' : ' hidden'}>${esc(dateLabel)}</span>`,
     editExtraHtml: goalDateControlHtml(key, deadline),
@@ -1172,8 +1172,8 @@ export function openEditModal(
   void settings;
   clearModal();
 
-  setEl('modal-title',    'Edit Tracker');
-  setEl('modal-save-btn', 'Save Changes');
+  setEl('modal-title',    tr('trackerPanel.edit_tracker'));
+  setEl('modal-save-btn', tr('trackerPanel.save_changes'));
   setVal('modal-tracker-id', t.id);
   setVal('modal-name', t.name);
   setVal('modal-url',  t.url);
@@ -1188,11 +1188,11 @@ export function openEditModal(
 
   // API key — the mask sentinel means "unchanged"; clearing the field removes the key.
   setVal('modal-key', t.has_key ? (t.api_key_masked || MASKED_KEY) : '');
-  setPlaceholder('modal-key', t.has_key ? `${MASKED_KEY} = keep current key` : 'Your API token');
+  setPlaceholder('modal-key', t.has_key ? tr('trackerPanel.keep_current_key', { MASKED_KEY }) : tr('trackerPanel.your_api_token'));
 
   setVal('modal-session-cookie', t.has_session ? MASKED_KEY : '');
   setPlaceholder('modal-session-cookie',
-    t.has_session ? `${MASKED_KEY} = keep current cookie` : 'Paste your cookies');
+    t.has_session ? tr('trackerPanel.keep_current_cookie', { MASKED_KEY }) : tr('trackerPanel.paste_your_cookies'));
   // Best-effort default before defs are confirmed loaded: visible unless
   // this is a known API-only tracker. Settled authoritatively below once
   // defs.needs_session_cookie is available — in BOTH directions, so a wrong
@@ -1255,7 +1255,7 @@ export function openEditModal(
       opt.value = g.name;
       const isCurrent = !!(liveGroup && g.name === liveGroup);
       opt.style.color = isCurrent ? 'var(--amber)' : '';
-      opt.textContent = isCurrent ? `★ ${g.name} (current)` : g.name;
+      opt.textContent = isCurrent ? tr('common.current', { name: g.name }) : g.name;
       if (g.name === t.target_group) opt.selected = true;
       groupSel.appendChild(opt);
     }
@@ -1283,7 +1283,7 @@ export function openEditModal(
   const track = document.getElementById('modal-toggle-track');
   const label = document.getElementById('modal-toggle-label');
   if (track) setSwitch(track, _modalEnabled);
-  if (label) label.textContent = _modalEnabled ? 'Enabled' : 'Disabled';
+  if (label) label.textContent = _modalEnabled ? tr('common.enabled') : tr('common.disabled');
 
   if (t.type === 'test') {
     show('modal-mock-group');
@@ -1352,10 +1352,10 @@ function setupScrapeSection(t: Tracker) {
   const apiHint = document.getElementById('modal-api-only-hint');
   if (apiHint) {
     apiHint.textContent = t.scrape_not_approved
-      ? 'Its staff haven’t approved scraping.'
+      ? tr('trackerPanel.its_staff_havent_approved_scraping')
       : _apiOnlyLocked
-      ? 'Its definition doesn’t support scraping.'
-      : 'Never scrape this tracker’s profile page.';
+      ? tr('trackerPanel.its_definition_doesnt_support_scraping')
+      : tr('trackerPanel.never_scrape_this_trackers_profile');
   }
   const apiLabel = document.getElementById('modal-api-only-label');
   if (apiLabel) apiLabel.style.opacity = _apiOnlyLocked ? '0.7' : '';
@@ -1374,10 +1374,10 @@ function renderScrapeReq(t: Tracker) {
   const el = document.getElementById('modal-scrape-req');
   if (!el) return;
   const parts: string[] = [];
-  if (t.tracker_min_interval) parts.push(`requests ≥ ${t.tracker_min_interval} min between scrapes`);
-  if (t.tracker_max_per_day)  parts.push(`max ${t.tracker_max_per_day} scrapes/day`);
+  if (t.tracker_min_interval) parts.push(tr('trackerPanel.limit_interval', { minutes: t.tracker_min_interval }));
+  if (t.tracker_max_per_day)  parts.push(tr('trackerPanel.limit_day', { count: t.tracker_max_per_day }));
   if (!parts.length) { el.style.display = 'none'; return; }
-  el.innerHTML = `<i class="fas fa-circle-info" style="margin-right:6px"></i>This tracker operator ${parts.join(' · ')}. Your values below can only be stricter.`;
+  el.innerHTML = `<i class="fas fa-circle-info" style="margin-right:6px"></i>${th('trackerPanel.limits', { limits: parts.join(', ') })}`;
   el.style.display = '';
 }
 
@@ -1450,7 +1450,7 @@ export function modalValidateInterval(): boolean {
   const invalid = !apiOnly && !isNaN(v) && v > 0 && v < _scrapeFloor;
   input.classList.toggle('input-error', invalid);
   if (errEl) {
-    if (invalid) { errEl.textContent = `Must be at least ${_scrapeFloor} min (tracker minimum). Use 0 for the global default.`; errEl.style.display = ''; }
+    if (invalid) { errEl.textContent = tr('trackerPanel.must_be_at_least_min', { scrapeFloor: _scrapeFloor }); errEl.style.display = ''; }
     else errEl.style.display = 'none';
   }
   updateScrapeSaveLock();
@@ -1470,7 +1470,7 @@ export function modalValidateMaxScrapes(): boolean {
   const invalid = !apiOnly && _scrapeCap > 0 && !isNaN(v) && v > _scrapeCap;
   input.classList.toggle('input-error', invalid);
   if (errEl) {
-    if (invalid) { errEl.textContent = `Must be at most ${_scrapeCap} per day (tracker maximum). Use 0 to follow the tracker's cap.`; errEl.style.display = ''; }
+    if (invalid) { errEl.textContent = tr('trackerPanel.must_be_at_most_per', { scrapeCap: _scrapeCap }); errEl.style.display = ''; }
     else errEl.style.display = 'none';
   }
   updateScrapeSaveLock();
@@ -1526,12 +1526,12 @@ export async function modalTestTracker(): Promise<void> {
 
   if (!id && !getVal('modal-url')) {
     panel.style.display = '';
-    panel.innerHTML = `<div class="trk-test-row fail"><i class="fas fa-circle-xmark"></i> <span class="trk-test-word">Enter a URL first.</span></div>`;
+    panel.innerHTML = `<div class="trk-test-row fail"><i class="fas fa-circle-xmark"></i> <span class="trk-test-word">${th('trackerPanel.enter_a_url_first')}</span></div>`;
     return;
   }
 
   panel.style.display = '';
-  panel.innerHTML = `<div class="trk-test-row"><i class="fas fa-spinner fa-spin"></i> <span class="trk-test-word">Testing API &amp; profile scrape…</span></div>`;
+  panel.innerHTML = `<div class="trk-test-row"><i class="fas fa-spinner fa-spin"></i> <span class="trk-test-word">${th('trackerPanel.testing_api_and_profile_scrape')}</span></div>`;
   if (btn) btn.disabled = true;
   const ticket = _panel.ticket();
   const { ok, data } = id
@@ -1543,7 +1543,7 @@ export async function modalTestTracker(): Promise<void> {
   if (btn) btn.disabled = false;
   panel.innerHTML = (ok && data)
     ? renderTestDetail(data)
-    : `<div class="trk-test-row fail"><i class="fas fa-circle-xmark"></i> <span class="trk-test-word">Could not run the test.</span></div>`;
+    : `<div class="trk-test-row fail"><i class="fas fa-circle-xmark"></i> <span class="trk-test-word">${th('trackerPanel.could_not_run_the_test')}</span></div>`;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1556,13 +1556,13 @@ export async function modalTestTracker(): Promise<void> {
 function markSaved(): void {
   const btn = document.getElementById('modal-save-btn');
   if (!btn) return;
-  const original = btn.dataset['label'] ?? btn.textContent ?? 'Save Changes';
+  const original = btn.dataset['label'] ?? btn.textContent ?? tr('trackerPanel.save_changes');
   btn.dataset['label'] = original;
-  btn.textContent = 'Saved ✓';
+  btn.textContent = tr('trackerPanel.saved');
   btn.classList.add('is-saved');
   window.clearTimeout(Number(btn.dataset['savedTimer'] ?? 0));
   btn.dataset['savedTimer'] = String(window.setTimeout(() => {
-    btn.textContent = btn.dataset['label'] ?? 'Save Changes';
+    btn.textContent = btn.dataset['label'] ?? tr('trackerPanel.save_changes');
     btn.classList.remove('is-saved');
   }, 1600));
 }
@@ -1576,8 +1576,8 @@ function markSaved(): void {
  *  "unchanged" value, for the baseline. */
 function remaskSecrets(saved: Tracker | undefined, sent: { key: string; cookie: string }): { key: string; cookie: string } {
   const fields: [string, boolean | undefined, string, string][] = [
-    ['modal-key', saved?.has_key, 'Your API token', sent.key],
-    ['modal-session-cookie', saved?.has_session, 'Paste your cookies', sent.cookie],
+    ['modal-key', saved?.has_key, tr('trackerPanel.your_api_token'), sent.key],
+    ['modal-session-cookie', saved?.has_session, tr('trackerPanel.paste_your_cookies'), sent.cookie],
   ];
   const now: string[] = [];
   for (const [id, stored, emptyPlaceholder, submitted] of fields) {
@@ -1702,17 +1702,17 @@ export async function saveTracker(deps: ModalDeps) {
   let url  = getVal('modal-url');
   if (isDemo && !url) url = '//test.local'; // backend requires a URL; demo trackers never call it
 
-  if (!name)           { deps.toast('Name is required', 'error'); return; }
-  if (!isNew && !url)  { deps.toast('URL is required',  'error'); return; }
-  if (isNew && !url)   { deps.toast('URL is required',  'error'); return; }
+  if (!name)           { deps.toast(tr('trackerPanel.name_is_required'), 'error'); return; }
+  if (!isNew && !url)  { deps.toast(tr('trackerPanel.url_is_required'),  'error'); return; }
+  if (isNew && !url)   { deps.toast(tr('trackerPanel.url_is_required'),  'error'); return; }
 
   // Required fields enforcement (e.g. gazelle: the API call needs a username)
   if (!isDemo && _requiredFields.includes('username') && !getVal('modal-username')) {
-    deps.toast('Username is required by this tracker type', 'error');
+    deps.toast(tr('trackerPanel.username_is_required_by_this'), 'error');
     return;
   }
   if (!isDemo && _requiredFields.includes('join_date') && !getVal('modal-joindate')) {
-    deps.toast('Join date is required', 'error');
+    deps.toast(tr('trackerPanel.join_date_is_required'), 'error');
     return;
   }
 
@@ -1723,19 +1723,19 @@ export async function saveTracker(deps: ModalDeps) {
   // A target or stat still open with a value that failed its shape: it is
   // flagged under its row, and the server would refuse it anyway.
   if (!closeOpenChipEdits()) {
-    deps.toast('Fix the highlighted value first', 'error');
+    deps.toast(tr('common.fix_the_highlighted_value_first'), 'error');
     return;
   }
 
   // Block a too-low scrape interval (also red-flagged on the field).
   const scrapeVisible = document.getElementById('modal-scrape-section')?.style.display !== 'none';
   if (scrapeVisible && !modalValidateInterval()) {
-    deps.toast(`Scrape interval must be at least ${_scrapeFloor} min`, 'error');
+    deps.toast(tr('trackerPanel.scrape_interval_must_be_at', { scrapeFloor: _scrapeFloor }), 'error');
     return;
   }
   // Block a daily cap above the tracker operator's maximum.
   if (scrapeVisible && !modalValidateMaxScrapes()) {
-    deps.toast(`Max scrapes must be at most ${_scrapeCap} per day`, 'error');
+    deps.toast(tr('trackerPanel.max_scrapes_must_be_at', { scrapeCap: _scrapeCap }), 'error');
     return;
   }
 
@@ -1758,7 +1758,7 @@ export async function saveTracker(deps: ModalDeps) {
     // The reply belongs to the panel that sent it, not one opened since.
     const samePanel = _panel.current(ticket);
     if (ok) {
-      deps.toast(`${name} updated`, 'success');
+      deps.toast(tr('trackerPanel.updated', { name }), 'success');
       // Saving is not the same as being finished. Editing a tracker is a
       // several-things-at-once job — a key, then a target, then a limit — and
       // closing on every save made Save mean "save and leave", so the only way
@@ -1767,7 +1767,7 @@ export async function saveTracker(deps: ModalDeps) {
       // A move to another host cleared masked secrets; say so, it's easy to miss.
       if (data && ((keyVal === MASKED_KEY && !data.has_key)
         || (cookieVal === MASKED_KEY && !data.has_session))) {
-        deps.toast('New host, so the saved key and cookie were cleared. Enter them again.', 'warning');
+        deps.toast(tr('trackerPanel.new_host_so_the_saved'), 'warning');
       }
       if (samePanel) {
         markSaved();
@@ -1786,10 +1786,10 @@ export async function saveTracker(deps: ModalDeps) {
     }
     else if (status === 409) {
       // Moved elsewhere: what was typed stays in the panel; the list catches up.
-      deps.toast(serverError(data) || 'This tracker changed elsewhere. Reopen it.', 'error');
+      deps.toast(serverError(data) || tr('trackerPanel.this_tracker_changed_elsewhere_reopen'), 'error');
       await deps.loadTrackers();
     }
-    else    { deps.toast(status === 400 && serverError(data) ? serverError(data) : 'Failed to update tracker', 'error'); }
+    else    { deps.toast(status === 400 && serverError(data) ? serverError(data) : tr('trackerPanel.failed_to_update_tracker'), 'error'); }
   } else {
     const ticket = _panel.ticket();
     _trackerSaving = true;
@@ -1803,7 +1803,7 @@ export async function saveTracker(deps: ModalDeps) {
     } finally { _trackerSaving = false; }
     const { ok, status, data } = res;
     if (ok) {
-      deps.toast(`${name} added`, 'success');
+      deps.toast(tr('trackerPanel.added', { name }), 'success');
       if (_panel.current(ticket)) closeModal(first ? { page: 'dashboard' } : undefined); // not a form opened since
       if (!first) await deps.loadTrackers();
       if (data?.id && (payload.api_key || isDemo)) await deps.refreshSingle(data.id);
@@ -1811,9 +1811,9 @@ export async function saveTracker(deps: ModalDeps) {
     } else if (status === 403 && (data as unknown as { error?: string })?.error === 'tracker_opted_out') {
       // Backend backstop for opted-out trackers
       const entry = (data as unknown as { opt_out?: OptOutEntry }).opt_out;
-      deps.toast(entry ? optOutMessage(entry) : 'This tracker has asked not to be supported by Yata', 'error');
+      deps.toast(entry ? optOutMessage(entry) : tr('trackerPanel.this_tracker_has_asked_not_2'), 'error');
     } else {
-      deps.toast(status === 400 && serverError(data) ? serverError(data) : 'Failed to add tracker', 'error');
+      deps.toast(status === 400 && serverError(data) ? serverError(data) : tr('trackerPanel.failed_to_add_tracker'), 'error');
     }
   }
 }
@@ -1827,7 +1827,7 @@ let _pendingDeleteId: string | null = null;
 /** Inline confirm strip inside the tracker panel (no popup). */
 export function showDeleteConfirm() {
   _pendingDeleteId = getVal('modal-tracker-id');
-  setEl('delete-popup-name', getVal('modal-name') || 'this tracker');
+  setEl('delete-popup-name', getVal('modal-name') || tr('trackerPanel.this_tracker'));
   show('tracker-delete-confirm');
   hide('modal-delete-btn');
   document.getElementById('tracker-delete-confirm')?.scrollIntoView({ block: 'nearest' });
@@ -1851,8 +1851,8 @@ export async function confirmDeletePopup(
   const t = trackers.find(x => x.id === deletedId);
   const { ok, data } = await api.deleteTracker(deletedId);
   if (ok) {
-    if (data.history_pending) deps.toast(`${t?.name ?? 'Tracker'} removed. Its history couldn’t be deleted yet; Yata will try again.`, 'warning');
-    else deps.toast(`${t?.name ?? 'Tracker'} removed`, 'success');
+    if (data.history_pending) deps.toast(tr('trackerPanel.removed_pending', { name: t?.name ?? tr('common.tracker') }), 'warning');
+    else deps.toast(tr('trackerPanel.removed', { name: t?.name ?? tr('common.tracker') }), 'success');
     delete statsMap[deletedId];
     expandedRows.delete(deletedId);
     if (_panel.current(ticket)) closeModal(); // not a form opened since
@@ -1862,7 +1862,7 @@ export async function confirmDeletePopup(
     // rendering a "not found" ghost, since it no longer exists in state.
     detailTrackerDeleted(deletedId);
   } else {
-    deps.toast('Failed to remove tracker', 'error');
+    deps.toast(tr('common.failed_to_remove_tracker'), 'error');
     closeDeletePopup();
   }
 }
@@ -1913,9 +1913,9 @@ function resetCustomCredentialLabels(apiKeyHint?: string) {
   const lbl  = document.getElementById('modal-key-label');
   const hint = document.getElementById('modal-key-hint');
   const uLbl = document.getElementById('modal-username-label');
-  if (lbl)  lbl.textContent = 'API Key / Session Token';
-  if (hint) hint.textContent = apiKeyHint || 'Session token or API key as required by this tracker';
-  if (uLbl) uLbl.innerHTML  = 'Username <span class="opt">(optional, filled in from the API)</span>';
+  if (lbl)  lbl.textContent = tr('trackerPanel.api_key_session_token');
+  if (hint) hint.textContent = apiKeyHint || tr('trackerPanel.session_token_or_api_key');
+  if (uLbl) uLbl.innerHTML  = `${th('common.username')} <span class="opt">${th('trackerPanel.optional_filled_in_from_the')}</span>`;
 }
 
 /** Reset to standard Unit3D labels when switching away from custom type. */
@@ -1923,11 +1923,11 @@ function resetStandardCredentialLabels(typeKey?: string) {
   const lbl  = document.getElementById('modal-key-label');
   const hint = document.getElementById('modal-key-hint');
   const uLbl = document.getElementById('modal-username-label');
-  if (lbl)  lbl.textContent = 'API Key';
+  if (lbl)  lbl.textContent = tr('trackerPanel.api_key');
   if (hint) hint.textContent = typeKey === 'gazelle_antneb'
-    ? 'Settings → Access Settings → API Keys (user profile scope)'
-    : 'Profile → API Token settings';
-  if (uLbl) uLbl.innerHTML  = 'Username';
+    ? tr('trackerPanel.settings_access_settings_api_keys')
+    : tr('trackerPanel.profile_api_token_settings');
+  if (uLbl) uLbl.innerHTML  = tr('common.username');
 }
 
 /** Adapt credential labels for a custom tracker def using its api_key_hint. */
@@ -1935,12 +1935,12 @@ function applyCustomCredentialLabels(def: DefInfo, fallbackHint?: string) {
   const lbl  = document.getElementById('modal-key-label');
   const hint = document.getElementById('modal-key-hint');
   const uLbl = document.getElementById('modal-username-label');
-  if (uLbl) uLbl.innerHTML = 'Username <span class="opt">(optional, filled in from the API)</span>';
-  if (lbl)  lbl.textContent = 'API Key / Session Token';
+  if (uLbl) uLbl.innerHTML = `${th('common.username')} <span class="opt">${th('trackerPanel.optional_filled_in_from_the')}</span>`;
+  if (lbl)  lbl.textContent = tr('trackerPanel.api_key_session_token');
   const h = def.api_key_hint || fallbackHint;
   if (hint) hint.textContent = h
     ? `${def.name}: ${h}`
-    : `Session token or API key required by ${def.name}`;
+    : tr('trackerPanel.session_token_or_api_key_2', { name: def.name });
 }
 
 /** Other definitions are in use: read them again when the form next opens. */
@@ -1956,9 +1956,9 @@ export async function reloadDefs(): Promise<boolean> {
   if (btn) btn.disabled = false;
   const success = ok && data.ok;
   if (success) {
-    toast(`Definitions reloaded: ${data.trackers} trackers, ${data.types} types`, 'success');
+    toast(tr('trackerPanel.definitions_reloaded_trackers_types', { trackers: data.trackers, types: data.types }), 'success');
   } else {
-    toast('Failed to reload definitions', 'error');
+    toast(tr('trackerPanel.failed_to_reload_definitions'), 'error');
   }
   for (const issue of data?.issues ?? []) {
     // A warning means the def loaded with something in it ignored — worth
@@ -1985,13 +1985,13 @@ export async function switchMockScenario(
   const scenario = sel.value;
   const { ok } = await api.updateTracker(trackerId, { mock_scenario: scenario });
   if (ok) {
-    deps.toast(`Scenario → ${prettyScenario(scenario)}`, 'success');
+    deps.toast(tr('trackerPanel.scenario', { scenario: prettyScenario(scenario) }), 'success');
     const t = trackers.find(x => x.id === trackerId);
     if (t) t.mock_scenario = scenario;
     if (_editBaseline && getVal('modal-tracker-id') === trackerId) _editBaseline.mock_scenario = scenario;
     await deps.refreshSingle(trackerId);
   } else {
-    deps.toast('Failed to switch scenario', 'error');
+    deps.toast(tr('trackerPanel.failed_to_switch_scenario'), 'error');
   }
 }
 
@@ -2044,18 +2044,18 @@ function clearModal() {
 /** [label, value] pairs for a requirements set — drives the chip summary. */
 function requirementPairs(req: GroupRequirements): [string, string][] {
   const pairs: [string, string][] = [];
-  if (req.min_uploaded)     pairs.push(['Uploaded', displaySize(req.min_uploaded)]);
-  if (req.min_real_uploaded) pairs.push(['Real Uploaded', displaySize(req.min_real_uploaded)]);
-  if (req.min_downloaded)   pairs.push(['Downloaded', displaySize(req.min_downloaded)]);
-  if (req.min_total_transfer) pairs.push(['Total Transfer', displaySize(req.min_total_transfer)]);
-  if (req.min_ratio)        pairs.push(['Ratio', String(req.min_ratio)]);
-  if (req.min_seedtime)     pairs.push(['Seedtime', req.min_seedtime]);
-  if (req.min_total_seedtime) pairs.push(['Total Seed Time', req.min_total_seedtime]);
-  if (req.min_seed_size)    pairs.push(['Seed Size', displaySize(req.min_seed_size)]);
-  if (req.min_uploads)      pairs.push(['Uploads', String(req.min_uploads)]);
-  if (req.min_adoptions)    pairs.push(['Adoptions', String(req.min_adoptions)]);
-  if (req.min_bonus_points) pairs.push(['Bonus', req.min_bonus_points.toLocaleString()]);
-  if (req.min_age)          pairs.push(['Age', req.min_age]);
+  if (req.min_uploaded)     pairs.push([tr('common.uploaded'), displaySize(req.min_uploaded)]);
+  if (req.min_real_uploaded) pairs.push([tr('common.real_uploaded'), displaySize(req.min_real_uploaded)]);
+  if (req.min_downloaded)   pairs.push([tr('common.downloaded'), displaySize(req.min_downloaded)]);
+  if (req.min_total_transfer) pairs.push([tr('trackerPanel.total_transfer'), displaySize(req.min_total_transfer)]);
+  if (req.min_ratio)        pairs.push([tr('common.ratio'), String(req.min_ratio)]);
+  if (req.min_seedtime)     pairs.push([tr('trackerPanel.seedtime'), req.min_seedtime]);
+  if (req.min_total_seedtime) pairs.push([tr('common.total_seed_time'), req.min_total_seedtime]);
+  if (req.min_seed_size)    pairs.push([tr('common.seed_size'), displaySize(req.min_seed_size)]);
+  if (req.min_uploads)      pairs.push([tr('common.uploads'), String(req.min_uploads)]);
+  if (req.min_adoptions)    pairs.push([tr('common.adoptions'), String(req.min_adoptions)]);
+  if (req.min_bonus_points) pairs.push([tr('common.bonus'), req.min_bonus_points.toLocaleString(intlLocale())]);
+  if (req.min_age)          pairs.push([tr('trackerPanel.age'), req.min_age]);
   for (const mc of req.min_counts ?? []) {
     if (mc.count > 0) pairs.push([mc.label || fieldLabel(mc.field), String(mc.count)]);
   }
@@ -2118,13 +2118,13 @@ function renderGroupHint(trackerKey: string, groupName: string): void {
     const pairs = requirementPairs(req);
     bodyPart = pairs.length
       ? chipRow(pairs)
-      : `<div class="target-group-hint-desc">No stat requirements for this group.</div>`;
+      : `<div class="target-group-hint-desc">${th('trackerPanel.no_stat_requirements_for_this')}</div>`;
     if (req.note) bodyPart += `<div class="target-group-hint-desc">${esc(req.note)}</div>`;
     // any_of alternatives — base requirements above PLUS at least one of these
     if (req.any_of?.length) {
-      bodyPart += `<div class="target-chip-anyof"><span class="target-chip-anyof-label">plus one of</span>${
+      bodyPart += `<div class="target-chip-anyof"><span class="target-chip-anyof-label">${th('trackerPanel.plus_one_of')}</span>${
         req.any_of.map(a => chipRow(requirementPairs(a)))
-          .join(`<span class="target-chip-anyof-label">or</span>`)
+          .join(`<span class="target-chip-anyof-label">${th('trackerPanel.or')}</span>`)
       }</div>`;
     }
   }
@@ -2137,7 +2137,7 @@ function renderGroupHint(trackerKey: string, groupName: string): void {
   const ageRaw = groupRequirementsToTargets(req)['days'];
   const goalDefault = defaultGoalDeadline(ageRaw, _editJoinDate || undefined);
   const goalPart = `<div class="modal-group-goal">
-    <span class="target-edit-label">Goal date <span class="targets-popover-groupgoal-hint">(whole group)</span></span>
+    <span class="target-edit-label">${th('common.goal_date')} <span class="targets-popover-groupgoal-hint">${th('common.whole_group')}</span></span>
     ${goalDateControlHtml('group', seedDate, goalDefault)}
   </div>`;
   hintEl.innerHTML = `<div class="target-group-hint-wrap">${namePart}${bodyPart}${goalPart}</div>`;

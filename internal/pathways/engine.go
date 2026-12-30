@@ -73,6 +73,9 @@ type ReqProgress struct {
 	Met     bool    `json:"met"`
 	ETADays float64 `json:"eta_days"` // 0 when met; -1 unknown
 	Note    string  `json:"note,omitempty"`
+	// NoteCode names the note, for the UI to show in the user's language
+	// (noteText in web/src/views/pathways.ts). Note is the same in English.
+	NoteCode string `json:"note_code,omitempty"`
 
 	Kind     string  `json:"kind,omitempty"` // uploaded|seed_size|ratio|seedtime|uploads|bonus|age
 	Have     float64 `json:"have,omitempty"`
@@ -515,10 +518,26 @@ func classPace(classes []ClassEval) (float64, bool, bool, bool) {
 // Step evaluation
 // ─────────────────────────────────────────────────────────────────────────────
 
-// checkNote is the note on a requirement only the tracker can answer.
-const checkNote = "Yata can’t measure this. Check the tracker."
+// notes are what can be said of a requirement, by code. The page has its own
+// texts for them, in the user's language.
+var notes = map[string]string{
+	"unmeasured":     "Yata can’t measure this. Check the tracker.",
+	"or_higher":      `"+" means this class or higher. Official invites can ask for more.`,
+	"forum":          "Yata doesn’t know this forum’s requirements. Check the tracker.",
+	"no_group":       "Yata has no group requirements for this tracker.",
+	"join_date":      "Join date unknown",
+	"not_reported":   "Not reported by this tracker. The requirement still applies.",
+	"approx":         "A guide: Yata counts all your uploads, and the route counts only some.",
+	"estimated":      "Estimated from your torrent client, usually too high. Check the tracker.",
+	"estimated_wait": "Estimated from your torrent client, usually too high. It may take longer.",
+	"keeps_seeding":  "Assumes everything keeps seeding",
+	"recent_rate":    "At your recent daily rate",
+	"no_growth":      "No recent growth to project from",
+}
 
-const plusNote = `"+" means this class or higher. Official invites can ask for more.`
+func (p *ReqProgress) say(code string) { p.NoteCode, p.Note = code, notes[code] }
+
+func (p ReqProgress) saying(code string) ReqProgress { p.say(code); return p }
 
 // evalStep evaluates one route for a user tracker. It is the single choke
 // point for FindPaths, DirectRoutesFrom and ReadyTargets, so the disabled
@@ -579,11 +598,11 @@ func evalRouteReqs(r Route, u UserTracker, firstHop bool, d *Data,
 					eta = math.Max(eta, float64(uc.Days))
 				}
 				unknown = true
-				note := ""
+				row := ReqProgress{Label: q.Raw, ETADays: -1}
 				if q.Plus {
-					note = plusNote
+					row.say("or_higher")
 				}
-				step.Reqs = append(step.Reqs, ReqProgress{Label: q.Raw, ETADays: -1, Note: note})
+				step.Reqs = append(step.Reqs, row)
 				continue
 			case "invite_forum":
 				// The forum's own rules are unknown here, as a class would be:
@@ -639,13 +658,11 @@ func evalRouteReqs(r Route, u UserTracker, firstHop bool, d *Data,
 			// with rules, mergeInviteReqs has already replaced it by them.
 			otherRows = append(otherRows, ReqProgress{
 				Label: q.Raw, ETADays: -1, Unavail: "text",
-				Note: "Yata doesn’t know this forum’s requirements. Check the tracker.",
-			})
+			}.saying("forum"))
 		default: // unknown token — preserve verbatim
 			otherRows = append(otherRows, ReqProgress{
 				Label: q.Raw, ETADays: -1, Unavail: "text",
-				Note: checkNote,
-			})
+			}.saying("unmeasured"))
 		}
 	}
 	// Note: stat tokens can precede class tokens in the text, so re-check
@@ -751,7 +768,7 @@ func ageProgress(needDays, haveDays float64) ReqProgress {
 	}
 	if haveDays < 0 {
 		p.ETADays = -1
-		p.Note = "Join date unknown"
+		p.say("join_date")
 		return p
 	}
 	if haveDays >= needDays {
@@ -803,18 +820,18 @@ func statProgress(q Req, u UserTracker) ReqProgress {
 	if q.Approx != "" {
 		p.Label += "*"
 		p.Approx = true
-		p.Note = "A guide: Yata counts all your uploads, and the route counts " + q.Approx + " uploads"
+		p.say("approx")
 	}
 	if have < 0 {
 		p.ETADays = -1
 		p.Unavail = "stat"
-		p.Note = "Not reported by this tracker. The requirement still applies."
+		p.say("not_reported")
 		return p
 	}
 	if have >= q.Value {
 		if q.Kind == "seedtime" && u.Stats.AvgSeedEstimated {
 			p.ETADays = -1
-			p.Note = "Estimated from your torrent client, usually too high. Check the tracker."
+			p.say("estimated")
 			return p
 		}
 		p.Met = true
@@ -825,21 +842,21 @@ func statProgress(q Req, u UserTracker) ReqProgress {
 		// Average seedtime grows at most ~1 day per day if everything keeps
 		// seeding — a rough optimistic floor.
 		p.ETADays = (q.Value - have) / 86400
-		p.Note = "Assumes everything keeps seeding"
+		p.say("keeps_seeding")
 		if u.Stats.AvgSeedEstimated {
 			// qui's estimate reads high: the real wait is longer.
 			p.HasUnknown = true
-			p.Note = "Estimated from your torrent client, usually too high. It may take longer."
+			p.say("estimated_wait")
 		}
 	case "ratio", "uploads", "adoptions", "total_seedtime", "count":
 		p.ETADays = -1 // progress is visible on the bar; no rate to project a date
 	default:
 		if rate > 0.01 {
 			p.ETADays = (q.Value - have) / rate
-			p.Note = "At your recent daily rate"
+			p.say("recent_rate")
 		} else {
 			p.ETADays = -1
-			p.Note = "No recent growth to project from"
+			p.say("no_growth")
 		}
 	}
 	return p
@@ -931,14 +948,14 @@ func anyOfProgress(q Req, u UserTracker, groupsFor func(string) []defs.GroupDef)
 func classProgress(q Req, u UserTracker, groupsFor func(string) []defs.GroupDef) ReqProgress {
 	p := ReqProgress{Label: q.Raw}
 	if q.Plus {
-		p.Note = plusNote
+		p.say("or_higher")
 	}
 	groups := groupsFor(u.PathwayName)
 	unavail := ReqProgress{
-		Label: p.Label, Note: p.Note, ETADays: -1, Unavail: "class",
+		Label: p.Label, Note: p.Note, NoteCode: p.NoteCode, ETADays: -1, Unavail: "class",
 	}
-	if unavail.Note == "" {
-		unavail.Note = "Yata has no group requirements for this tracker."
+	if !q.Plus {
+		unavail.say("no_group")
 	}
 	if len(groups) == 0 {
 		return unavail
@@ -954,7 +971,7 @@ func classProgress(q Req, u UserTracker, groupsFor func(string) []defs.GroupDef)
 		// Not on the ladder: an abbreviation, or text that isn't a rank at all.
 		unavail.Unavail = "text"
 		if !q.Plus {
-			unavail.Note = checkNote
+			unavail.say("unmeasured")
 		}
 		return unavail
 	}
@@ -1044,10 +1061,9 @@ func heldClass(ce ClassEval, g defs.GroupDef, u UserTracker, groups []defs.Group
 // returning the display rows plus the combined ETA / unknown flag.
 func evalGroupReqs(req defs.GroupRequirements, u UserTracker) ([]ReqProgress, float64, bool) {
 	if req.Description != "" {
-		return []ReqProgress{{
+		return []ReqProgress{ReqProgress{
 			Label: req.Description, ETADays: -1, Unavail: "text",
-			Note: "Yata can’t measure this. Check the tracker.",
-		}}, 0, true
+		}.saying("unmeasured")}, 0, true
 	}
 	rows := []ReqProgress{} // never nil: the page lists it as it comes
 	var eta float64

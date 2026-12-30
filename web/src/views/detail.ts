@@ -5,6 +5,7 @@
 // + connection timelines.
 // Entered by clicking a tracker's name on a card/row (or the edit screen's
 // Details button), at its own address (utils/nav.ts).
+import { tr, th, thn, tn } from '../i18n/i18n';
 import * as api from '../api';
 import { renderChart } from '../components/chart';
 import type { ChartSeries } from '../components/chart';
@@ -20,7 +21,7 @@ import { buildTargets, fmtDateTime } from './grid';
 import { findGroupDef, groupChangeDirection, hideSecondRankRow, renderGroupBadge, renderSecondRank, renderUsername, withSecondRank } from '../utils/group';
 import { eventGlobeSvg } from '../utils/icons';
 import { getFaviconUrl, memberDur } from '../utils/parse';
-import { PACE_TITLE, paceTime } from '../utils/pace';
+import { paceTitle, paceTime } from '../utils/pace';
 import {
   fmtSignedDelta, HISTORY_METRICS, metricLabel, metricUnit, recentRatePerDay, rollingRate, targetRefLinesFor,
 } from '../utils/series';
@@ -43,7 +44,7 @@ const DETAIL_RANGES: { key: HistoryRangeKey; label: string }[] = [
   { key: '30d', label: '30d' },
   { key: '90d', label: '90d' },
   { key: '365d', label: '1y' },
-  { key: 'all', label: 'All' },
+  { key: 'all', get label() { return tr('common.all'); } },
 ];
 
 /** The fallback six when a tracker has no chartable targets. */
@@ -63,15 +64,14 @@ const RATE_OF: Record<string, string> = { buffer_rate: 'buffer', ratio_rate: 'ra
  *  buffer or ratio measure it, except on the 7d range. History's Rate/day goes
  *  day by day, so the two differ on longer ranges; the chart says which it is. */
 const rateWindow = () => range === '7d' ? 1 : 7;
-const RATE_TIP = 'Change per day, averaged over the 7 days before each point. '
-  + 'On the 7d range, and in History, it goes day by day.';
+const rateTip = () => tr('detail.change_per_day_averaged_over');
 
 /** Everything the Charts menu offers: the metrics, then what only this page draws. */
 const CHARTS: { key: string; label: string }[] = [
   ...HISTORY_METRICS,
-  { key: 'buffer_rate', label: 'Buffer per Day' },
-  { key: 'ratio_rate', label: 'Ratio per Day' },
-  { key: RANK_TIME, label: 'Time in Each Rank' },
+  { key: 'buffer_rate', get label() { return tr('detail.buffer_per_day'); } },
+  { key: 'ratio_rate', get label() { return tr('detail.ratio_per_day'); } },
+  { key: RANK_TIME, get label() { return tr('detail.time_in_each_rank'); } },
 ];
 
 /** Every canonical recorded field and the ranks held, requested in the one
@@ -211,8 +211,8 @@ function render(): void {
   if (!root || !trackerId) return;
   const t = current();
   if (!t) {
-    root.innerHTML = `<div class="pw-notice"><p class="pw-notice-title">Tracker not found.</p>
-      <p>It may have been deleted. <a href="#/">Go to the dashboard</a></p></div>`;
+    root.innerHTML = `<div class="pw-notice"><p class="pw-notice-title">${th('detail.tracker_not_found')}</p>
+      <p>${th('detail.it_may_have_been_deleted')}</p><p><a href="#/">${th('detail.go_to_the_dashboard')}</a></p></div>`;
     return;
   }
   const stats = statsCache[t.id];
@@ -238,8 +238,8 @@ function render(): void {
   const eventBanner = renderEventBanners(stats);
 
   const header = `<div class="detail-header">
-    <button type="button" class="btn btn-ghost btn-sm" data-click="closeTrackerDetail" title="Back to where you were">
-      <i class="fas fa-arrow-left" style="margin-right:5px"></i>Back</button>
+    <button type="button" class="btn btn-ghost btn-sm" data-click="closeTrackerDetail" title="${th('detail.back_to_where_you_were')}">
+      <i class="fas fa-arrow-left" style="margin-right:5px"></i>${th('detail.back')}</button>
     ${favicon}
     <div class="detail-title-wrap">
       <div class="detail-title">${esc(fmtTrackerName(t.name, t.abbr ?? '', appSettings.tracker_name_mode))}
@@ -250,7 +250,7 @@ function render(): void {
       </div>
       <div class="detail-sub">
         ${username ? renderUsername(username, gDef, appSettings, 'private-blur') : ''}
-        ${joinDate ? `<span title="Joined ${esc(joinDate)}">member ${memberDur(joinDate)}</span>` : ''}
+        ${joinDate ? `<span title="${th('detail.joined', { joinDate })}">${th('detail.member_for', { time: memberDur(joinDate) })}</span>` : ''}
         ${lastLoginChip(stats)}
         ${keyExpiryChip(stats)}
         ${freshnessChip(stats, !!t.no_api)}
@@ -258,11 +258,11 @@ function render(): void {
     </div>
     <div class="detail-actions">
       ${loginActions(t, stats)}
-      <button type="button" class="btn btn-ghost btn-sm" data-click="refreshSingle" data-id="${esc(t.id)}" title="Refresh stats now">
+      <button type="button" class="btn btn-ghost btn-sm" data-click="refreshSingle" data-id="${esc(t.id)}" title="${th('detail.refresh_stats_now')}">
         <i class="fas fa-rotate"></i></button>
-      ${safeUrl(t.profile_url) ? `<a class="btn btn-ghost btn-sm" href="${esc(safeUrl(t.profile_url))}" target="_blank" rel="noopener noreferrer" data-click="trackerLinkOpened" data-id="${esc(t.id)}" title="Open your profile on the tracker">
+      ${safeUrl(t.profile_url) ? `<a class="btn btn-ghost btn-sm" href="${esc(safeUrl(t.profile_url))}" target="_blank" rel="noopener noreferrer" data-click="trackerLinkOpened" data-id="${esc(t.id)}" title="${th('detail.open_your_profile_on_the')}">
         <i class="fas fa-arrow-up-right-from-square"></i></a>` : ''}
-      <button type="button" class="btn btn-ghost btn-sm" data-click="openEditModal" data-id="${esc(t.id)}" title="Edit tracker">
+      <button type="button" class="btn btn-ghost btn-sm" data-click="openEditModal" data-id="${esc(t.id)}" title="${th('detail.edit_tracker')}">
         <i class="fas fa-pen"></i></button>
     </div>
   </div>`;
@@ -271,11 +271,11 @@ function render(): void {
     `<button type="button" class="history-range-btn${r.key === range ? ' active' : ''}" data-range="${r.key}">${r.label}</button>`).join('');
   const metricsMenu = `<div class="detail-controls-right">
     <button type="button" class="history-range-btn${deltas ? ' active' : ''}" id="detail-deltas-btn"
-      title="Show the change over this range">Changes</button>
+      title="${th('detail.show_the_change_over_this')}">${th('detail.changes')}</button>
     <button type="button" class="history-range-btn${projection ? ' active' : ''}" id="detail-projection-btn"
-      title="Extend each line at its recent rate">Projection</button>
+      title="${th('detail.extend_each_line_at_its')}">${th('common.projection')}</button>
     <div class="history-menu-wrap">
-      <button type="button" class="history-menu-btn" id="detail-metrics-btn">Charts <span style="opacity:.6">▾</span></button>
+      <button type="button" class="history-menu-btn" id="detail-metrics-btn">${th('detail.charts')} <span style="opacity:.6">▾</span></button>
       <div class="history-menu" id="detail-metrics-menu" hidden>
         ${CHARTS.map(c => `<label><input type="checkbox" data-metric="${c.key}"
           ${chartMetrics(t).includes(c.key) ? 'checked' : ''}> ${esc(c.label)}</label>`).join('')}
@@ -287,9 +287,9 @@ function render(): void {
     <div class="detail-chart-card">
       <div class="detail-chart-head">
         <span>${esc(CHARTS.find(c => c.key === m)?.label ?? m)}${RATE_OF[m]
-          ? `<span class="detail-chart-sub" title="${esc(RATE_TIP)}">${rateWindow() === 1 ? 'day by day' : 'over 7 days'}</span>` : ''}</span>
+          ? `<span class="detail-chart-sub" title="${esc(rateTip())}">${rateWindow() === 1 ? th('detail.day_by_day') : th('detail.over_7_days')}</span>` : ''}</span>
         ${m !== RANK_TIME ? `<button type="button" class="detail-chart-open" data-metric="${RATE_OF[m] ?? m}" data-mode="${RATE_OF[m] ? 'rate' : 'value'}"
-          title="${RATE_OF[m] ? 'Open in History, which goes day by day' : 'Open in History'}"><i class="fas fa-chart-line"></i></button>` : ''}
+          title="${RATE_OF[m] ? th('detail.open_in_history_which_goes') : th('detail.open_in_history')}"><i class="fas fa-chart-line"></i></button>` : ''}
       </div>
       <div class="detail-chart" id="dchart-${m}"></div>
     </div>`).join('');
@@ -301,7 +301,7 @@ function render(): void {
       ${metricsMenu}
     </div>
     ${seriesState.stale ? `<div class="detail-stale" style="font-size:12px;color:var(--amber);margin:0 0 8px">
-      Couldn't refresh the history; these charts are from ${esc(fmtStamp(Math.floor(seriesState.at / 1000)))}.</div>` : ''}
+      ${th('detail.couldnt_refresh_the_history_these', { when: fmtStamp(Math.floor(seriesState.at / 1000)) })}</div>` : ''}
     <div class="detail-charts">${chartCards}</div>
     ${coachHtml(t, stats, groupDefs, appSettings)}
     <div class="detail-cols">
@@ -388,7 +388,7 @@ function eventBanner(ev: ActiveEvent): string {
   // events stored before it existed, and "title" has to be in that chain: it is
   // the spelling PeerGarden uses, so skipping it fell through to the raw slug
   // and showed "movie_club" for a stored event until the next fetch.
-  const name = ev.label || ev.name || ev.title || ev.type || 'Event';
+  const name = ev.label || ev.name || ev.title || ev.type || tr('common.event');
   // The tracker's own Font Awesome class when it sent one — the icon is part of
   // how the event is presented on the tracker, so borrowing it keeps the two
   // recognisably the same thing. Falls back to Yata's globe.
@@ -432,7 +432,7 @@ function eventProgress(ev: ActiveEvent): string {
     .filter(([, v]) => v !== null && v !== undefined && v !== '')
     .map(([k, v]) => `${esc(fieldLabel(k))} ${esc(String(v))}`);
   if (!parts.length) return '';
-  return `<span class="exp-event-progress" title="Your standing in this event">${parts.join(' · ')}</span>`;
+  return `<span class="exp-event-progress" title="${th('detail.your_standing_in_this_event')}">${parts.join(' · ')}</span>`;
 }
 
 function renderStats(t: Tracker): void {
@@ -440,11 +440,11 @@ function renderStats(t: Tracker): void {
   if (!el) return;
   // Settings passed so hit_and_runs honours the highlight_hnr display toggle.
   const rows = buildStatRows(statsCache[t.id], hideSecondRankRow(t), t.min_ratio, appSettings);
-  el.innerHTML = `<div class="exp-section-title">Stats</div>
+  el.innerHTML = `<div class="exp-section-title">${th('common.stats')}</div>
     <div class="exp-stat-list">${rows.map(r => `<div class="exp-stat">
       <span class="exp-stat-label">${esc(r.label)}</span>
       <span class="exp-stat-value" style="color:var(--${r.color})">${statDeltaChip(t, r.key)}${esc(r.value)}</span>
-    </div>`).join('') || '<div class="detail-empty">No stats recorded yet.</div>'}</div>`;
+    </div>`).join('') || `<div class="detail-empty">${th('detail.no_stats_recorded_yet')}</div>`}</div>`;
 }
 
 /** Small muted "(+2.30 TiB /30d)" chip before a Stats-section value — the
@@ -476,12 +476,12 @@ function statDeltaChip(t: Tracker, key: string): string {
  *  failing for a week still read "updated" a few minutes ago (dataStamp). */
 function freshnessChip(stats: TrackerStatsResponse | undefined, noApi: boolean): string {
   const d = dataStamp(stats, noApi);
-  const tip = d.tried ? ` title="${esc(`Last attempt: ${fmtDateTime(d.tried)}`)}"` : '';
+  const tip = d.tried ? ` title="${esc(tr('detail.last_attempt', { tried: fmtDateTime(d.tried) }))}"` : '';
   switch (d.label) {
-    case 'manual': return '<span>entered by hand</span>';
-    case 'api':    return `<span${tip}>API ${esc(fmtDateTime(d.at))}</span>`;
-    case 'data':   return `<span${tip}>data ${esc(fmtDateTime(d.at))}</span>`;
-    default:       return d.tried ? `<span${tip}>${noApi ? 'no data yet' : 'API never answered'}</span>` : '';
+    case 'manual': return `<span>${th('detail.entered_by_hand')}</span>`;
+    case 'api':    return `<span${tip}>${th('detail.api', { at: fmtDateTime(d.at) })}</span>`;
+    case 'data':   return `<span${tip}>${th('detail.data', { at: fmtDateTime(d.at) })}</span>`;
+    default:       return d.tried ? `<span${tip}>${noApi ? th('detail.no_data_yet') : th('detail.api_never_answered')}</span>` : '';
   }
 }
 
@@ -490,11 +490,11 @@ function lastLoginChip(stats: TrackerStatsResponse | undefined): string {
   if (!raw) return '';
   const src = stats?.fields?.['last_login']?.source;
   const tip = src === 'manual'
-    ? 'You recorded this login'
+    ? tr('common.you_recorded_this_login')
     : src === 'scrape'
-      ? "Read from the tracker's profile page"
-      : "Reported by the tracker's API";
-  return `<span title="${esc(tip)}">last login ${esc(fmtLastLogin(raw))}</span>`;
+      ? tr('common.read_from_the_trackers_profile')
+      : tr('common.reported_by_the_trackers_api');
+  return `<span title="${esc(tip)}">${th('detail.last_login', { raw: fmtLastLogin(raw) })}</span>`;
 }
 
 /** API key expiry on the identity line. Detail has no Info column, so this is
@@ -507,7 +507,7 @@ function keyExpiryChip(stats: TrackerStatsResponse | undefined): string {
   const days = Number(stats?.fields?.['api_key_expiry_days']?.value);
   const urgent = Number.isFinite(days) && days <= 30;
   const style = urgent ? ' style="color:var(--amber)"' : '';
-  return `<span${style} title="API key expires on ${esc(statDate(raw))}">key ${esc(fmtKeyExpiry(raw).split(' · ')[1] ?? fmtKeyExpiry(raw))}</span>`;
+  return `<span${style} title="${th('detail.api_key_expires_on', { raw: statDate(raw) })}">${th('detail.key', { when: fmtKeyExpiry(raw).split(' · ')[1] ?? fmtKeyExpiry(raw) })}</span>`;
 }
 
 /**
@@ -539,16 +539,16 @@ function loginActions(t: Tracker, stats: TrackerStatsResponse | undefined): stri
   const trackerReports = src === 'api' || src === 'scrape';
 
   const clear = recorded
-    ? `<button type="button" class="btn btn-ghost btn-sm" data-click="recordTrackerLogin" data-id="${esc(t.id)}" data-clear title="Clear the login you recorded${trackerReports ? ' (unused: this tracker reports its own)' : ''}">
+    ? `<button type="button" class="btn btn-ghost btn-sm" data-click="recordTrackerLogin" data-id="${esc(t.id)}" data-clear title="${trackerReports ? th('detail.clear_login_unused') : th('detail.clear_login')}">
         <i class="fas fa-xmark"></i></button>`
     : '';
   if (trackerReports) return clear;
 
   const tip = recorded
-    ? `You recorded a login on ${esc(statDate(recorded))}. Click to record one now.`
+    ? tr('detail.you_recorded_a_login_on', { recorded: statDate(recorded) })
     : t.max_login_gap_days
-      ? `Record that you logged in just now (this tracker asks for one every ${t.max_login_gap_days} days)`
-      : 'Record that you logged in just now';
+      ? tr('detail.record_that_you_logged_in', { max_login_gap_days: t.max_login_gap_days })
+      : tr('detail.record_that_you_logged_in_2');
   return `<button type="button" class="btn btn-ghost btn-sm" data-click="recordTrackerLogin" data-id="${esc(t.id)}" title="${tip}">
       <i class="fas fa-right-to-bracket"></i></button>${clear}`;
 }
@@ -558,18 +558,18 @@ function renderTargetsCol(t: Tracker): void {
   if (!el) return;
   const targetsHtml = buildTargets(t, statsCache[t.id], appSettings, groupDefs, t.def_key ?? '', 'full');
   const rules: string[] = [];
-  if (t.min_ratio && t.min_ratio > 0) rules.push(`<div class="exp-stat"><span class="exp-stat-label">Min Ratio</span><span class="exp-stat-value">${esc(String(t.min_ratio))}</span></div>`);
-  if (t.min_seed_days_episode && t.min_seed_days_episode > 0) rules.push(`<div class="exp-stat"><span class="exp-stat-label">Episode Seed Time</span><span class="exp-stat-value">${t.min_seed_days_episode} day${t.min_seed_days_episode === 1 ? '' : 's'}</span></div>`);
-  if (t.min_seed_days_season && t.min_seed_days_season > 0) rules.push(`<div class="exp-stat"><span class="exp-stat-label">Season Seed Time</span><span class="exp-stat-value">${t.min_seed_days_season} day${t.min_seed_days_season === 1 ? '' : 's'}</span></div>`);
-  if (t.min_seed_hours && t.min_seed_hours > 0) rules.push(`<div class="exp-stat"><span class="exp-stat-label">Min Seed Time</span><span class="exp-stat-value">${t.min_seed_hours} hours</span></div>`);
-  if (!t.min_seed_hours && !t.min_seed_days_episode && !t.min_seed_days_season && t.min_seed_days && t.min_seed_days > 0) rules.push(`<div class="exp-stat"><span class="exp-stat-label">Min Seed Time</span><span class="exp-stat-value">${t.min_seed_days} day${t.min_seed_days === 1 ? '' : 's'}</span></div>`);
+  if (t.min_ratio && t.min_ratio > 0) rules.push(`<div class="exp-stat"><span class="exp-stat-label">${th('common.min_ratio')}</span><span class="exp-stat-value">${esc(String(t.min_ratio))}</span></div>`);
+  if (t.min_seed_days_episode && t.min_seed_days_episode > 0) rules.push(`<div class="exp-stat"><span class="exp-stat-label">${th('common.episode_seed_time')}</span><span class="exp-stat-value">${esc(tn('common.days', t.min_seed_days_episode))}</span></div>`);
+  if (t.min_seed_days_season && t.min_seed_days_season > 0) rules.push(`<div class="exp-stat"><span class="exp-stat-label">${th('common.season_seed_time')}</span><span class="exp-stat-value">${esc(tn('common.days', t.min_seed_days_season))}</span></div>`);
+  if (t.min_seed_hours && t.min_seed_hours > 0) rules.push(`<div class="exp-stat"><span class="exp-stat-label">${th('common.min_seed_time')}</span><span class="exp-stat-value">${th('common.hours', { min_seed_hours: t.min_seed_hours })}</span></div>`);
+  if (!t.min_seed_hours && !t.min_seed_days_episode && !t.min_seed_days_season && t.min_seed_days && t.min_seed_days > 0) rules.push(`<div class="exp-stat"><span class="exp-stat-label">${th('common.min_seed_time')}</span><span class="exp-stat-value">${esc(tn('common.days', t.min_seed_days))}</span></div>`);
   // The inactivity policy is the one rule here that tells you to DO something
   // rather than describing a threshold, so it is shown whether or not the
   // tracker reports a login time — on the trackers that don't, this number is
   // the entire answer to "how often do I need to visit?".
   const loginRule = loginRuleText(t, statsCache[t.id]);
   if (loginRule) {
-    rules.push(`<div class="exp-stat"><span class="exp-stat-label" title="Log in at least this often to keep the account, unless your rank exempts you">Login Required</span><span class="exp-stat-value">${esc(loginRule)}</span></div>`);
+    rules.push(`<div class="exp-stat"><span class="exp-stat-label" title="${th('detail.log_in_at_least_this')}">${th('common.login_required')}</span><span class="exp-stat-value">${esc(loginRule)}</span></div>`);
     // Where you actually stand against that policy, directly beneath it. Only
     // the elapsed time is shown: next to "every 90 days", the exact calendar
     // date answers a question nobody is asking. Muted and smaller because it
@@ -577,15 +577,15 @@ function renderTargetsCol(t: Tracker): void {
     const lastLogin = String(statsCache[t.id]?.fields?.['last_login']?.value ?? '').trim();
     if (lastLogin) {
       rules.push(`<div class="exp-stat" style="margin-top:-4px">
-        <span class="exp-stat-label" style="font-size:11px;color:var(--text3)">last login</span>
+        <span class="exp-stat-label" style="font-size:11px;color:var(--text3)">${th('detail.last_login_2')}</span>
         <span class="exp-stat-value" style="font-size:11px;color:var(--text3);font-weight:500">${esc(fmtLoginAgo(lastLogin))}</span>
       </div>`);
     }
   }
-  if (t.rule_note) rules.push(`<div class="exp-stat"><span class="exp-stat-label">Details</span><span class="exp-stat-value">${esc(t.rule_note)}</span></div>`);
-  el.innerHTML = (targetsHtml || '<div class="exp-section-title">Targets</div><div class="detail-empty">No targets set.</div>')
+  if (t.rule_note) rules.push(`<div class="exp-stat"><span class="exp-stat-label">${th('common.details')}</span><span class="exp-stat-value">${esc(t.rule_note)}</span></div>`);
+  el.innerHTML = (targetsHtml || `<div class="exp-section-title">${th('grid.targets')}</div><div class="detail-empty">${th('detail.no_targets_set')}</div>`)
     + (rules.length ? `<div style="margin-top:14px">
-        <div class="exp-section-title" title="From the tracker's rules page">Rules</div>
+        <div class="exp-section-title" title="${th('common.from_the_trackers_rules_page')}">${th('common.rules')}</div>
         <div class="exp-stat-list">${rules.join('')}</div>
       </div>` : '')
     // What this tracker can report, right beneath the targets it feeds — the
@@ -600,7 +600,7 @@ function renderTargetsCol(t: Tracker): void {
 export function routeEtaChip(s: PathwayStep): string {
   const t = paceTime(s.eta_days, s.pace_days, s.pace_unknown);
   if (!t) return '';
-  return `<span class="pw-req-eta"${t.byPace ? ` title="${esc(PACE_TITLE)}"` : ''}>${esc(t.text)}</span>`;
+  return `<span class="pw-req-eta"${t.byPace ? ` title="${esc(paceTitle())}"` : ''}>${esc(t.text)}</span>`;
 }
 
 /** Direct invite routes leaving this tracker (community data, first-hop
@@ -628,9 +628,9 @@ function renderPathwaysCol(): void {
   const rows = routes.slice(0, MAX_ROUTES).map(s => {
     const met = s.eta_days === 0 && !s.has_unknown;
     const chip = met
-      ? '<span class="pw-met-dot" title="Meets the listed requirements. Not a guarantee of an invite.">✓ reqs met</span>'
+      ? `<span class="pw-met-dot" title="${th('common.meets_the_listed_requirements_not')}">${th('common.reqs_met')}</span>`
       : (showEtas ? routeEtaChip(s) : '');
-    const star = favs.has(s.to) ? '<span class="detail-route-fav" title="Pathways favourite">★</span>' : '';
+    const star = favs.has(s.to) ? `<span class="detail-route-fav" title="${th('detail.pathways_favourite')}">★</span>` : '';
     // A direct route is a one-hop chain, so it can be pinned from here —
     // for most people the next hop is the one that matters. Longer chains
     // are pinned from the Pathways view.
@@ -641,9 +641,9 @@ function renderPathwaysCol(): void {
       ${s.reqs_raw ? `<div class="detail-route-reqs">${esc(s.reqs_raw)}</div>` : ''}
     </div>`;
   }).join('');
-  el.innerHTML = `<div class="exp-section-title" title="Direct invite routes, from community data">Pathways from here</div>
+  el.innerHTML = `<div class="exp-section-title" title="${th('detail.direct_invite_routes_from_community')}">${th('detail.pathways_from_here')}</div>
     <div class="detail-routes">${rows}</div>
-    ${routes.length > MAX_ROUTES ? `<div class="detail-empty">+ ${routes.length - MAX_ROUTES} more in the Pathways view.</div>` : ''}`;
+    ${routes.length > MAX_ROUTES ? `<div class="detail-empty">${thn('detail.more_routes', routes.length - MAX_ROUTES)}</div>` : ''}`;
   if (!el.dataset['pinWired']) {
     el.dataset['pinWired'] = '1';
     el.addEventListener('click', e => {
@@ -689,17 +689,17 @@ function renderTimelinesCol(t: Tracker): void {
   }).join('');
 
   el.innerHTML = `
-    <div class="exp-section-title" title="Promotions and demotions in this range">Group timeline</div>
+    <div class="exp-section-title" title="${th('detail.promotions_and_demotions_in_this')}">${th('detail.group_timeline')}</div>
     ${groupRows ? `<div class="detail-events">${groupRows}</div>`
-      : '<div class="detail-empty">No group changes in this range</div>'}
+      : `<div class="detail-empty">${th('detail.no_group_changes_in_this')}</div>`}
     ${moreLine(groups.length - gShow)}
     <div class="exp-section-title" style="margin-top:14px"
-      title="When Yata could and couldn't reach the tracker in this range">Connection timeline</div>
+      title="${th('detail.when_yata_could_and_couldnt')}">${th('detail.connection_timeline')}</div>
     ${connRows ? `<div class="detail-events">${connRows}</div>`
       // Recorded only on a CHANGE of state (internal/api/stats.go), so nothing
       // here is the good outcome, not missing data — say that rather than
       // nudging for a longer range the way the group timeline does.
-      : '<div class="detail-empty">No connection changes in this range</div>'}
+      : `<div class="detail-empty">${th('detail.no_connection_changes_in_this')}</div>`}
     ${moreLine(conns.length - cShow)}`;
 }
 
@@ -707,7 +707,7 @@ function renderTimelinesCol(t: Tracker): void {
  *  seen — History draws every event in the range as a chart marker. */
 function moreLine(hidden: number): string {
   if (hidden <= 0) return '';
-  return `<div class="detail-empty" style="margin-top:6px">+ ${hidden} earlier, all marked on the History chart.</div>`;
+  return `<div class="detail-empty" style="margin-top:6px">${th('detail.earlier_all_marked_on_the', { hidden })}</div>`;
 }
 
 /** One timeline row — shared by the group and connection timelines so the two
@@ -774,7 +774,7 @@ function drawCharts(): void {
     const points = !s || !isRate ? s?.points ?? [] : rollingRate(s.points, rateWindow());
     // One point draws as a dot.
     if (!lastResp || !s || !points.length) {
-      el.innerHTML = `<div class="detail-empty" style="padding:24px 10px;text-align:center">${lastResp ? (isRate && s ? 'Not enough history yet' : 'No history yet') : seriesState.failed ? 'Couldn’t load the history' : 'Loading…'}</div>`;
+      el.innerHTML = `<div class="detail-empty" style="padding:24px 10px;text-align:center">${lastResp ? (isRate && s ? th('detail.not_enough_history_yet') : th('detail.no_history_yet')) : seriesState.failed ? th('detail.couldnt_load_the_history') : th('common.loading')}</div>`;
       continue;
     }
     const unit = s.unit ?? metricUnit(field);
@@ -783,7 +783,7 @@ function drawCharts(): void {
     let to = lastResp.range.to;
     const from = Math.max(lastResp.range.from, points[0][0]);
     const series: ChartSeries[] = [{
-      id: t.id, label: metricLabel(field) + (isRate ? ' per day' : ''), color: '--accent', unit, points,
+      id: t.id, label: metricLabel(field) + (isRate ? ` ${tr('detail.per_day')}` : ''), color: '--accent', unit, points,
       // Uptime's missing days are days nobody measured — break, don't join.
       ...(unit === 'percent' ? { gapSec: 1.5 * 86400 } : {}),
     }];
@@ -822,16 +822,16 @@ function rankLen(sec: number, atLeast: boolean, atMost: boolean): string {
   if (atLeast && !atMost && sec < 86400) {
     return sec < 60 ? `${Math.floor(sec)}s+` : sec < 3600 ? `${Math.floor(sec / 60)}m+` : `${Math.floor(sec / 3600)}h+`;
   }
-  const len = sec < 86400 ? 'under a day' : fmtEtaDays(sec / 86400);
-  if (atLeast && atMost) return `about ${len}`;
-  if (atMost) return sec < 86400 ? len : `up to ${len}`;
+  const len = sec < 86400 ? tr('common.under_a_day') : fmtEtaDays(sec / 86400);
+  if (atLeast && atMost) return tr('detail.about', { time: len });
+  if (atMost) return sec < 86400 ? len : tr('detail.up_to', { time: len });
   return atLeast ? `${len}+` : len;
 }
 
 /** How long the account has held each rank, all its time in one added up. Every
  *  recorded change counts, whatever range the other charts show. */
 function rankTimeHtml(t: Tracker, stints: RankStint[]): string {
-  if (!stints.length) return '<div class="detail-empty" style="padding:24px 10px;text-align:center">No rank recorded yet</div>';
+  if (!stints.length) return `<div class="detail-empty" style="padding:24px 10px;text-align:center">${th('detail.no_rank_recorded_yet')}</div>`;
   const ranks = new Map<string, { sec: number; atLeast: boolean; atMost: boolean; when: string[] }>();
   const held = stints[stints.length - 1];
   for (const s of stints) {
@@ -840,9 +840,9 @@ function rankTimeHtml(t: Tracker, stints: RankStint[]): string {
     r.sec += s.to - s.from;
     r.atLeast ||= s.at_least;
     r.atMost ||= !!s.at_most;
-    r.when.push((s === held ? `since ${from}` : `${from} to ${fmtDay(new Date(s.to * 1000))}`)
-      + (s.at_least ? ', where your history begins' : '')
-      + (s.at_most ? ', with a change of rank Yata didn’t see' : ''));
+    r.when.push((s === held ? tr('common.since', { from }) : tr('common.to', { from, to: fmtDay(new Date(s.to * 1000)) }))
+      + (s.at_least ? ` (${tr('detail.history_begins')})` : '')
+      + (s.at_most ? ` (${tr('detail.unseen_change')})` : ''));
     ranks.set(s.rank, r);
   }
   const longest = Math.max(1, ...[...ranks.values()].map(r => r.sec));
@@ -852,7 +852,7 @@ function rankTimeHtml(t: Tracker, stints: RankStint[]): string {
     return `<div class="rank-time-row${name === held.rank ? ' is-held' : ''}" title="${esc(`${name}: ${r.when.join('; ')}`)}">
       <span class="rank-time-name">${esc(name)}</span>
       <span class="rank-time-bar"><span style="width:${(r.sec / longest * 100).toFixed(1)}%;background:${esc(color)}"></span></span>
-      <span class="rank-time-len">${esc(len)}${name === held.rank ? ' so far' : ''}</span>
+      <span class="rank-time-len">${name === held.rank ? th('detail.so_far', { time: len }) : esc(len)}</span>
     </div>`;
   }).join('')}</div>`;
 }

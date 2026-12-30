@@ -1,4 +1,5 @@
 // views/aggCards.ts — aggregate stat cards at the top of both views
+import { tr, tn, intlLocale } from '../i18n/i18n';
 import type { HistoryPoint, ScrapeStatusMap, StatsMap, Tracker } from '../types';
 import { numOf, strOf, scrapeStatus } from '../state';
 import { fmtGib, fmtRatio, fmtSeedTime } from '../utils/format';
@@ -79,7 +80,7 @@ export function renderAggCards(
     const astEl = document.getElementById(`${pfx}-agg-avg-seed`);
     if (astEl) astEl.textContent = avgSeedTime !== null ? fmtSeedTime(avgSeedTime) : '—';
     const astSubEl = document.getElementById(`${pfx}-agg-avg-seed-sub`);
-    if (astSubEl) astSubEl.textContent = totalSeeding > 0 ? `across ${totalSeeding.toLocaleString()} seeds` : 'no data';
+    if (astSubEl) astSubEl.textContent = totalSeeding > 0 ? tr('aggCards.across_seeds', { totalSeeding: totalSeeding.toLocaleString(intlLocale()) }) : tr('aggCards.no_data');
 
     // Downloaded rising is normal, not a win or a warning — always muted.
     // Everything else is signed: green when the change is the "good"
@@ -176,14 +177,14 @@ function connectionHealth(
 
   const issues = down + stale + apiDown;
   const parts: string[] = [];
-  if (down)    parts.push(`${down} unreachable`);
-  if (apiDown) parts.push(`${apiDown} API failing`);
-  if (stale)   parts.push(`${stale} expired cookie${stale > 1 ? 's' : ''}`);
+  if (down)    parts.push(tr('aggCards.unreachable', { down }));
+  if (apiDown) parts.push(tr('aggCards.api_failing', { apiDown }));
+  if (stale)   parts.push(tn('aggCards.expired_cookies', stale));
 
   const summary = tracked === 0
-    ? (trackers.length ? 'awaiting first contact' : 'awaiting data')
+    ? (trackers.length ? tr('aggCards.awaiting_first_contact') : tr('aggCards.awaiting_data'))
     : parts.length ? parts.join(' · ')
-    : 'all reachable';
+    : tr('aggCards.all_reachable');
 
   // Days nothing was contacted are skipped rather than plotted as 0 — a gap
   // in coverage is not a fleet-wide outage. Same idiom as pooledRatioSeries

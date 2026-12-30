@@ -8,6 +8,7 @@
 // re-render per mousemove). Re-call renderChart() to change data or size.
 // If dual-axis / small-multiples ever outgrow this, swap the internals for
 // uPlot behind this same signature (HISTORY_VIEW_PLAN.md §6).
+import { tr } from '../i18n/i18n';
 import { fmtAxisValue, fmtTimeTick, fmtUnitValue, nearestIndex, niceTicks, timeTicks } from '../utils/series';
 import type { SeriesUnit } from '../utils/series';
 import { esc, fmtDay, fmtEtaDays } from '../utils/format';
@@ -402,8 +403,8 @@ export function renderChart(container: HTMLElement, opts: ChartOptions): void {
   const eventColor = (k: ChartEvent['kind']) =>
     resolveColor(good(k) ? '--green' : bad(k) ? '--red' : '--text3');
   const VERBS: Record<ChartEvent['kind'], string> = {
-    promotion: 'Promoted', demotion: 'Demoted', neutral: 'Group change',
-    up: 'Back online', down: 'Unreachable',
+    promotion: tr('chart.promoted'), demotion: tr('chart.demoted'), neutral: tr('chart.group_change'),
+    up: tr('common.back_online'), down: tr('table.unreachable'),
   };
   for (const ev of opts.events ?? []) {
     if (ev.at < from || ev.at > to) continue;
@@ -427,7 +428,7 @@ export function renderChart(container: HTMLElement, opts: ChartOptions): void {
     const mx = x(ms.at), my = y(ms.value);
     const g = svgEl('g', { class: 'hc-milestone' });
     const title = svgEl('title', {});
-    title.textContent = `Reached ${ms.label} · ${dateStr(ms.at)}`;
+    title.textContent = tr('chart.reached', { label: ms.label, at: dateStr(ms.at) });
     g.appendChild(title);
     const r = 4;
     // Invisible larger hit circle so the tooltip is easy to trigger.

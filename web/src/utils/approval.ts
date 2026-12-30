@@ -3,6 +3,7 @@
 // approved | informal | pending | unknown. Anything but "approved" warns;
 // official refusals never reach here (they live in the opt-out list, which
 // blocks instead of warning).
+import { tr } from '../i18n/i18n';
 import { esc } from './format';
 
 export function approvalWarns(status?: string): boolean {
@@ -12,16 +13,16 @@ export function approvalWarns(status?: string): boolean {
 /** Tooltip text for a non-approved def (or manual tracker). */
 export function approvalTitle(status?: string, note?: string): string {
   if (status === 'informal') {
-    return `Informal OK from staff, not an official approval.${note ? ` "${note}"` : ''} Use at your own risk.`;
+    return note ? tr('approval.informal_note', { note }) : tr('approval.informal');
   }
   if (status === 'pending') {
-    return 'Approval requested, no reply yet. Use at your own risk.';
+    return tr('approval.approval_requested_no_reply_yet');
   }
   // Deliberately says nothing about scraping. Most defs are API-only, and an
   // API-only tracker reading "scraping has not been approved" looks like a
   // fault in Yata — worst on a tracker whose every endpoint works. The claim
   // that matters is the same either way: no staff has signed this off.
-  return 'Not officially approved by staff. Use at your own risk.';
+  return tr('approval.not_officially_approved_by_staff');
 }
 
 /** Small inline warning icon (FA triangle) with the tooltip. */

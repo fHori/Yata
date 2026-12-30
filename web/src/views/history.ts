@@ -1,6 +1,7 @@
 // views/history.ts — the History / Growth view (HISTORY_VIEW_PLAN.md §4.3).
 // One metric, N trackers overlaid, range toggle, crosshair readout, and a
 // two-point pin for delta analysis. Read-only.
+import { tr, th } from '../i18n/i18n';
 import * as api from '../api';
 import { exportChart, renderChart } from '../components/chart';
 import type { ChartBand, ChartEvent, ChartMilestone, ChartRefLine, ChartSeries } from '../components/chart';
@@ -98,39 +99,39 @@ export function renderHistory(trackers: Tracker[]): void {
     root.innerHTML = `
       <div class="page-header">
         <div>
-          <div class="page-title">History</div>
-          <div class="page-sub">Click two points to compare them</div>
+          <div class="page-title">${th('common.history')}</div>
+          <div class="page-sub">${th('history.click_two_points_to_compare')}</div>
         </div>
       </div>
       <div class="history-controls">
-        <select class="form-input history-metric" id="hist-metric" title="Metric"></select>
+        <select class="form-input history-metric" id="hist-metric" title="${th('history.metric')}"></select>
         <div class="history-ranges" id="hist-ranges"></div>
         <div class="history-ranges" id="hist-modes"></div>
         <div class="history-menu-wrap">
-          <button type="button" class="history-menu-btn" id="hist-overlays-btn">Overlays ▾</button>
+          <button type="button" class="history-menu-btn" id="hist-overlays-btn">${th('history.overlays')}</button>
           <div class="history-menu" id="hist-overlays-menu" hidden>
-            <div class="history-menu-label">Overlays <span class="history-menu-hint">(one tracker)</span></div>
-            <label><input type="checkbox" data-ov="targets"> Targets</label>
-            <label><input type="checkbox" data-ov="milestones"> Milestones</label>
-            <label><input type="checkbox" data-ov="groupChanges"> Group changes</label>
-            <label title="When Yata couldn't reach the tracker"><input type="checkbox" data-ov="connections"> Connection changes</label>
-            <div class="history-menu-label">Series</div>
-            <label><input type="checkbox" data-ov="portfolio"> Σ Portfolio</label>
-            <label><input type="checkbox" data-ov="projection"> Projection</label>
-            <label><input type="checkbox" data-ov="smoothing"> Smoothing</label>
+            <div class="history-menu-label">${th('history.overlays_2')} <span class="history-menu-hint">${th('history.one_tracker')}</span></div>
+            <label><input type="checkbox" data-ov="targets"> ${th('grid.targets')}</label>
+            <label><input type="checkbox" data-ov="milestones"> ${th('history.milestones')}</label>
+            <label><input type="checkbox" data-ov="groupChanges"> ${th('history.group_changes')}</label>
+            <label title="${th('history.when_yata_couldnt_reach_the')}"><input type="checkbox" data-ov="connections"> ${th('history.connection_changes')}</label>
+            <div class="history-menu-label">${th('history.series')}</div>
+            <label><input type="checkbox" data-ov="portfolio"> ${th('history.portfolio')}</label>
+            <label><input type="checkbox" data-ov="projection"> ${th('common.projection')}</label>
+            <label><input type="checkbox" data-ov="smoothing"> ${th('history.smoothing')}</label>
           </div>
         </div>
         <div class="history-menu-wrap">
-          <button type="button" class="history-menu-btn" id="hist-export-btn" title="Save the chart as an image">⭳ Save ▾</button>
+          <button type="button" class="history-menu-btn" id="hist-export-btn" title="${th('history.save_the_chart_as_an')}">${th('history.save')}</button>
           <div class="history-menu" id="hist-export-menu" hidden>
-            <button type="button" class="history-menu-item" data-export="png">PNG image</button>
-            <button type="button" class="history-menu-item" data-export="svg">SVG vector</button>
+            <button type="button" class="history-menu-item" data-export="png">${th('history.png_image')}</button>
+            <button type="button" class="history-menu-item" data-export="svg">${th('history.svg_vector')}</button>
           </div>
         </div>
       </div>
       <div class="history-tracker-bar">
-        <button type="button" class="history-selbtn" id="hist-sel-all">All</button>
-        <button type="button" class="history-selbtn" id="hist-sel-none">None</button>
+        <button type="button" class="history-selbtn" id="hist-sel-all">${th('common.all')}</button>
+        <button type="button" class="history-selbtn" id="hist-sel-none">${th('history.none')}</button>
         <div class="history-trackers" id="hist-trackers"></div>
       </div>
       <div class="history-chart-card">
@@ -192,8 +193,8 @@ function buildControls() {
   // Value↔rate is a client-side transform of the fetched series — redraw only.
   const modes = document.getElementById('hist-modes')!;
   modes.innerHTML = `
-    <button type="button" class="history-range-btn" data-mode="value">Value</button>
-    <button type="button" class="history-range-btn" data-mode="rate">Rate/day</button>`;
+    <button type="button" class="history-range-btn" data-mode="value">${th('history.value')}</button>
+    <button type="button" class="history-range-btn" data-mode="rate">${th('history.rate_day')}</button>`;
   modes.querySelectorAll<HTMLButtonElement>('button').forEach(b => {
     b.onclick = () => { ui.mode = b.dataset['mode'] as 'value' | 'rate'; pins = []; saveUIState(); syncControls(); drawChart(); };
   });
@@ -347,7 +348,7 @@ async function refetch() {
   lastResp = seriesState.data;
   const chartEl = document.getElementById('hist-chart');
   if (chartEl && !lastResp) {
-    chartEl.innerHTML = '<div class="history-empty">Loading…</div>';
+    chartEl.innerHTML = `<div class="history-empty">${th('common.loading')}</div>`;
     const out = document.getElementById('hist-readout');
     if (out) out.innerHTML = '';
   } else if (chartEl?.querySelector('.history-empty')) {
@@ -463,7 +464,7 @@ function chartSeries(): ChartSeries[] {
   // the rate of the sum is the sum of the rates).
   if (portfolioActive()) {
     out.push({
-      id: PORTFOLIO_ID, label: 'Portfolio', color: '--text2', unit,
+      id: PORTFOLIO_ID, label: tr('history.portfolio_2'), color: '--text2', unit,
       points: portfolioSeries(out.map(s => s.points)),
     });
   }
@@ -521,20 +522,20 @@ function drawChart() {
   if (note) {
     note.hidden = none || !seriesState.stale;
     note.textContent = seriesState.stale
-      ? `Couldn't refresh the history; this chart is from ${fmtStamp(Math.floor(seriesState.at / 1000))}.` : '';
+      ? tr('history.couldnt_refresh_the_history_this', { when: fmtStamp(Math.floor(seriesState.at / 1000)) }) : '';
   }
   if (chartEl && none) {
     // Whatever the last load did, there is nothing to draw for no trackers.
     chartEl.innerHTML = `<div class="history-empty">${allTrackers.length
-      ? 'No trackers selected.'
-      : 'Your history starts the day you add a tracker.'}</div>`;
+      ? th('history.no_trackers_selected')
+      : th('history.your_history_starts_the_day')}</div>`;
     const out = document.getElementById('hist-readout');
     if (out) out.innerHTML = '';
     return;
   }
   if (chartEl && !lastResp && seriesState.failed) {
     // Not "Loading…" for ever, and not the chart of another selection.
-    chartEl.innerHTML = '<div class="history-empty">Couldn’t load the history. Change the selection to try again.</div>';
+    chartEl.innerHTML = `<div class="history-empty">${th('history.couldnt_load_the_history_change')}</div>`;
     const out = document.getElementById('hist-readout');
     if (out) out.innerHTML = '';
     return;
@@ -543,7 +544,7 @@ function drawChart() {
   const series = chartSeries();
   const total = series.reduce((n, s) => n + s.points.length, 0);
   if (total === 0) {
-    chartEl.innerHTML = `<div class="history-empty">No ${esc(metricLabel(ui.metric).toLowerCase())} history recorded for this selection yet.</div>`;
+    chartEl.innerHTML = `<div class="history-empty">${th('history.none_yet', { metric: metricLabel(ui.metric) })}</div>`;
     renderReadout();
     return;
   }
@@ -597,16 +598,16 @@ function renderReadout() {
   const span = win.to - win.from;
 
   // Header line: what the values refer to.
-  const metricName = metricLabel(ui.metric) + (ui.mode === 'rate' ? ' · per-day rate' : '');
+  const metricName = metricLabel(ui.metric) + (ui.mode === 'rate' ? ` · ${tr('history.per_day_rate')}` : '');
   let head: string;
   if (pins.length === 2) {
     head = `${esc(metricName)} · ${esc(fmtPointTime(pins[0], span))} → ${esc(fmtPointTime(pins[1], span))}`;
   } else if (hoverT != null) {
     head = `${esc(metricName)} · ${esc(fmtPointTime(hoverT, span))}`;
   } else if (pins.length === 1) {
-    head = `${esc(metricName)} · pinned ${esc(fmtPointTime(pins[0], span))}, click another point to compare`;
+    head = `${esc(metricName)} · ${th('history.pinned', { time: fmtPointTime(pins[0], span) })}`;
   } else {
-    head = `${esc(metricName)} · latest`;
+    head = `${esc(metricName)} · ${th('history.latest')}`;
   }
 
   // In rate mode every value is already a per-day figure.
@@ -617,11 +618,11 @@ function renderReadout() {
     const swatch = `<span class="history-chip-dot" style="background:var(${s.color})"></span>`;
     if (pins.length === 2) {
       const d = deltaStats(s.points, pins[0], pins[1]);
-      if (!d) return `<div class="history-readout-row">${swatch}<span class="hr-name">${esc(s.label)}</span><span class="hr-val">not enough points</span></div>`;
+      if (!d) return `<div class="history-readout-row">${swatch}<span class="hr-name">${esc(s.label)}</span><span class="hr-val">${th('history.not_enough_points')}</span></div>`;
       const sign = d.dv >= 0 ? '+' : '';
       // The per-day tail is redundant (rate mode) — values already are rates.
       const tail = ui.mode === 'rate' ? '' :
-        `<span class="hr-rate">≈ ${esc(fmtV(s.unit, d.perDay))}/day over ${d.days.toFixed(d.days < 3 ? 1 : 0)}d</span>`;
+        `<span class="hr-rate">≈ ${th('history.rate_over', { rate: fmtV(s.unit, d.perDay), days: d.days.toFixed(d.days < 3 ? 1 : 0) })}</span>`;
       return `<div class="history-readout-row">${swatch}<span class="hr-name">${esc(s.label)}</span>
         <span class="hr-val">${esc(fmtV(s.unit, d.from))} → ${esc(fmtV(s.unit, d.to))}</span>
         <span class="hr-delta ${d.dv >= 0 ? 'up' : 'down'}">${sign}${esc(fmtV(s.unit, d.dv))}</span>

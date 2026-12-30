@@ -252,6 +252,8 @@ views render HTML strings and re-render on state changes.
   `#/settings/alerts`). Only an address shows a page, so to change page call
   `go()`; `main.ts` (`showRoute`) draws it.
 - `api.ts`, `types.ts`, `state.ts`: API calls, response types, shared state.
+- `i18n/`: every text the page shows, and the language setting. See
+  [Translations](CONTRIBUTING.md#translations).
 - `views/`: grid, table, the filter bar they share, tracker detail, history
   charts, pathways, summary cards.
 - `components/`: the tracker panel (add or edit a tracker), the Settings page

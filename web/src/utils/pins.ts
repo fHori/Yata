@@ -6,6 +6,7 @@
 // "pathways from here" — go through here, so there is exactly one copy of the
 // rules: one pin per destination, and saves serialised so a failed save can
 // only ever roll back the change it belonged to.
+import { tr } from '../i18n/i18n';
 import * as api from '../api';
 import { toast } from '../components/toast';
 import { appSettings } from '../state';
@@ -26,9 +27,9 @@ export function hasPinTo(dest: string, exceptHops?: string[]): boolean {
 /** Tooltip for a pin button, from the same three states everywhere. */
 export function pinTitle(hops: string[]): string {
   const dest = hops[hops.length - 1];
-  if (isPinned(hops)) return 'Unpin this path';
-  if (hasPinTo(dest)) return `Pin this path (replaces your pinned path to ${dest})`;
-  return 'Pin this path';
+  if (isPinned(hops)) return tr('common.unpin_this_path');
+  if (hasPinTo(dest)) return tr('pins.pin_this_path_replaces_your', { dest });
+  return tr('pins.pin_this_path');
 }
 
 let queue: Promise<boolean> = Promise.resolve(true);
@@ -57,7 +58,7 @@ async function doToggle(hops: string[]): Promise<boolean> {
     // Put the list back exactly as it was, or the buttons would claim a pin
     // the server never heard about and the next reload would contradict them.
     appSettings.pathway_pins = before;
-    toast(wasPinned ? 'Could not unpin the path' : 'Could not pin the path', 'error');
+    toast(wasPinned ? tr('pins.could_not_unpin_the_path') : tr('pins.could_not_pin_the_path'), 'error');
   }
   return ok;
 }

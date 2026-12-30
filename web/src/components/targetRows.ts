@@ -3,6 +3,7 @@
 // its own rows; these read and check them. A row is an element with
 // data-target-key holding a [data-target-input] and, except account age, a
 // [data-target-deadline].
+import { th } from '../i18n/i18n';
 import type { Tracker, TrackerStatsResponse } from '../types';
 import { esc } from '../utils/format';
 import { defaultGoalDeadline } from '../utils/pacing';
@@ -20,7 +21,7 @@ export function targetKeys(wrap: ParentNode): Set<string> {
 
 /** Fill a "+ Add" picker with the stats that are not added yet. */
 export function fillStatPicker(sel: HTMLSelectElement, specs: { key: string; label: string }[], added: Set<string>): void {
-  sel.innerHTML = `<option value="">Choose a stat</option>` +
+  sel.innerHTML = `<option value="">${th('targetRows.choose_a_stat')}</option>` +
     specs.filter(s => !added.has(s.key))
       .map(s => `<option value="${esc(s.key)}">${esc(s.label)}</option>`).join('');
 }

@@ -4,6 +4,7 @@
 // narrow ("UNIT3D and has unread mail"). Nothing chosen shows what the dashboard
 // always showed: every enabled tracker. "Disabled" swaps those for the
 // disabled ones, which the other groups then narrow like any others.
+import { tr } from '../i18n/i18n';
 import type { ScrapeStatusMap, Tracker, TrackerStatsResponse } from '../types';
 import { MANUAL_TYPE } from '../types';
 import { loginDue } from './account';
@@ -64,8 +65,8 @@ export const isOff = (t: Tracker): boolean => t.enabled === false || t.retired =
 
 /** What an off tracker's card and opened row say about its numbers. */
 export function offMessage(t: Tracker, hasFields: boolean): string {
-  if (t.retired) return hasFields ? 'This tracker has shut down: what Yata last had.' : 'This tracker has shut down, with nothing recorded.';
-  return `Disabled${hasFields ? ': what Yata last had' : ', with nothing recorded'}. Enable it in Settings → Trackers.`;
+  if (t.retired) return hasFields ? tr('filters.this_tracker_has_shut_down') : tr('filters.this_tracker_has_shut_down_2');
+  return hasFields ? tr('filters.disabled_what_yata_last_had') : tr('filters.disabled_with_nothing_recorded_enable');
 }
 
 /** One status per tracker. "Live" is a tracker Yata gets stats from; "No stats"

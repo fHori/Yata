@@ -1,6 +1,7 @@
 // utils/series.ts — pure helpers for the History view (HISTORY_VIEW_PLAN.md).
 // Range/metric metadata, unit-aware value formatting, axis tick math, and
 // point lookups. No DOM, no fetch — everything here is unit-testable.
+import { tr, intlLocale } from '../i18n/i18n';
 import { fmtEtaDays, fmtSeedTime } from './format';
 import { findGroupDef, groupRequirementsToTargets } from './group';
 import { parseSize, parseSeedTime } from './parse';
@@ -16,7 +17,7 @@ export const HISTORY_RANGES = [
   { key: '30d',  label: '30d' },
   { key: '90d',  label: '90d' },
   { key: '365d', label: '1y' },
-  { key: 'all',  label: 'All' },
+  { key: 'all',  get label() { return tr('common.all'); } },
 ] as const;
 
 export type HistoryRangeKey = typeof HISTORY_RANGES[number]['key'];
@@ -25,23 +26,23 @@ export type HistoryRangeKey = typeof HISTORY_RANGES[number]['key'];
 
 /** The recorded numeric fields, in picker order (stats.RecordHistory). */
 export const HISTORY_METRICS: { key: string; label: string; unit: SeriesUnit }[] = [
-  { key: 'uploaded',         label: 'Uploaded',      unit: 'GiB' },
-  { key: 'downloaded',       label: 'Downloaded',    unit: 'GiB' },
-  { key: 'buffer',           label: 'Buffer',        unit: 'GiB' },
-  { key: 'seed_size',        label: 'Seed Size',     unit: 'GiB' },
-  { key: 'ratio',            label: 'Ratio',         unit: 'ratio' },
-  { key: 'bonus_points',     label: 'Bonus Points',  unit: 'count' },
-  { key: 'seeding',          label: 'Seeding',       unit: 'count' },
-  { key: 'leeching',         label: 'Leeching',      unit: 'count' },
-  { key: 'uploads_approved', label: 'Uploads',       unit: 'count' },
-  { key: 'hit_and_runs',     label: 'Hit & Runs',    unit: 'count' },
-  { key: 'avg_seed_time',    label: 'Avg Seed Time', unit: 'seconds' },
-  { key: 'total_seedtime',   label: 'Total Seed Time', unit: 'seconds' },
+  { key: 'uploaded',         get label() { return tr('common.uploaded'); },      unit: 'GiB' },
+  { key: 'downloaded',       get label() { return tr('common.downloaded'); },    unit: 'GiB' },
+  { key: 'buffer',           get label() { return tr('common.buffer'); },        unit: 'GiB' },
+  { key: 'seed_size',        get label() { return tr('common.seed_size'); },     unit: 'GiB' },
+  { key: 'ratio',            get label() { return tr('common.ratio'); },         unit: 'ratio' },
+  { key: 'bonus_points',     get label() { return tr('common.bonus_points'); },  unit: 'count' },
+  { key: 'seeding',          get label() { return tr('common.seeding'); },       unit: 'count' },
+  { key: 'leeching',         get label() { return tr('common.leeching'); },      unit: 'count' },
+  { key: 'uploads_approved', get label() { return tr('common.uploads'); },       unit: 'count' },
+  { key: 'hit_and_runs',     get label() { return tr('common.hit_and_runs'); },    unit: 'count' },
+  { key: 'avg_seed_time',    get label() { return tr('common.avg_seed_time'); }, unit: 'seconds' },
+  { key: 'total_seedtime',   get label() { return tr('common.total_seed_time'); }, unit: 'seconds' },
   // Not a recorded stat: the server assembles this one from the daily
   // connection rollups (see uptimeField in internal/api/history_series.go). It
   // charts how reliably Yata could REACH the tracker, not how the account is
   // doing, so it sits last — after everything the account actually earned.
-  { key: 'uptime',           label: 'Uptime',        unit: 'percent' },
+  { key: 'uptime',           get label() { return tr('series.uptime'); },        unit: 'percent' },
 ];
 
 export type SeriesUnit = 'GiB' | 'count' | 'ratio' | 'seconds' | 'percent';
@@ -116,7 +117,7 @@ export function targetRefLinesFor(
   // day/month/year duration setting so the target label matches the axis ticks.
   const fmt = (v: number) => unit === 'seconds' ? fmtEtaDays(v / 86400) : fmtUnitValue(unit, v);
   return [...new Set(values)].sort((a, b) => a - b)
-    .map(v => ({ value: v, label: `Target ${fmt(v)}` }));
+    .map(v => ({ value: v, label: tr('series.target', { value: fmt(v) }) }));
 }
 
 // ── Value formatting ────────────────────────────────────────────────────────
@@ -129,7 +130,7 @@ export function fmtUnitValue(unit: SeriesUnit, v: number): string {
     case 'ratio':   return v.toFixed(v !== 0 && Math.abs(v) < 0.1 ? 3 : 2);
     case 'seconds': return fmtSeedTime(v);
     case 'percent': return trim1(v) + '%';
-    default:        return Math.round(v).toLocaleString();
+    default:        return Math.round(v).toLocaleString(intlLocale());
   }
 }
 
@@ -181,7 +182,7 @@ export function fmtSignedDelta(unit: SeriesUnit, dv: number): string {
     case 'GiB':     return sign + fmtGiB(abs, 2);
     case 'ratio':   return sign + abs.toFixed(2);
     case 'seconds': return sign + fmtEtaDays(abs / 86400);
-    default:        return sign + Math.round(abs).toLocaleString();
+    default:        return sign + Math.round(abs).toLocaleString(intlLocale());
   }
 }
 
@@ -235,21 +236,21 @@ export function timeTicks(from: number, to: number, want = 6): number[] {
 export function fmtTimeTick(t: number, spanSec: number): string {
   const d = new Date(t * 1000);
   if (spanSec <= 2 * 86400) {
-    return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    return d.toLocaleTimeString(intlLocale(), { hour: '2-digit', minute: '2-digit' });
   }
   if (spanSec <= 200 * 86400) {
-    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    return d.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
   }
   // "Jun '25" — the apostrophe keeps a 2-digit year from reading as a day.
-  return `${d.toLocaleDateString(undefined, { month: 'short' })} '${String(d.getFullYear()).slice(-2)}`;
+  return `${d.toLocaleDateString(intlLocale(), { month: 'short' })} '${String(d.getFullYear()).slice(-2)}`;
 }
 
 /** Readout timestamp: full date, plus time when the range is intraday-fine. */
 export function fmtPointTime(t: number, spanSec: number): string {
   const d = new Date(t * 1000);
-  const date = d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  const date = d.toLocaleDateString(intlLocale(), { year: 'numeric', month: 'short', day: 'numeric' });
   if (spanSec <= 15 * 86400) {
-    return `${date} ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
+    return `${date} ${d.toLocaleTimeString(intlLocale(), { hour: '2-digit', minute: '2-digit' })}`;
   }
   return date;
 }

@@ -1,4 +1,5 @@
 // utils/pace.ts — how long a pathway route should take, in words.
+import { tr } from '../i18n/i18n';
 import { fmtEtaDays } from './format';
 
 /** The time a route or path should take, from its pace estimate: account age
@@ -10,7 +11,7 @@ export function paceTime(ageDays: number, paceDays: number | undefined, paceUnkn
   const pace = paceDays ?? -1;
   // Under half a day rounds to "0D": say it in words, or, as a floor with
   // something unprojectable beside it, give no number at all.
-  const underADay = (byPace: boolean) => (paceUnknown ? null : { text: 'under a day', byPace });
+  const underADay = (byPace: boolean) => (paceUnknown ? null : { text: tr('common.under_a_day'), byPace });
   if (pace < 0) return ageDays >= 0.5 ? { text: `${fmtEtaDays(ageDays)}+`, byPace: false } : null;
   if (pace === 0) return null;
   const plus = paceUnknown ? '+' : '';
@@ -25,8 +26,8 @@ export function paceTime(ageDays: number, paceDays: number | undefined, paceUnkn
  *  "under a day" rather than "0D", and beside something unprojectable gives
  *  no number at all ("under a day+" would say nothing). null: no time. */
 export function waitWords(days: number, unknown?: boolean): string | null {
-  if (days < 0.5) return unknown ? null : 'under a day';
+  if (days < 0.5) return unknown ? null : tr('common.under_a_day');
   return fmtEtaDays(days) + (unknown ? '+' : '');
 }
 
-export const PACE_TITLE = 'At your pace over the last 7 days.';
+export const paceTitle = () => tr('pace.at_your_pace_over_the');

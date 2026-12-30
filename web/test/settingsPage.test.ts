@@ -75,6 +75,13 @@ test("Save sends only what changed here, not another tab's setting back", async 
   assert.equal(patches().length, 1, 'nothing is left to send');
 });
 
+test('a stored language this version lacks stays, and is listed by its tag', async () => {
+  open({ language: 'zz' });
+  assert.equal(field('s-language').value, 'zz');
+  await save();
+  assert.deepEqual(patches(), []);
+});
+
 test('a toggle saved at once is not sent again by Save', async () => {
   open();
   field('s-trust-proxy').checked = true;

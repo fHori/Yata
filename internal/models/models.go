@@ -365,6 +365,9 @@ type Settings struct {
 	// with the same 1024 factor (parse.sizeFactors), because tracker software
 	// computes binary sizes whichever label it prints.
 	SizeUnits string `json:"size_units"`
+	// Language is the page's language, by tag (web/src/i18n/locales.ts); empty
+	// follows the browser. The page falls back to English for one it lacks.
+	Language string `json:"language"`
 
 	// ── Automatic config backups (opt-in) ──────────────────────────────────
 	BackupEnabled   bool   `json:"backup_enabled"`   // off by default

@@ -1,13 +1,14 @@
 // utils/freshness.ts — telling the age of the data apart from the time of the
 // last attempt to fetch it, kept free of the page so it can be tested.
+import { tr } from '../i18n/i18n';
 
 /** "just now", "45s ago", "5m ago", "2h 3m ago" for a span in milliseconds. */
 function fmtSpanAgo(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
-  return s < 10 ? 'just now'
-    : s < 60 ? `${s}s ago`
-    : s < 3600 ? `${Math.floor(s / 60)}m ago`
-    : `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m ago`;
+  return s < 10 ? tr('common.just_now')
+    : s < 60 ? tr('freshness.s_ago', { n: s })
+    : s < 3600 ? tr('common.m_ago', { n: Math.floor(s / 60) })
+    : tr('freshness.h_m_ago', { h: Math.floor(s / 3600), m: Math.floor((s % 3600) / 60) });
 }
 
 /** The dashboard's "Updated …" stamp (all times in ms). okAt is when Yata
@@ -16,8 +17,8 @@ function fmtSpanAgo(ms: number): string {
  *  last success and says the read since failed. null = nothing to say. */
 export function refreshStamp(okAt: number, failedAt: number, now: number): { text: string; failed: boolean } | null {
   const failed = failedAt > okAt;
-  if (!okAt) return failed ? { text: 'Refresh failed', failed } : null;
-  return { text: `Updated ${fmtSpanAgo(now - okAt)}${failed ? ' (last refresh failed)' : ''}`, failed };
+  if (!okAt) return failed ? { text: tr('freshness.refresh_failed'), failed } : null;
+  return { text: tr(failed ? 'freshness.updated_failed' : 'freshness.updated', { ago: fmtSpanAgo(now - okAt) }), failed };
 }
 
 /** When Yata last contacted a tracker (ms), from a stats answer read at

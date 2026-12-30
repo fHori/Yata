@@ -16,6 +16,7 @@
 // ONLY after the stylesheet situation is settled (free CDN loaded, self-hosted
 // Pro probe finished), or Pro icons would be "fixed" before their CSS arrives.
 
+import { tr } from '../i18n/i18n';
 import { FREE_REGULAR, LOGOS } from './freeIcons';
 import { LOOK_ALIKES } from './lookAlikes';
 
@@ -119,7 +120,7 @@ export interface DeadFontStyle {
 }
 
 const WEIGHT_STYLE: Record<string, string> = {
-  '100': 'Thin', '300': 'Light', '400': 'Regular', '900': 'Solid',
+  get '100'() { return tr('icons.thin'); }, get '300'() { return tr('icons.light'); }, get '400'() { return tr('icons.regular'); }, get '900'() { return tr('icons.solid'); },
 };
 
 /** `${family}|${weight}` pairs whose font file failed to load. */

@@ -2,6 +2,7 @@
 // this install; and what newer definitions change, with the button that uses
 // them. Opened from Settings → General → About and from the update alerts. It
 // contacts GitHub only when its own Check button is clicked.
+import { tr, th, html } from '../i18n/i18n';
 import * as api from '../api';
 import type { UpdateStatus } from '../types';
 import { esc, safeUrl } from '../utils/format';
@@ -21,31 +22,32 @@ export function updateSteps(s: UpdateStatus): string {
   const { kind, os, download } = s.install;
   if (kind === 'docker') {
     return `<ol>
-      <li>If the <code>image:</code> line in your <code>docker-compose.yml</code> names a release, change it to <code>${latest}</code>.</li>
-      <li>In that file's folder, run:<pre>docker compose pull\ndocker compose up -d</pre></li>
+      <li>${th('updateDialog.if_the_image_line_in', { latest })}</li>
+      <li>${th('updateDialog.in_that_files_folder_run')}<pre>docker compose pull\ndocker compose up -d</pre></li>
     </ol>
-    <p>With Unraid, Portainer or another manager, update the container there instead.</p>`;
+    <p>${th('updateDialog.with_unraid_portainer_or_another')}</p>`;
   }
   if (kind === 'source') {
     return `<ol>
-      <li>Stop Yata.</li>
-      <li>In its folder, run:<pre>git pull\n${os === 'windows' ? '.\\build.ps1' : 'make build'}</pre></li>
-      <li>Start Yata again.</li>
+      <li>${th('updateDialog.stop_yata')}</li>
+      <li>${th('updateDialog.in_its_folder_run')}<pre>git pull\n${os === 'windows' ? '.\\build.ps1' : 'make build'}</pre></li>
+      <li>${th('updateDialog.start_yata_again')}</li>
     </ol>`;
   }
-  const zip = download ? link(download, esc(download.split('/').pop())) : `the zip for your system from ${link(RELEASES, 'the releases page')}`;
+  const step = download ? th('updateDialog.download', { file: html(link(download, esc(download.split('/').pop()))) })
+    : th('updateDialog.download_from', { page: html(link(RELEASES, th('updateDialog.releases_page'))) });
   return `<ol>
-    <li>Download ${zip} and unzip it.</li>
-    <li>Stop Yata.</li>
-    <li>In your Yata folder, delete the <code>defs</code> folder. If you changed any definitions, keep a copy.</li>
-    <li>Copy everything from the unzipped folder into your Yata folder, replacing what is there. Your settings, history, themes and Font Awesome files aren't in the zip, so they stay.</li>
-    <li>Start Yata again.</li>
+    <li>${step}</li>
+    <li>${th('updateDialog.stop_yata')}</li>
+    <li>${th('updateDialog.in_your_yata_folder_delete')}</li>
+    <li>${th('updateDialog.copy_everything_from_the_unzipped')}</li>
+    <li>${th('updateDialog.start_yata_again')}</li>
   </ol>`;
 }
 
 function whatsNew(s: UpdateStatus): string {
   if (!s.releases?.length) {
-    return `<p>The release notes couldn't be loaded. They are on ${link(RELEASES, 'the releases page')}.</p>`;
+    return `<p>${th('updateDialog.no_notes', { page: html(link(RELEASES, th('updateDialog.releases_page'))) })}</p>`;
   }
   // The newest is open; the ones in between are a click away.
   return s.releases.map((r, i) =>
@@ -54,24 +56,24 @@ function whatsNew(s: UpdateStatus): string {
 
 /** What newer definitions change here, and the button. */
 function definitionChanges({ changes: c, published, moved_keys }: NonNullable<UpdateStatus['definitions']>): string {
-  const item = (label: string, names: string[] = []) => names.length ? `<li><strong>${label}:</strong> ${esc(names.join(', '))}</li>` : '';
+  const item = (label: string, names: string[] = []) => names.length ? `<li>${th('updateDialog.text', { label, names: names.join(', ') })}</li>` : '';
   const trackers = (change: string) => (c.trackers ?? []).filter(t => t.change === change).map(t => t.name);
   const moved = (moved_keys ?? [])
-    .map(k => `<p class="update-warn">After this update, your key or cookie for ${esc(k.tracker)} is sent to <code>${esc(k.address)}</code>.</p>`).join('');
-  const kept = c.kept?.length ? `<p>You have your own version of ${esc(c.kept.join(', '))}, so that stays as it is.</p>` : '';
-  const held = c.held?.length ? `<p>These need a newer Yata, so they stay as they are: ${esc(c.held.join(', '))}.</p>` : '';
-  const needed = c.needed?.length ? `<p>One of your own definitions only works with these as they are, so they stay: ${esc(c.needed.join(', '))}.</p>` : '';
+    .map(k => `<p class="update-warn">${th('updateDialog.after_this_update_your_key', { tracker: k.tracker, address: k.address })}</p>`).join('');
+  const kept = c.kept?.length ? `<p>${th('updateDialog.you_have_your_own_version', { kept: c.kept.join(', ') })}</p>` : '';
+  const held = c.held?.length ? `<p>${th('updateDialog.these_need_a_newer_yata', { held: c.held.join(', ') })}</p>` : '';
+  const needed = c.needed?.length ? `<p>${th('updateDialog.one_of_your_own_definitions', { needed: c.needed.join(', ') })}</p>` : '';
   return `<ul>
-    ${item('New', trackers('added'))}
-    ${item('Changed', trackers('changed'))}
-    ${item('Removed', trackers('removed'))}
-    ${item('Asked not to be supported', c.opt_outs)}
-    ${item('Supported again', c.opted_in)}
-    ${item('Platforms changed', c.types)}
-    ${c.pathways ? '<li>Newer invite pathways</li>' : ''}
+    ${item(tr('updateDialog.new'), trackers('added'))}
+    ${item(tr('updateDialog.changed'), trackers('changed'))}
+    ${item(tr('updateDialog.removed'), trackers('removed'))}
+    ${item(tr('updateDialog.asked_not_to_be_supported'), c.opt_outs)}
+    ${item(tr('updateDialog.supported_again'), c.opted_in)}
+    ${item(tr('updateDialog.platforms_changed'), c.types)}
+    ${c.pathways ? `<li>${th('updateDialog.newer_invite_pathways')}</li>` : ''}
   </ul>
   ${moved}${kept}${held}${needed}
-  <div><button type="button" class="btn btn-primary btn-sm" data-click="updateDefinitions" data-published="${published}">Update definitions</button></div>`;
+  <div><button type="button" class="btn btn-primary btn-sm" data-click="updateDefinitions" data-published="${published}">${th('updateDialog.update_definitions')}</button></div>`;
 }
 
 function render(s: UpdateStatus | null): void {
@@ -80,31 +82,31 @@ function render(s: UpdateStatus | null): void {
   if (!title || !body) return;
   const newer = s?.definitions?.update_available ? definitionChanges(s.definitions) : '';
   if (s?.app.update_available) {
-    title.textContent = `Yata ${s.app.latest} is available`;
+    title.textContent = tr('updateDialog.yata_is_available', { latest: s.app.latest ?? '' });
     body.innerHTML = `
-      <p>You have ${esc(s.app.current)}.</p>
-      <h3>How to update</h3>
+      <p>${th('updateDialog.you_have', { current: s.app.current })}</p>
+      <h3>${th('updateDialog.how_to_update')}</h3>
       ${updateSteps(s)}
-      <p>When it first starts, the new version copies your settings and history to <code>backups/before-${esc(s.app.latest)}</code>, so you can ${link(REPO_FILE + 'docs/SETUP.md#going-back', 'go back')}.</p>
-      ${newer && `<h3>Tracker definitions</h3><p>Available now, without updating Yata:</p>${newer}`}
-      <h3>What's new</h3>
+      <p>${th('updateDialog.backup', { folder: `backups/before-${s.app.latest}`, link: html(link(REPO_FILE + 'docs/SETUP.md#going-back', th('updateDialog.going_back'))) })}</p>
+      ${newer && `<h3>${th('updateDialog.tracker_definitions')}</h3><p>${th('updateDialog.available_now_without_updating_yata')}</p>${newer}`}
+      <h3>${th('updateDialog.whats_new')}</h3>
       ${whatsNew(s)}`;
     return;
   }
   if (newer) {
-    title.textContent = 'New tracker definitions';
-    body.innerHTML = `<p>Used at once, no restart. Your <code>defs</code> folder isn't changed.</p>${newer}`;
+    title.textContent = tr('updateDialog.new_tracker_definitions');
+    body.innerHTML = `<p>${th('updateDialog.used_at_once_no_restart')}</p>${newer}`;
     return;
   }
   // From an alert: raised before Yata was updated, or before it restarted,
   // which forgets what the last check found.
-  title.textContent = 'Yata updates';
-  const said = !s ? `Yata didn't answer.`
-    : s.error ? `The last check failed: ${esc(s.error)}.`
-    : s.checked_at ? `You have ${esc(s.app.current)}, the newest version.`
-    : `You have ${esc(s.app.current)}. Yata hasn't checked for a newer version since it started.`;
+  title.textContent = tr('updateDialog.yata_updates');
+  const said = !s ? tr('updateDialog.yata_didnt_answer')
+    : s.error ? tr('updateDialog.the_last_check_failed', { error: s.error })
+    : s.checked_at ? tr('updateDialog.you_have_the_newest_version', { current: s.app.current })
+    : tr('updateDialog.you_have_yata_hasnt_checked', { current: s.app.current });
   body.innerHTML = `<p>${said}</p>
-    <div><button type="button" class="btn btn-ghost btn-sm" data-click="checkInUpdateDialog">Check for updates</button></div>`;
+    <div><button type="button" class="btn btn-ghost btn-sm" data-click="checkInUpdateDialog">${th('common.check_for_updates')}</button></div>`;
 }
 
 export async function openUpdateDialog(): Promise<void> {
@@ -117,7 +119,7 @@ export async function openUpdateDialog(): Promise<void> {
 
 async function checkInUpdateDialog(btn: HTMLButtonElement): Promise<void> {
   btn.disabled = true;
-  btn.textContent = 'Checking…';
+  btn.textContent = tr('common.checking');
   const { ok, data } = await api.runUpdateCheck();
   render(ok ? data : null);
   // The button that had focus is gone.
@@ -130,23 +132,23 @@ export function whenDefinitionsUpdate(fn: (s: UpdateStatus) => void): void { onD
 
 async function updateDefinitions(btn: HTMLButtonElement): Promise<void> {
   btn.disabled = true;
-  btn.textContent = 'Updating…';
+  btn.textContent = tr('updateDialog.updating');
   const { ok, data } = await api.updateDefinitions(Number(btn.dataset['published']));
   if (!ok) {
     btn.disabled = false;
-    btn.textContent = 'Update definitions';
+    btn.textContent = tr('updateDialog.update_definitions');
     const why = (data as unknown as { error?: string })?.error;
     if (why === 'changed_since') {
       const now = await api.fetchUpdateStatus();
       render(now.ok ? now.data : null);
       document.querySelector<HTMLElement>('#update-modal .modal')?.focus(); // the button is gone
-      toast('Newer definitions were found since.', 'warning');
+      toast(tr('updateDialog.newer_definitions_were_found_since'), 'warning');
       return;
     }
-    toast(why === 'check_first' ? 'Check for updates again first' : `The definitions were not updated${why ? `: ${why}` : ''}`, 'error');
+    toast(why === 'check_first' ? tr('updateDialog.check_for_updates_again_first') : why ? tr('updateDialog.not_updated_why', { why }) : tr('updateDialog.not_updated'), 'error');
     return;
   }
-  toast('Definitions updated', 'success');
+  toast(tr('updateDialog.definitions_updated'), 'success');
   onDefinitions(data);
   if (data.app.update_available) render(data); // the rest is still news
   else closeUpdateDialog();

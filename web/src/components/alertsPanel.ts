@@ -4,6 +4,7 @@
 // existed: before it, an alert with no webhook configured was evaluated,
 // matched and dropped (ALERTS_PANEL_PLAN.md §2). So an empty list on a fresh
 // install means "nothing has fired", never "nothing was recorded".
+import { tr, th, thn, intlLocale } from '../i18n/i18n';
 import { clearAlerts, deleteAlert, fetchAlerts, markAlertsRead } from '../api';
 import { trackers } from '../state';
 import type { AlertSource, AppAlert } from '../types';
@@ -61,7 +62,7 @@ function setCount(n: number): void {
   badge.textContent = n > 99 ? '99+' : String(n);
   badge.hidden = n === 0;
   btn.classList.toggle('has-unread', n > 0);
-  btn.title = n === 0 ? 'Alerts' : `Alerts (${n} unread)`;
+  btn.title = n === 0 ? tr('common.alerts') : tr('alertsPanel.alerts_unread', { n });
 }
 
 /** Reload the list from the top, honouring the current search/filter. */
@@ -72,7 +73,7 @@ async function load(): Promise<void> {
   if (ticket !== reqSeq) return; // superseded while in flight
   if (!res.ok) {
     const list = el('alerts-list');
-    if (list) list.innerHTML = `<div class="alerts-empty">Couldn${'’'}t load alerts.</div>`;
+    if (list) list.innerHTML = `<div class="alerts-empty">${th('alertsPanel.couldnt_load_alerts')}</div>`;
     return;
   }
   loaded = res.data.alerts;
@@ -106,10 +107,10 @@ function renderFilter(): void {
   if (!sel) return;
   // Live tracker names win over the stored ones, so a rename shows through;
   // a removed tracker keeps the name its alerts were filed under.
-  const opts = [`<option value="">All sources</option>`].concat(
+  const opts = [`<option value="">${th('alertsPanel.all_sources')}</option>`].concat(
     sources.map(s => s.tracker_id
       ? `<option value="${esc(s.tracker_id)}">${esc(trackers.find(t => t.id === s.tracker_id)?.name || s.tracker_name)}</option>`
-      : `<option value="app">Yata itself</option>`));
+      : `<option value="app">${th('alertsPanel.yata_itself')}</option>`));
   const markup = opts.join('');
   // Only touch the DOM when the options actually changed: rewriting innerHTML
   // while the select is open closes it under the user's cursor.
@@ -121,25 +122,25 @@ function row(a: AppAlert): string {
   // The title is "Yata alert: <rule>" — the prefix is for a webhook arriving
   // out of context, and just noise inside Yata's own panel.
   const heading = a.title.replace(/^Yata alert:\s*/, '') || a.rule_name;
-  const where = a.tracker_name || 'Yata';
+  const where = a.tracker_name || tr('alertsPanel.yata');
   // The link can carry a tracker-derived URL; only http(s) is rendered.
   const url = safeUrl(a.url);
   // The update notices open Yata's own dialog instead: what is new, and how to
   // update this install or its definitions.
-  const update = { yata_update: 'What’s new', yata_definitions: 'See what changes' }[a.rule_id];
+  const update = { yata_update: tr('common.whats_new'), yata_definitions: tr('alertsPanel.see_what_changes') }[a.rule_id];
   const more = update
     ? ` <button type="button" class="alert-link link-accent" data-update>${update}</button>`
-    : url ? ` <a class="alert-link link-accent" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open ↗</a>` : '';
+    : url ? ` <a class="alert-link link-accent" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${th('alertsPanel.open')}</a>` : '';
   return `<div class="alert-row${a.read_at ? '' : ' unread'}" data-id="${a.id}">
     <div class="alert-row-main">
       <div class="alert-row-top">
         <span class="alert-rule">${esc(heading)}</span>
-        <span class="alert-when" title="${esc(new Date(a.at * 1000).toLocaleString())}">${esc(fmtAgo(a.at))}</span>
+        <span class="alert-when" title="${esc(new Date(a.at * 1000).toLocaleString(intlLocale()))}">${esc(fmtAgo(a.at))}</span>
       </div>
       <div class="alert-body">${esc(a.body)}${more}</div>
       <div class="alert-where">${esc(where)}</div>
     </div>
-    <button type="button" class="alert-clear" data-clear="${a.id}" title="Clear this alert" aria-label="Clear">&times;</button>
+    <button type="button" class="alert-clear" data-clear="${a.id}" title="${th('alertsPanel.clear_this_alert')}" aria-label="${th('common.clear')}">&times;</button>
   </div>`;
 }
 
@@ -149,8 +150,8 @@ function render(): void {
   if (loaded.length === 0) {
     // Two different nothings: no alerts at all, versus none matching a filter.
     list.innerHTML = search || filter
-      ? `<div class="alerts-empty">No alerts match that.</div>`
-      : `<div class="alerts-empty">No alerts yet.<br><span class="alerts-empty-sub">Rules that fire will appear here, whether or not you${'’'}ve set up a webhook.</span></div>`;
+      ? `<div class="alerts-empty">${th('alertsPanel.no_alerts_match_that')}</div>`
+      : `<div class="alerts-empty">${th('alertsPanel.no_alerts_yet')}<br><span class="alerts-empty-sub">${th('alertsPanel.rules_that_fire_will_appear')}</span></div>`;
   } else {
     list.innerHTML = loaded.map(row).join('');
   }
@@ -158,7 +159,7 @@ function render(): void {
   if (more) {
     more.hidden = loaded.length >= total;
     more.innerHTML = more.hidden ? ''
-      : `<button type="button" class="btn btn-ghost btn-sm" id="alerts-load-more">Show older (${total - loaded.length} more)</button>`;
+      : `<button type="button" class="btn btn-ghost btn-sm" id="alerts-load-more">${thn('alertsPanel.show_older', total - loaded.length)}</button>`;
   }
   renderFoot();
   renderFilter();
@@ -171,12 +172,12 @@ function renderFoot(): void {
   if (!foot) return;
   if (total === 0) clearing = '';
   foot.hidden = total === 0;
-  const some = listed.q.trim() || listed.tracker ? 'matching' : '';
+  const some = !!(listed.q.trim() || listed.tracker);
   foot.innerHTML = foot.hidden ? ''
-    : !clearing ? `<button type="button" class="btn btn-ghost btn-sm" data-clear-all="ask">Clear ${some || 'all'}…</button>`
-    : `<span class="alerts-foot-ask" role="status">${clearing === 'failed' ? 'That didn’t work. ' : ''}Delete ${total} ${some} alert${total === 1 ? '' : 's'}? This can’t be undone.</span>
-      <button type="button" class="btn btn-ghost btn-sm" data-clear-all="cancel">Cancel</button>
-      <button type="button" class="btn btn-danger btn-sm" data-clear-all="delete">Delete</button>`;
+    : !clearing ? `<button type="button" class="btn btn-ghost btn-sm" data-clear-all="ask">${some ? th('alertsPanel.clear_matching') : th('alertsPanel.clear_all')}</button>`
+    : `<span class="alerts-foot-ask" role="status">${clearing === 'failed' ? `${th('alertsPanel.that_didnt_work')} ` : ''}${some ? thn('alertsPanel.delete_matching', total) : thn('alertsPanel.delete_all', total)}</span>
+      <button type="button" class="btn btn-ghost btn-sm" data-clear-all="cancel">${th('common.cancel')}</button>
+      <button type="button" class="btn btn-danger btn-sm" data-clear-all="delete">${th('common.delete_2')}</button>`;
 }
 
 async function onFootClick(e: Event): Promise<void> {

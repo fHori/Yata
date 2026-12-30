@@ -1,4 +1,5 @@
 // views/grid.ts — tracker card grid view (reads merged stats fields)
+import { tr, th, tn, html, intlLocale } from '../i18n/i18n';
 import type { AppSettings, GroupDef, Tracker, TrackerGroupMap, TrackerStatsResponse } from '../types';
 import { MANUAL_TYPE, usesAPIKey } from '../types';
 import { appSettings, COL_DEFS, fieldOf, numOf, scrapeStatus, strOf } from '../state';
@@ -104,7 +105,7 @@ export function fmtDateTime(raw: string | number | null | undefined): string {
   const isToday = d.getFullYear() === now.getFullYear()
     && d.getMonth() === now.getMonth()
     && d.getDate() === now.getDate();
-  if (isToday) return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  if (isToday) return d.toLocaleTimeString(intlLocale(), { hour: '2-digit', minute: '2-digit' });
   return fmtDay(d);
 }
 
@@ -126,11 +127,10 @@ export function renderGrid(
       <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" style="margin-bottom:16px;opacity:.3">
         <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
       </svg>
-      <p style="font-size:16px;font-weight:600;color:var(--text)">Welcome to Yata</p>
-      <p style="font-size:13px;margin:6px auto 18px;max-width:420px">Your stats, promotions and alerts across all your private trackers.</p>
-      <button class="btn btn-primary" data-click="openAddModal" data-focus-key="add-first">+ Add your first tracker</button>
-      <p style="font-size:12px;margin-top:14px">…or import everything at once from <strong>Prowlarr / Jackett</strong> in <a class="link-accent" href="#/settings/trackers" data-focus-key="add-import">Settings → Trackers</a>.<br>
-      To look around first, add the <strong>Test Tracker</strong>: demo data, no login.</p>
+      <p style="font-size:16px;font-weight:600;color:var(--text)">${th('grid.welcome_to_yata')}</p>
+      <p style="font-size:13px;margin:6px auto 18px;max-width:420px">${th('grid.your_stats_promotions_and_alerts')}</p>
+      <button class="btn btn-primary" data-click="openAddModal" data-focus-key="add-first">${th('common.add_your_first_tracker')}</button>
+      <p style="font-size:12px;margin-top:14px">${th('grid.or_import_everything_at_once', { settings: html(`<a class="link-accent" href="#/settings/trackers" data-focus-key="add-import">${th('common.settings_trackers')}</a>`) })}</p>
     </div>`;
     return;
   }
@@ -157,8 +157,7 @@ export function renderGrid(
   grid.classList.toggle('grid--even', gridUI.evenHeights);
 
   if (!shown.length) {
-    grid.innerHTML = `<div class="grid-empty">
-      Every tracker is hidden from this view. Use the Show menu above to bring some back.</div>`;
+    grid.innerHTML = `<div class="grid-empty">${th('grid.every_tracker_is_hidden_from')}</div>`;
     return;
   }
 
@@ -183,33 +182,33 @@ function renderGridControls(enabled: Tracker[], statsCache: Record<string, Track
   const bar = document.getElementById('grid-controls');
   if (!bar) return;
 
-  const sortOpts = [{ key: '', label: 'My order' }]
+  const sortOpts = [{ key: '', label: tr('grid.my_order') }]
     .concat(COL_DEFS.filter(c => c.sortable).map(c => ({ key: c.key, label: c.label })));
   const hidden = new Set(gridUI.hidden);
   const hiddenCount = enabled.filter(t => hidden.has(t.id)).length;
 
   bar.innerHTML = `
-    <label class="grid-ctl-label" for="grid-sort">Order</label>
-    <select class="form-input grid-ctl-select" id="grid-sort" data-focus-key="grid-sort" title="Sort the cards, or keep your own drag order">
+    <label class="grid-ctl-label" for="grid-sort">${th('grid.order')}</label>
+    <select class="form-input grid-ctl-select" id="grid-sort" data-focus-key="grid-sort" title="${th('grid.sort_the_cards_or_keep')}">
       ${sortOpts.map(o => `<option value="${esc(o.key)}"${o.key === gridUI.sort ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}
     </select>
     <button type="button" class="history-range-btn" id="grid-dir" data-focus-key="grid-dir" data-focus-then="grid-sort"
-      title="${gridUI.dir === 'asc' ? 'Ascending' : 'Descending'}"
-      ${customOrderActive() ? 'disabled' : ''}>${gridUI.dir === 'asc' ? '↑ Asc' : '↓ Desc'}</button>
+      title="${gridUI.dir === 'asc' ? th('grid.ascending') : th('grid.descending')}"
+      ${customOrderActive() ? 'disabled' : ''}>${gridUI.dir === 'asc' ? th('grid.asc') : th('grid.desc')}</button>
     <div class="history-menu-wrap">
       <button type="button" class="history-menu-btn" id="grid-filter-btn" data-focus-key="grid-filter-btn"
-        title="Choose which trackers appear in this view">Show${hiddenCount ? ` (${enabled.length - hiddenCount}/${enabled.length})` : ''} ▾</button>
+        title="${th('grid.choose_which_trackers_appear_in')}">${th('grid.show')}${hiddenCount ? ` (${enabled.length - hiddenCount}/${enabled.length})` : ''} ▾</button>
       <div class="history-menu grid-filter-menu" id="grid-filter-menu" hidden>
-        <div class="history-menu-label">Show in grid <span class="history-menu-hint">(this view only)</span></div>
+        <div class="history-menu-label">${th('grid.show_in_grid')} <span class="history-menu-hint">${th('grid.this_view_only')}</span></div>
         ${enabled.map(t => `<label><input type="checkbox" data-hide="${esc(t.id)}" data-focus-key="grid-hide:${esc(t.id)}" data-focus-then="grid-filter-btn"${hidden.has(t.id) ? '' : ' checked'}> ${esc(fmtTrackerName(t.name, t.abbr ?? '', appSettings.tracker_name_mode || 'name'))}</label>`).join('')}
-        <button type="button" class="history-menu-item" id="grid-filter-all" data-focus-key="grid-filter-all" data-focus-then="grid-filter-btn">Show all</button>
+        <button type="button" class="history-menu-item" id="grid-filter-all" data-focus-key="grid-filter-all" data-focus-then="grid-filter-btn">${th('grid.show_all')}</button>
       </div>
     </div>
     <button type="button" class="history-range-btn${gridUI.evenHeights ? ' active' : ''}" id="grid-even" data-focus-key="grid-even"
-      title="Line the cards up by collapsing Targets and More Stats">Even heights</button>
+      title="${th('grid.line_the_cards_up_by')}">${th('grid.even_heights')}</button>
     <span class="grid-ctl-hint" id="grid-ctl-hint">${customOrderActive()
-      ? 'Drag to reorder'
-      : 'Sorted. Switch to <b>My order</b> to drag'}</span>`;
+      ? th('grid.drag_to_reorder')
+      : `${th('grid.sorted_switch_to_my_order')}`}</span>`;
 
   (document.getElementById('grid-sort') as HTMLSelectElement).onchange = e => {
     gridUI.sort = (e.target as HTMLSelectElement).value;
@@ -292,7 +291,7 @@ export function renderCard(
 
   const joinDate = strOf(stats, 'join_date');
   const memberBadge = joinDate
-    ? `<span class="badge-membership" title="Since ${esc(joinDate)}">${memberDur(joinDate)}</span>`
+    ? `<span class="badge-membership" title="${th('grid.since', { joinDate })}">${memberDur(joinDate)}</span>`
     : '';
 
   // Account deadlines (inactivity pruning, API key expiry). Absent unless one
@@ -319,7 +318,7 @@ export function renderCard(
     : '';
 
   const header = `<div class="card-header">
-    <div class="drag-handle" title="Drag to reorder">
+    <div class="drag-handle" title="${th('grid.drag_to_reorder')}">
       <svg width="12" height="16" viewBox="0 0 12 16" fill="currentColor">
         <circle cx="4" cy="3" r="1.5"/><circle cx="8" cy="3" r="1.5"/>
         <circle cx="4" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/>
@@ -330,7 +329,7 @@ export function renderCard(
     <div class="card-header-info">
       <div class="card-tracker-name" style="display:flex;align-items:center;gap:5px">
         ${favicon}
-        <button type="button" class="tracker-name-link" title="Open tracker detail" data-focus-key="card-name:${esc(tracker.id)}"
+        <button type="button" class="tracker-name-link" title="${th('common.open_tracker_detail')}" data-focus-key="card-name:${esc(tracker.id)}"
           data-click="openTrackerDetail" data-id="${esc(tracker.id)}" data-stop
           style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(fmtTrackerName(tracker.name, tracker.abbr, settings.tracker_name_mode))}</button><span style="flex-shrink:0">${tracker.type === 'test' ? '<span class="mock-badge">TEST</span>' : ''}${eventBeacon}${unreadFlags}</span>
       </div>
@@ -340,7 +339,7 @@ export function renderCard(
         ${memberBadge}
         ${deadlineBadges}
         ${tracker.profile_url
-          ? `<a class="card-profile-link" href="${esc(safeUrl(tracker.profile_url))}" target="_blank" rel="noopener noreferrer" data-focus-key="card-profile:${esc(tracker.id)}" data-focus-then="card-name:${esc(tracker.id)}" data-click="trackerLinkOpened" data-id="${esc(tracker.id)}" data-stop>Open profile&nbsp;&#8599;</a>`
+          ? `<a class="card-profile-link" href="${esc(safeUrl(tracker.profile_url))}" target="_blank" rel="noopener noreferrer" data-focus-key="card-profile:${esc(tracker.id)}" data-focus-then="card-name:${esc(tracker.id)}" data-click="trackerLinkOpened" data-id="${esc(tracker.id)}" data-stop>${th('common.open_profile')}</a>`
           : ''}
       </div>
     </div>
@@ -356,16 +355,16 @@ export function renderCard(
       <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
         <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
       </svg>
-      <p>No stats entered yet</p>
-      <button class="btn btn-ghost btn-sm" data-focus-key="card-edit:${esc(tracker.id)}" data-focus-then="card-name:${esc(tracker.id)}" data-click="openEditModal" data-id="${esc(tracker.id)}">Add stats</button>
+      <p>${th('grid.no_stats_entered_yet')}</p>
+      <button class="btn btn-ghost btn-sm" data-focus-key="card-edit:${esc(tracker.id)}" data-focus-then="card-name:${esc(tracker.id)}" data-click="openEditModal" data-id="${esc(tracker.id)}">${th('common.add_stats')}</button>
     </div></div>`;
   } else if (!stats && !tracker.has_key && usesAPIKey(tracker)) {
     body = `<div class="card-body"><div class="card-no-key">
       <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
         <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
       </svg>
-      <p>No API key configured</p>
-      <button class="btn btn-ghost btn-sm" data-focus-key="card-edit:${esc(tracker.id)}" data-focus-then="card-name:${esc(tracker.id)}" data-click="openEditModal" data-id="${esc(tracker.id)}">Configure API Key</button>
+      <p>${th('grid.no_api_key_configured')}</p>
+      <button class="btn btn-ghost btn-sm" data-focus-key="card-edit:${esc(tracker.id)}" data-focus-then="card-name:${esc(tracker.id)}" data-click="openEditModal" data-id="${esc(tracker.id)}">${th('grid.configure_api_key')}</button>
     </div></div>`;
   } else if (!stats) {
     body = `<div class="card-body">${skelStats()}</div>`;
@@ -376,7 +375,7 @@ export function renderCard(
     el.classList.add('error-state');
     body = `<div class="card-body">
       <div class="card-error-msg">${esc(errLabel(stats.error_kind || stats.error || 'error'))}</div>
-      <button class="btn btn-ghost btn-sm" style="align-self:flex-start" data-focus-key="card-retry:${esc(tracker.id)}" data-focus-then="card-name:${esc(tracker.id)}" data-click="refreshSingle" data-id="${esc(tracker.id)}">Retry</button>
+      <button class="btn btn-ghost btn-sm" style="align-self:flex-start" data-focus-key="card-retry:${esc(tracker.id)}" data-focus-then="card-name:${esc(tracker.id)}" data-click="refreshSingle" data-id="${esc(tracker.id)}">${th('common.retry')}</button>
     </div>`;
   } else {
     // STALE DATA RULE: render fields exactly like fresh data even when
@@ -390,12 +389,12 @@ export function renderCard(
     // table's Last API Update column. fetched_at is only the attempt: on an API
     // failing for a week it read "API 09:52" over week-old numbers. The
     // attempt moves to the hover text, as it does in the table.
-    const footerText = stats.manual_entry ? 'Entered by hand'
-      : tracker.no_api ? 'No API'
-      : `API ${fmtDateTime(stats.api_updated_at)}`;
-    const footerTip = stats.manual_entry ? 'You typed these numbers in'
-      : tracker.no_api ? 'This tracker type has no API to update from'
-      : stats.fetched_at ? `Last attempt: ${fmtDateTime(stats.fetched_at)}` : '';
+    const footerText = stats.manual_entry ? tr('common.entered_by_hand')
+      : tracker.no_api ? tr('common.no_api')
+      : tr('grid.api', { api_updated_at: fmtDateTime(stats.api_updated_at) });
+    const footerTip = stats.manual_entry ? tr('grid.you_typed_these_numbers_in')
+      : tracker.no_api ? tr('common.this_tracker_type_has_no')
+      : stats.fetched_at ? tr('grid.last_attempt', { fetched_at: fmtDateTime(stats.fetched_at) }) : '';
     const ast      = parseSeedTime(strOf(stats, 'avg_seed_time'));
     const seeding  = parseInt(strOf(stats, 'seeding'))  || 0;
     const leeching = parseInt(strOf(stats, 'leeching')) || 0;
@@ -415,8 +414,8 @@ export function renderCard(
       ? `<div class="card-disabled-msg">${offMessage(tracker, true)}</div>`
       : !stats.ok
       ? `<div class="card-error-msg" style="padding:6px 10px;font-size:11px">
-          ${esc(errLabel(stats.error_kind || stats.error || 'error'))}. Showing the last known stats.
-          <button class="btn btn-ghost btn-sm" style="margin-left:auto" data-focus-key="card-retry:${esc(tracker.id)}" data-focus-then="card-name:${esc(tracker.id)}" data-click="refreshSingle" data-id="${esc(tracker.id)}" data-stop>Retry</button>
+          ${th('grid.showing_the_last_known_stats', { error_kind: errLabel(stats.error_kind || stats.error || 'error') })}
+          <button class="btn btn-ghost btn-sm" style="margin-left:auto" data-focus-key="card-retry:${esc(tracker.id)}" data-focus-then="card-name:${esc(tracker.id)}" data-click="refreshSingle" data-id="${esc(tracker.id)}" data-stop>${th('common.retry')}</button>
         </div>`
       : '';
     if (!stats.ok && !disabled) el.classList.add('error-state');
@@ -426,8 +425,8 @@ export function renderCard(
 
     const warnings = numOf(stats, 'warnings');
     const minRatioTip = !isNaN(requiredRatio) && requiredRatio > 0
-      ? `Your required ratio: ${requiredRatio}`
-      : tracker.min_ratio && tracker.min_ratio > 0 ? `Tracker minimum: ${tracker.min_ratio}` : '';
+      ? tr('common.your_required_ratio', { requiredRatio })
+      : tracker.min_ratio && tracker.min_ratio > 0 ? tr('common.tracker_minimum', { min_ratio: tracker.min_ratio }) : '';
     const totalUploads = strOf(stats, 'uploads_approved');
     // Per-day trend rollover ("≈ 245.3 GiB per day") from the growth rates.
     const rTip = (f: string) => rateTip(stats?.rates, f, settings);
@@ -442,18 +441,18 @@ export function renderCard(
         ${withSecondRank(tracker, groupHtml + perksIconHtml, renderSecondRank(tracker, stats, settings))}
       </div>
       <div class="stats-grid">
-        ${stat('Uploaded',      'uploaded',        'green',  esc(displaySize(strOf(stats, 'uploaded'))   || '—'), rTip('uploaded'))}
-        ${stat('Downloaded',    'downloaded',      'purple', esc(displaySize(strOf(stats, 'downloaded')) || '—'), rTip('downloaded'))}
-        ${stat('Ratio',         'ratio',           rc,       fmtRatio(ratio), minRatioTip)}
-        ${stat('Seeding',       'seeding',         'blue',   String(seeding))}
-        ${stat('Leeching',      'leeching',        'amber',  String(leeching))}
-        ${stat('Buffer',        'buffer',          'blue',   esc(displaySize(strOf(stats, 'buffer'))     || '—'), rTip('buffer'))}
-        ${stat('Seed Size',     'seed_size',       'teal',   esc(displaySize(strOf(stats, 'seed_size'))  || '—'))}
-        ${stat('Avg Seed Time', 'avg_seed_time',   'pink',   ast !== null ? fmtSeedTimeStacked(ast, estMark('avg_seed_time', fieldOf(stats, 'avg_seed_time'))) : '—')}
-        ${stat('Bonus',         'bonus_points',    'orange', esc(fmtBonusPoints(bonusRaw) || '—'), bonusTip)}
-        ${stat('Total Uploads', 'uploads_approved','green',  esc(totalUploads || '—'), rTip('uploads_approved'))}
-        ${stat('Warnings',      'warnings',        warnings !== null && warnings > 0 ? 'red' : 'text3', warnings !== null ? String(warnings) : '—')}
-        <div class="stat-item${hnr.attention ? ' hnr-alert' : ''}"${hnr.tip ? ` title="${esc(hnr.tip)}"` : ''}><div class="stat-label">H&amp;Rs</div><div class="stat-value ${hnr.color}">${esc(hnrText(hnr))}${srcDot(fieldOf(stats, 'hit_and_runs'), settings)}</div></div>
+        ${stat(tr('common.uploaded'),      'uploaded',        'green',  esc(displaySize(strOf(stats, 'uploaded'))   || '—'), rTip('uploaded'))}
+        ${stat(tr('common.downloaded'),    'downloaded',      'purple', esc(displaySize(strOf(stats, 'downloaded')) || '—'), rTip('downloaded'))}
+        ${stat(tr('common.ratio'),         'ratio',           rc,       fmtRatio(ratio), minRatioTip)}
+        ${stat(tr('common.seeding'),       'seeding',         'blue',   String(seeding))}
+        ${stat(tr('common.leeching'),      'leeching',        'amber',  String(leeching))}
+        ${stat(tr('common.buffer'),        'buffer',          'blue',   esc(displaySize(strOf(stats, 'buffer'))     || '—'), rTip('buffer'))}
+        ${stat(tr('common.seed_size'),     'seed_size',       'teal',   esc(displaySize(strOf(stats, 'seed_size'))  || '—'))}
+        ${stat(tr('common.avg_seed_time'), 'avg_seed_time',   'pink',   ast !== null ? fmtSeedTimeStacked(ast, estMark('avg_seed_time', fieldOf(stats, 'avg_seed_time'))) : '—')}
+        ${stat(tr('common.bonus'),         'bonus_points',    'orange', esc(fmtBonusPoints(bonusRaw) || '—'), bonusTip)}
+        ${stat(tr('common.total_uploads'), 'uploads_approved','green',  esc(totalUploads || '—'), rTip('uploads_approved'))}
+        ${stat(tr('common.warnings'),      'warnings',        warnings !== null && warnings > 0 ? 'red' : 'text3', warnings !== null ? String(warnings) : '—')}
+        <div class="stat-item${hnr.attention ? ' hnr-alert' : ''}"${hnr.tip ? ` title="${esc(hnr.tip)}"` : ''}><div class="stat-label">${th('common.h_and_rs')}</div><div class="stat-value ${hnr.color}">${esc(hnrText(hnr))}${srcDot(fieldOf(stats, 'hit_and_runs'), settings)}</div></div>
       </div>
       ${cardExtras(tracker.id, targetsHtml, moreHtml)}
       ${buildRulesLine(tracker, stats, settings)}
@@ -468,7 +467,7 @@ export function renderCard(
         // A manual tracker is never scraped BECAUSE it is never contacted at
         // all. "API only" would be doubly wrong there — there is no API either.
         if (stats?.manual_entry) {
-          return `<span class="scrape-limit-badge setup" title="You typed these stats in">Manual</span>`;
+          return `<span class="scrape-limit-badge setup" title="${th('grid.you_typed_these_stats_in')}">${th('common.manual')}</span>`;
         }
         if (disabled) return ''; // nothing is scraped, so no scrape policy to show
         const ss = scrapeStatus[tracker.id];
@@ -477,8 +476,8 @@ export function renderCard(
         // allowed=true (the next attempt is permitted, it'll just fail too).
         if (ss.cookie_expired) {
           const n = ss.consecutive_failures ?? 0;
-          const tip = `Session cookie expired${n > 1 ? `, ${n} failed scrapes` : ''}. Copy it again in Settings → Trackers.`;
-          return `<span class="scrape-limit-badge" title="${esc(tip)}">Cookie expired</span>`;
+          const tip = n > 1 ? tn('grid.cookie_expired_scrapes', n) : tr('grid.cookie_expired');
+          return `<span class="scrape-limit-badge" title="${esc(tip)}">${th('common.cookie_expired')}</span>`;
         }
         if (ss.allowed) return '';
         let tip: string;
@@ -489,15 +488,15 @@ export function renderCard(
         // One label; the precise cause stays in the edit-modal hint and the
         // connectivity-test detail.
         if (ss.reason === 'api_only' || ss.reason === 'no_scrape_support' || ss.reason === 'scrape_disabled')
-          tip = 'API only';
-        else if (ss.reason === 'no_cookie')   { tip = 'Profile scraping off: add your session cookie in Settings → Trackers'; setup = true; }
-        else if (ss.reason === 'no_username') { tip = 'Profile scraping off: add your username in Settings → Trackers'; setup = true; }
-        else if (ss.reason === 'ledger_error')      tip = 'Scraping paused: scrape log unavailable';
-        else if (ss.reason === 'daily_limit')       tip = 'Daily limit reached';
+          tip = tr('common.api_only');
+        else if (ss.reason === 'no_cookie')   { tip = tr('common.profile_scraping_off_add_your'); setup = true; }
+        else if (ss.reason === 'no_username') { tip = tr('common.profile_scraping_off_add_your_2'); setup = true; }
+        else if (ss.reason === 'ledger_error')      tip = tr('grid.scraping_paused_scrape_log_unavailable');
+        else if (ss.reason === 'daily_limit')       tip = tr('grid.daily_limit_reached');
         else if (ss.reason === 'cooldown' && ss.next_allowed_at) {
           const d = new Date(ss.next_allowed_at * 1000);
-          tip = `Scrape at ${d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`;
-        } else tip = 'Scraping blocked';
+          tip = tr('grid.scrape_at', { time: d.toLocaleTimeString(intlLocale(), { hour: '2-digit', minute: '2-digit' }) });
+        } else tip = tr('common.scraping_blocked');
         return `<span class="scrape-limit-badge${setup ? ' setup' : ''}" title="${esc(tip)}">${esc(tip)}</span>`;
       })()}
     </div>`;
@@ -532,13 +531,13 @@ function cardExtras(trackerId: string, targetsHtml: string, moreHtml: string): s
   const sections =
     (targetsHtml ? `<div class="card-section-wrap">${targetsHtml}</div>` : '') +
     (moreHtml ? `<div class="card-section-wrap">
-      <div class="card-section-title">More Stats</div>
+      <div class="card-section-title">${th('grid.more_stats')}</div>
       ${moreHtml}
     </div>` : '');
   if (!sections || !gridUI.evenHeights) return sections;
-  const label = [targetsHtml ? 'Targets' : '', moreHtml ? 'More Stats' : ''].filter(Boolean).join(' & ');
+  const label = [targetsHtml ? tr('grid.targets') : '', moreHtml ? tr('grid.more_stats') : ''].filter(Boolean).join(' & ');
   return `<div class="card-extra" data-open="0">
-    <button type="button" class="card-extra-toggle" title="Show this card's ${esc(label)}" data-focus-key="card-extra:${esc(trackerId)}" data-focus-then="card-name:${esc(trackerId)}">${esc(label)} <span class="card-extra-caret">▾</span></button>
+    <button type="button" class="card-extra-toggle" title="${th('grid.show_this_cards', { label })}" data-focus-key="card-extra:${esc(trackerId)}" data-focus-then="card-name:${esc(trackerId)}">${esc(label)} <span class="card-extra-caret">▾</span></button>
     <div class="card-extra-body">${sections}</div>
   </div>`;
 }
@@ -549,20 +548,20 @@ function cardExtras(trackerId: string, targetsHtml: string, moreHtml: string): s
 function buildRulesLine(tracker: Tracker, stats: TrackerStatsResponse | undefined, settings: AppSettings): string {
   if (settings.show_tracker_rules === false) return '';
   const parts: string[] = [];
-  if (tracker.min_ratio && tracker.min_ratio > 0) parts.push(`Ratio ≥ ${tracker.min_ratio}`);
+  if (tracker.min_ratio && tracker.min_ratio > 0) parts.push(tr('grid.ratio', { min_ratio: tracker.min_ratio }));
   if (tracker.min_seed_days_episode && tracker.min_seed_days_episode > 0)
-    parts.push(`Episode seed ≥ ${tracker.min_seed_days_episode} day${tracker.min_seed_days_episode === 1 ? '' : 's'}`);
+    parts.push(tn('grid.episode_seed_days', tracker.min_seed_days_episode));
   if (tracker.min_seed_days_season && tracker.min_seed_days_season > 0)
-    parts.push(`Season seed ≥ ${tracker.min_seed_days_season} day${tracker.min_seed_days_season === 1 ? '' : 's'}`);
+    parts.push(tn('grid.season_seed_days', tracker.min_seed_days_season));
   if (tracker.min_seed_hours && tracker.min_seed_hours > 0)
-    parts.push(`Seed ≥ ${tracker.min_seed_hours} hours`);
+    parts.push(tr('grid.seed_hours', { min_seed_hours: tracker.min_seed_hours }));
   if (!tracker.min_seed_hours && !tracker.min_seed_days_episode && !tracker.min_seed_days_season && tracker.min_seed_days && tracker.min_seed_days > 0)
-    parts.push(`Seed ≥ ${tracker.min_seed_days} day${tracker.min_seed_days === 1 ? '' : 's'}`);
+    parts.push(tn('grid.seed_days', tracker.min_seed_days));
   const loginRule = loginRuleText(tracker, stats);
-  if (loginRule) parts.push(`Login ${loginRule}`);
+  if (loginRule) parts.push(tr('grid.login', { loginRule }));
   if (tracker.rule_note) parts.push(tracker.rule_note);
   if (!parts.length) return '';
-  return `<div class="card-rules" title="From the tracker's rules page">
+  return `<div class="card-rules" title="${th('common.from_the_trackers_rules_page')}">
     <i class="fas fa-scale-balanced"></i><span>${parts.map(esc).join(' · ')}</span>
   </div>`;
 }
@@ -592,7 +591,7 @@ function buildMoreStatsBoxes(
     const refresh = buildScrapeRefreshBtn(tracker);
     if (!refresh) return '';
     return `<div class="prof-footer" style="margin-top:0;align-items:center">
-      <span style="font-size:10px;color:var(--text3);font-style:italic">No extended data yet.</span>
+      <span style="font-size:10px;color:var(--text3);font-style:italic">${th('grid.no_extended_data_yet')}</span>
       <div style="margin-left:auto">${refresh}</div>
     </div>`;
   }
@@ -685,37 +684,37 @@ export function targetRowsFor(
   if (targets['uploaded']) {
     const cur = strOf(stats, 'uploaded');
     const curV = parseSize(cur), tgtV = parseSize(targets['uploaded']);
-    if (cur && curV !== null && tgtV && tgtV > 0) push('Uploaded', displaySize(cur), displaySize(targets['uploaded']), (curV / tgtV) * 100, 'green', { etaDays: rateEta(curV, tgtV, rates['uploaded']), ...pacingFor('uploaded', targets['uploaded']) });
-    else miss('Uploaded', displaySize(targets['uploaded']), 'green');
+    if (cur && curV !== null && tgtV && tgtV > 0) push(tr('common.uploaded'), displaySize(cur), displaySize(targets['uploaded']), (curV / tgtV) * 100, 'green', { etaDays: rateEta(curV, tgtV, rates['uploaded']), ...pacingFor('uploaded', targets['uploaded']) });
+    else miss(tr('common.uploaded'), displaySize(targets['uploaded']), 'green');
   }
   // Downloaded
   if (targets['downloaded']) {
     const cur = strOf(stats, 'downloaded');
     const curV = parseSize(cur), tgtV = parseSize(targets['downloaded']);
-    if (cur && curV !== null && tgtV && tgtV > 0) push('Downloaded', displaySize(cur), displaySize(targets['downloaded']), (curV / tgtV) * 100, 'purple', { etaDays: rateEta(curV, tgtV, rates['downloaded']), ...pacingFor('downloaded', targets['downloaded']) });
-    else miss('Downloaded', displaySize(targets['downloaded']), 'purple');
+    if (cur && curV !== null && tgtV && tgtV > 0) push(tr('common.downloaded'), displaySize(cur), displaySize(targets['downloaded']), (curV / tgtV) * 100, 'purple', { etaDays: rateEta(curV, tgtV, rates['downloaded']), ...pacingFor('downloaded', targets['downloaded']) });
+    else miss(tr('common.downloaded'), displaySize(targets['downloaded']), 'purple');
   }
   // Ratio — no projection (can't sensibly project a ratio); pacingFor covers
   // the ratio_info needed-upload figure instead.
   if (targets['ratio']) {
     const curV = parseRatio(strOf(stats, 'ratio')), tgtV = parseFloat(targets['ratio']);
-    if (strOf(stats, 'ratio') && !isNaN(curV) && !isNaN(tgtV) && tgtV > 0) push('Ratio', fmtRatio(curV), fmtRatio(tgtV), (curV / tgtV) * 100, ratioColorFor(curV, minRatio), pacingFor('ratio', targets['ratio']));
-    else miss('Ratio', fmtRatio(parseFloat(targets['ratio'])), 'amber');
+    if (strOf(stats, 'ratio') && !isNaN(curV) && !isNaN(tgtV) && tgtV > 0) push(tr('common.ratio'), fmtRatio(curV), fmtRatio(tgtV), (curV / tgtV) * 100, ratioColorFor(curV, minRatio), pacingFor('ratio', targets['ratio']));
+    else miss(tr('common.ratio'), fmtRatio(parseFloat(targets['ratio'])), 'amber');
   }
   // Seed size
   if (targets['seed_size']) {
     const cur = strOf(stats, 'seed_size');
     const curV = parseSize(cur), tgtV = parseSize(targets['seed_size']);
-    if (cur && curV !== null && tgtV && tgtV > 0) push('Seed Size', displaySize(cur), displaySize(targets['seed_size']), (curV / tgtV) * 100, 'teal', { etaDays: rateEta(curV, tgtV, rates['seed_size']), ...pacingFor('seed_size', targets['seed_size']) });
-    else miss('Seed Size', displaySize(targets['seed_size']), 'teal');
+    if (cur && curV !== null && tgtV && tgtV > 0) push(tr('common.seed_size'), displaySize(cur), displaySize(targets['seed_size']), (curV / tgtV) * 100, 'teal', { etaDays: rateEta(curV, tgtV, rates['seed_size']), ...pacingFor('seed_size', targets['seed_size']) });
+    else miss(tr('common.seed_size'), displaySize(targets['seed_size']), 'teal');
   }
   // Total uploads (uploads_approved from merged fields)
   if (targets['total_uploads']) {
     const curStr = strOf(stats, 'uploads_approved');
     const curV = parseInt(curStr.replace(/,/g, ''), 10);
     const tgtV = parseInt(targets['total_uploads'].replace(/,/g, ''), 10);
-    if (curStr && !isNaN(curV) && !isNaN(tgtV) && tgtV > 0) push('Total Uploads', curStr, targets['total_uploads'], (curV / tgtV) * 100, 'orange', pacingFor('total_uploads', targets['total_uploads']));
-    else miss('Total Uploads', targets['total_uploads'], 'orange');
+    if (curStr && !isNaN(curV) && !isNaN(tgtV) && tgtV > 0) push(tr('common.total_uploads'), curStr, targets['total_uploads'], (curV / tgtV) * 100, 'orange', pacingFor('total_uploads', targets['total_uploads']));
+    else miss(tr('common.total_uploads'), targets['total_uploads'], 'orange');
   }
   // Account age
   const joinDate = strOf(stats, 'join_date');
@@ -732,10 +731,10 @@ export function targetRowsFor(
       const curDays = memberDays(joinDate) ?? 0;
       // Account age is an exact countdown (1 day/day), not a projection.
       const remainDays = tgtDays - curDays;
-      push('Account Age', memberDur(joinDate), tgtDLabel, (curDays / tgtDays) * 100, 'blue',
+      push(tr('common.account_age'), memberDur(joinDate), tgtDLabel, (curDays / tgtDays) * 100, 'blue',
         remainDays > 0 ? { etaDays: remainDays, etaExact: true } : undefined);
     } else if (tgtDays > 0) {
-      miss('Account Age', tgtDLabel, 'blue');
+      miss(tr('common.account_age'), tgtDLabel, 'blue');
     }
   }
   // Avg seed time — approximate projection (~1 day of seedtime per real day)
@@ -745,10 +744,10 @@ export function targetRowsFor(
       const remainSec = tgtV - curV;
       const estimated = isEstimate('avg_seed_time', stats?.fields?.avg_seed_time);
       const pct = (curV / tgtV) * 100;
-      push('Avg Seed Time', fmtSeedTime(curV), fmtSeedTime(tgtV), estimated ? Math.min(99, pct) : pct, 'pink',
+      push(tr('common.avg_seed_time'), fmtSeedTime(curV), fmtSeedTime(tgtV), estimated ? Math.min(99, pct) : pct, 'pink',
         { ...(estimated ? { estimated } : {}), ...(remainSec > 0 ? { etaDays: remainSec / 86400, etaApprox: true } : {}), ...pacingFor('avg_seed', targets['avg_seed']) });
     }
-    else if (tgtV && tgtV > 0) miss('Avg Seed Time', fmtSeedTime(tgtV), 'pink');
+    else if (tgtV && tgtV > 0) miss(tr('common.avg_seed_time'), fmtSeedTime(tgtV), 'pink');
   }
   // Total seed time — every torrent seeding now adds a day a day. Whole days
   // once there is one: the full form ("157Y 9M 3W 4D 17h 30m 25s") overruns.
@@ -757,10 +756,10 @@ export function targetRowsFor(
     const show = (sec: number) => sec < 86400 ? fmtSeedTime(sec) : fmtAgeDays(Math.floor(sec / 86400));
     if (curV !== null && tgtV && tgtV > 0) {
       const remainDays = (tgtV - curV) / 86400, seeding = numOf(stats, 'seeding') ?? 0;
-      push('Total Seed Time', show(curV), show(tgtV), (curV / tgtV) * 100, 'pink',
+      push(tr('common.total_seed_time'), show(curV), show(tgtV), (curV / tgtV) * 100, 'pink',
         { ...(remainDays > 0 && seeding > 0 ? { etaDays: remainDays / seeding, etaApprox: true } : {}), ...pacingFor('total_seedtime', targets['total_seedtime']) });
     }
-    else if (tgtV && tgtV > 0) miss('Total Seed Time', show(tgtV), 'pink');
+    else if (tgtV && tgtV > 0) miss(tr('common.total_seed_time'), show(tgtV), 'pink');
   }
   // Bonus Points — all tracker types. Both sides go through fmtBonusPoints:
   // the row is "current / target" on one line in a ~400px card, and an
@@ -770,24 +769,24 @@ export function targetRowsFor(
     const curStr = strOf(stats, 'bonus_points');
     const curV = parseInt(curStr.replace(/,/g, ''), 10);
     const tgtV = parseInt(targets['bonus_points'].replace(/,/g, ''), 10);
-    if (curStr && !isNaN(curV) && !isNaN(tgtV) && tgtV > 0) push('Bonus Points', fmtBonusPoints(curStr), fmtBonusPoints(targets['bonus_points']), (curV / tgtV) * 100, 'orange', { etaDays: rateEta(curV, tgtV, rates['bonus_points']), ...pacingFor('bonus_points', targets['bonus_points']) });
-    else miss('Bonus Points', fmtBonusPoints(targets['bonus_points']) || targets['bonus_points'], 'orange');
+    if (curStr && !isNaN(curV) && !isNaN(tgtV) && tgtV > 0) push(tr('common.bonus_points'), fmtBonusPoints(curStr), fmtBonusPoints(targets['bonus_points']), (curV / tgtV) * 100, 'orange', { etaDays: rateEta(curV, tgtV, rates['bonus_points']), ...pacingFor('bonus_points', targets['bonus_points']) });
+    else miss(tr('common.bonus_points'), fmtBonusPoints(targets['bonus_points']) || targets['bonus_points'], 'orange');
   }
   // Adoptions — Gazelle adoption program (count; no rate to project)
   if (targets['adoptions']) {
     const curStr = strOf(stats, 'adoptions');
     const curV = parseInt(curStr.replace(/,/g, ''), 10);
     const tgtV = parseInt(targets['adoptions'].replace(/,/g, ''), 10);
-    if (curStr && !isNaN(curV) && !isNaN(tgtV) && tgtV > 0) push('Adoptions', curStr, targets['adoptions'], (curV / tgtV) * 100, 'teal', pacingFor('adoptions', targets['adoptions']));
-    else miss('Adoptions', targets['adoptions'], 'teal');
+    if (curStr && !isNaN(curV) && !isNaN(tgtV) && tgtV > 0) push(tr('common.adoptions'), curStr, targets['adoptions'], (curV / tgtV) * 100, 'teal', pacingFor('adoptions', targets['adoptions']));
+    else miss(tr('common.adoptions'), targets['adoptions'], 'teal');
   }
   // Snatched — Gazelle
   if (targets['snatched']) {
     const curStr = strOf(stats, 'snatched');
     const curV = parseInt(curStr.replace(/,/g, ''), 10);
     const tgtV = parseInt(targets['snatched'].replace(/,/g, ''), 10);
-    if (curStr && !isNaN(curV) && !isNaN(tgtV) && tgtV > 0) push('Snatched', curStr, targets['snatched'], (curV / tgtV) * 100, 'amber', pacingFor('snatched', targets['snatched']));
-    else miss('Snatched', targets['snatched'], 'amber');
+    if (curStr && !isNaN(curV) && !isNaN(tgtV) && tgtV > 0) push(tr('common.snatched'), curStr, targets['snatched'], (curV / tgtV) * 100, 'amber', pacingFor('snatched', targets['snatched']));
+    else miss(tr('common.snatched'), targets['snatched'], 'amber');
   }
 
   // Any other key targets a merged stat field directly (set from the manual
@@ -825,17 +824,21 @@ const KNOWN_TARGET_KEYS = new Set([
 function targetEtaChip(r: TgtRow): string {
   if (appSettings.show_target_etas === false) return '';
   if (r.etaDays == null || !(r.etaDays > 0)) return '';
-  const prefix = r.etaExact ? 'in' : '≈';
-  const title = r.etaApprox ? ' title="Assumes continuous seeding"' : '';
-  return ` <span class="target-eta"${title}>${prefix} ${esc(fmtEtaDays(r.etaDays))}</span>`;
+  const eta = fmtEtaDays(r.etaDays);
+  const title = r.etaApprox ? ` title="${th('grid.assumes_continuous_seeding')}"` : '';
+  return ` <span class="target-eta"${title}>${r.etaExact ? th('common.in', { time: eta }) : `≈ ${esc(eta)}`}</span>`;
 }
 
 /** Eye-with-a-slash mark for a requirement this tracker's API can't report. */
 const UNAVAIL_ICON = unavailEyeSvg('target-unavail-icon');
 
-const UNAVAIL_TIP = 'Not reported by this tracker’s API. The requirement still applies.';
+const unavailTip = () => tr('grid.not_reported_by_this_trackers');
 
-const ESTIMATE_TIP = 'Estimated from your torrent client, usually too high. Check the tracker.';
+const estimateTip = () => tr('grid.estimated_from_your_torrent_client');
+
+const needs = (r: TgtRow, required: number) => tr('grid.needs', { rate: fmtGoalRate(r.key ?? '', required) });
+const paceBits = (r: TgtRow, required: number, rate: number) =>
+  `${needs(r, required)} · ${tr('grid.doing', { rate: fmtGoalRate(r.key ?? '', rate) })}`;
 
 /** Compact on-track/behind/overdue/neutral chip after a dated row's ETA
  *  chip — gated by show_goal_chips (default on). "done" rows render nothing
@@ -846,22 +849,22 @@ function goalChip(r: TgtRow, settings: AppSettings): string {
   const p = r.pacing;
   if (!p || p.state === 'done') return '';
   const due = r.deadline ? fmtDueDate(r.deadline) : '';
-  const rateBits = () => `needs ${fmtGoalRate(r.key ?? '', p.required)} · doing ${fmtGoalRate(r.key ?? '', p.rate)}${due ? ` · due ${due}` : ''}`;
+  const rateBits = () => paceBits(r, p.required, p.rate) + (due ? ` · ${tr('grid.due', { date: due })}` : '');
 
   switch (p.state) {
     case 'on_track':
-      return ` <span class="goal-chip goal-chip--ontrack" title="${esc(rateBits())}">on track</span>`;
+      return ` <span class="goal-chip goal-chip--ontrack" title="${esc(rateBits())}">${th('grid.on_track')}</span>`;
     case 'behind':
-      return ` <span class="goal-chip goal-chip--behind" title="${esc(rateBits())}">behind</span>`;
+      return ` <span class="goal-chip goal-chip--behind" title="${esc(rateBits())}">${th('grid.behind')}</span>`;
     case 'overdue':
-      return ` <span class="goal-chip goal-chip--overdue" title="${esc(due ? `was due ${due}` : 'overdue')}">overdue</span>`;
+      return ` <span class="goal-chip goal-chip--overdue" title="${esc(due ? tr('grid.was_due', { date: due }) : tr('grid.overdue'))}">${th('grid.overdue')}</span>`;
     case 'no_rate':
     case 'ratio_info': {
       if (!due) return '';
       const tip = p.state === 'ratio_info' && p.neededUploadGiB > 0
-        ? `needs +${fmtGib(p.neededUploadGiB)} upload · due ${due}`
-        : `due ${due}`;
-      return ` <span class="goal-chip goal-chip--neutral" title="${esc(tip)}">by ${esc(due)}</span>`;
+        ? `${tr('grid.needs_upload', { amount: fmtGib(p.neededUploadGiB) })} · ${tr('grid.due', { date: due })}`
+        : tr('grid.due', { date: due });
+      return ` <span class="goal-chip goal-chip--neutral" title="${esc(tip)}">${th('grid.by', { date: due })}</span>`;
     }
     default:
       return '';
@@ -881,20 +884,20 @@ function goalPacingLine(r: TgtRow, settings: AppSettings): string {
   let text = '';
   switch (p.state) {
     case 'on_track':
-      text = `needs ${fmtGoalRate(r.key ?? '', p.required)} · doing ${fmtGoalRate(r.key ?? '', p.rate)} · on track${due ? ` (≈ ${due})` : ''}`;
+      text = `${paceBits(r, p.required, p.rate)} · ${tr('grid.on_track')}${due ? ` (≈ ${due})` : ''}`;
       break;
     case 'behind':
-      text = `behind: needs ${fmtGoalRate(r.key ?? '', p.required)}, doing ${fmtGoalRate(r.key ?? '', p.rate)}`;
+      text = tr('grid.behind_line', { required: fmtGoalRate(r.key ?? '', p.required), rate: fmtGoalRate(r.key ?? '', p.rate) });
       break;
     case 'overdue':
-      text = due ? `overdue, was due ${due}` : 'overdue';
+      text = due ? tr('grid.overdue_since', { date: due }) : tr('grid.overdue');
       break;
     case 'no_rate':
-      text = `needs ${fmtGoalRate(r.key ?? '', p.required)}${due ? ` · by ${due}` : ''}`;
+      text = needs(r, p.required) + (due ? ` · ${tr('grid.by', { date: due })}` : '');
       break;
     case 'ratio_info':
-      if (p.neededUploadGiB > 0) text = `needs +${fmtGib(p.neededUploadGiB)} upload${due ? ` · by ${due}` : ''}`;
-      else if (due) text = `by ${due}`;
+      if (p.neededUploadGiB > 0) text = tr('grid.needs_upload', { amount: fmtGib(p.neededUploadGiB) }) + (due ? ` · ${tr('grid.by', { date: due })}` : '');
+      else if (due) text = tr('grid.by', { date: due });
       break;
   }
   return text ? `<div class="target-goal-line">${esc(text)}</div>` : '';
@@ -923,22 +926,22 @@ export function countRowsFor(g: GroupDef | undefined, stats: TrackerStatsRespons
 
 /** A rank's any_of alternatives: one column of rows each, "or" between. */
 export const anyOfBlock = (alts: string[]): string => `<div class="anyof-wrap">
-    <div class="anyof-label">One of</div>
+    <div class="anyof-label">${th('common.one_of')}</div>
     ${alts.map(a => `<div class="anyof-alt">${a}</div>`).join('<div class="anyof-or">or</div>')}
   </div>`;
 
 export const renderTargetRow = (r: TgtRow, settings: AppSettings = appSettings, mode: 'chip' | 'full' = 'chip'): string => {
-  if (r.unavailable) return `<div class="target-row target-row--unavail" title="${esc(UNAVAIL_TIP)}">
+  if (r.unavailable) return `<div class="target-row target-row--unavail" title="${esc(unavailTip())}">
   <div class="target-header">
     <span class="target-lbl">${esc(r.label)}</span>
-    <span class="target-vals target-vals--unavail">${UNAVAIL_ICON}<span class="target-unavail-txt">Not available</span> <span class="tgt">/ ${esc(r.tgt)}</span></span>
+    <span class="target-vals target-vals--unavail">${UNAVAIL_ICON}<span class="target-unavail-txt">${th('common.not_available')}</span> <span class="tgt">/ ${esc(r.tgt)}</span></span>
   </div>
   <div class="progress-track progress-track--unavail"></div>
 </div>`;
   return `<div class="target-row">
   <div class="target-header">
     <span class="target-lbl">${esc(r.label)}</span>
-    <span class="target-vals"${r.estimated ? ` title="${esc(ESTIMATE_TIP)}"` : ''}>${r.estimated ? '≈ ' : ''}${esc(r.cur)} <span class="tgt">/ ${esc(r.tgt)}</span>${targetEtaChip(r)}${mode === 'chip' ? goalChip(r, settings) : ''}</span>
+    <span class="target-vals"${r.estimated ? ` title="${esc(estimateTip())}"` : ''}>${r.estimated ? '≈ ' : ''}${esc(r.cur)} <span class="tgt">/ ${esc(r.tgt)}</span>${targetEtaChip(r)}${mode === 'chip' ? goalChip(r, settings) : ''}</span>
   </div>
   <div class="progress-track"><div class="progress-fill ${r.color}" style="width:${r.pct.toFixed(1)}%"></div></div>
   ${mode === 'full' ? goalPacingLine(r, settings) : ''}
@@ -984,7 +987,7 @@ export function buildTargets(
   // Quick-edit pencil — opens the dashboard targets popover. Hidden for
   // trackers without def groups (nothing to load from).
   const pencil = hasGroups
-    ? `<button type="button" class="btn btn-ghost btn-icon btn-sm targets-edit-btn" title="Edit targets"
+    ? `<button type="button" class="btn btn-ghost btn-icon btn-sm targets-edit-btn" title="${th('common.edit_targets')}"
         data-focus-key="targets:${esc(tracker.id)}" data-focus-then="expand:${esc(tracker.id)} card-name:${esc(tracker.id)}"
         data-click="openTargetsPopover" data-id="${esc(tracker.id)}" data-stop>
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -1046,7 +1049,7 @@ export function buildTargets(
         bestAltUnprojectable = unproj;
       }
     }
-    if (!anyUnmet && altMet) return `<span class="targets-eta targets-eta--ready">Eligible now</span>`;
+    if (!anyUnmet && altMet) return `<span class="targets-eta targets-eta--ready">${th('grid.eligible_now')}</span>`;
     if (!altMet) {
       if (bestAltEta !== Infinity) maxEta = Math.max(maxEta, bestAltEta);
       else unmetUnprojectable = true; // no alternative can be projected
@@ -1064,13 +1067,13 @@ export function buildTargets(
     if (tracker.target_group) {
       const desc = targetGroupDef?.requirements?.description ?? '';
       return `<div style="font-size:11px;color:var(--text3);font-style:italic">
-        ${desc ? `${esc(desc)}<br>` : ''}No user reachable targets</div>`;
+        ${desc ? `${esc(desc)}<br>` : ''}${th('grid.no_reachable_targets')}</div>`;
     }
-    return `<div style="font-size:11px;color:var(--text3);font-style:italic">No targets set</div>`;
+    return `<div style="font-size:11px;color:var(--text3);font-style:italic">${th('grid.no_targets_set')}</div>`;
   })();
 
   return `<div class="exp-targets">
-    <div class="exp-section-title" style="margin-bottom:${(groupBadgeHtml || promoEtaHtml) ? '4px' : '8px'}">Targets${pencil}${promoEtaHtml}</div>
+    <div class="exp-section-title" style="margin-bottom:${(groupBadgeHtml || promoEtaHtml) ? '4px' : '8px'}">${th('grid.targets')}${pencil}${promoEtaHtml}</div>
     ${groupBadgeHtml}
     ${rows.map(r => renderTargetRow(r, settings, mode)).join('')}
     ${anyOfHtml}
@@ -1083,15 +1086,15 @@ export function buildTargets(
  *  STALE DATA RULE: an ok=false response with stored fields gets a dimmed
  *  offline dot (with error tooltip) — the stats themselves stay rendered. */
 export function makeSdot(tracker: Tracker, stats: TrackerStatsResponse | undefined): string {
-  if (isOff(tracker)) return `<div class="sdot amber" title="${tracker.retired ? 'Shut down' : 'Disabled'}"></div>`;
+  if (isOff(tracker)) return `<div class="sdot amber" title="${tracker.retired ? th('grid.shut_down') : th('common.disabled')}"></div>`;
   // A manual tracker is healthy once it has numbers and waiting before that.
   // It can never be "missing a key", and the amber no-key dot below would
   // otherwise mark a perfectly complete tracker as needing attention forever.
   if (tracker.type === MANUAL_TYPE) {
     const hasFields = Object.keys(stats?.fields ?? {}).length > 0;
     return hasFields
-      ? `<div class="sdot green" title="Entered by hand"></div>`
-      : `<div class="sdot amber" title="No stats entered yet"></div>`;
+      ? `<div class="sdot green" title="${th('common.entered_by_hand')}"></div>`
+      : `<div class="sdot amber" title="${th('grid.no_stats_entered_yet')}"></div>`;
   }
   if (!tracker.has_key && usesAPIKey(tracker)) return `<div class="sdot amber"></div>`;
   if (!stats) return `<div class="sdot amber pulse"></div>`;
@@ -1159,11 +1162,11 @@ function wireDragHandle(el: HTMLElement): void {
   // see. The handle stays visible but says why it's inert.
   if (!customOrderActive()) {
     handle.classList.add('is-disabled');
-    handle.title = 'Switch Order to “My order” to drag';
+    handle.title = tr('grid.switch_order_to_my_order');
     return;
   }
   handle.classList.remove('is-disabled');
-  handle.title = 'Drag to reorder';
+  handle.title = tr('grid.drag_to_reorder');
   handle.addEventListener('mousedown', () => { el.draggable = true; });
   handle.addEventListener('mouseleave', () => { if (!dragSrcId) el.draggable = false; });
 }

@@ -10,6 +10,7 @@
 //     (remembered per tracker) — never from the group you're leaving, so
 //     switching group → manual gives a clean slate rather than the group's
 //     numbers masquerading as your own.
+import { tr, th } from '../i18n/i18n';
 import type { Tracker, TrackerGroupMap } from '../types';
 import * as api from '../api';
 import { esc } from '../utils/format';
@@ -72,7 +73,7 @@ function ensureEl(): HTMLDivElement {
   el.id = 'targets-popover';
   el.className = 'targets-popover';
   el.setAttribute('role', 'dialog');
-  el.setAttribute('aria-label', 'Edit targets');
+  el.setAttribute('aria-label', tr('common.edit_targets'));
   el.style.display = 'none';
   el.addEventListener('mousedown', e => e.stopPropagation());
   el.addEventListener('click', e => e.stopPropagation());
@@ -114,31 +115,31 @@ export function openTargetsPopover(trackerId: string, anchor: HTMLElement): void
   const liveGroup = strOf(statsCache[trackerId], 'group');
   const startManual = !t.target_group;
   el.innerHTML = `
-    <div class="targets-popover-title">Edit targets</div>
-    <label class="form-label" style="font-size:11px" for="targets-popover-select">Load from group</label>
+    <div class="targets-popover-title">${th('common.edit_targets')}</div>
+    <label class="form-label" style="font-size:11px" for="targets-popover-select">${th('targetsPopover.load_from_group')}</label>
     <select class="form-input" id="targets-popover-select" style="margin:4px 0 10px">
-      <option value="">Manual</option>
+      <option value="">${th('common.manual')}</option>
       ${groups.map(g => {
         const isCurrent = !!liveGroup && g.name === liveGroup;
         const style = isCurrent ? ' style="color:var(--amber)"' : '';
-        const label = isCurrent ? `★ ${esc(g.name)} (current)` : esc(g.name);
+        const label = isCurrent ? tr('common.current', { name: g.name }) : esc(g.name);
         return `<option value="${esc(g.name)}"${style} ${g.name === t.target_group ? 'selected' : ''}>${label}</option>`;
       }).join('')}
     </select>
     <div id="targets-popover-groupgoal" class="targets-popover-groupgoal" style="display:${startManual ? 'none' : 'flex'}">
-      <span class="target-edit-label">Goal date <span class="targets-popover-groupgoal-hint">(whole group)</span></span>
+      <span class="target-edit-label">${th('common.goal_date')} <span class="targets-popover-groupgoal-hint">${th('common.whole_group')}</span></span>
       ${goalDateControlHtml('group', commonDeadline(t.target_group ? t.target_deadlines : undefined))}
     </div>
     <div id="targets-popover-manual" style="display:${startManual ? 'block' : 'none'}">
       <div id="targets-popover-rows" class="targets-popover-rows"></div>
       <div class="targets-popover-add">
         <select class="form-input" id="targets-popover-add-select"></select>
-        <button type="button" class="btn btn-ghost btn-sm" id="targets-popover-add-btn">+ Add</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="targets-popover-add-btn">${th('targetsPopover.add')}</button>
       </div>
     </div>
     <div class="targets-popover-actions">
-      <button type="button" class="btn btn-ghost btn-sm" id="targets-popover-cancel">Cancel</button>
-      <button type="button" class="btn btn-primary btn-sm" id="targets-popover-apply">Apply</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="targets-popover-cancel">${th('common.cancel')}</button>
+      <button type="button" class="btn btn-primary btn-sm" id="targets-popover-apply">${th('targetsPopover.apply')}</button>
     </div>`;
 
   const sel = el.querySelector('#targets-popover-select') as HTMLSelectElement;
@@ -233,7 +234,7 @@ function rowHtml(key: string, value: string, deadline: string): string {
     <span class="target-edit-label" title="${esc(spec.hint ?? '')}">${esc(spec.label)}</span>
     <input class="form-input" type="text" data-target-input placeholder="${esc(spec.placeholder)}" value="${esc(value)}"/>
     ${goalDateControlHtml(key, deadline)}
-    <button type="button" class="btn btn-ghost btn-icon btn-sm target-edit-remove" data-remove="${esc(key)}" title="Remove target">&times;</button>
+    <button type="button" class="btn btn-ghost btn-icon btn-sm target-edit-remove" data-remove="${esc(key)}" title="${th('targetsPopover.remove_target')}">&times;</button>
     <span class="target-edit-err" data-target-err hidden></span>
   </div>`;
 }
@@ -295,7 +296,7 @@ async function applyTargetsPopover(): Promise<void> {
   let payload;
   if (!groupName) {
     if (!normalizeAllRows()) {
-      _deps.toast('Fix the highlighted value first', 'error');
+      _deps.toast(tr('common.fix_the_highlighted_value_first'), 'error');
       return;
     }
     // "— manual —": replace targets with the builder rows and clear the group.
@@ -323,10 +324,10 @@ async function applyTargetsPopover(): Promise<void> {
   if (btn) btn.disabled = false;
   if (ok) {
     closeTargetsPopover();
-    _deps.toast(groupName ? `Targets loaded from ${groupName}` : 'Manual targets saved', 'success');
+    _deps.toast(groupName ? tr('targetsPopover.targets_loaded_from', { groupName }) : tr('targetsPopover.manual_targets_saved'), 'success');
     await _deps.loadTrackers(); // re-renders the row/card with fresh targets
     _deps.afterApply?.();        // live-update an open Tracker Detail page
   } else {
-    _deps.toast('Failed to update targets', 'error');
+    _deps.toast(tr('targetsPopover.failed_to_update_targets'), 'error');
   }
 }

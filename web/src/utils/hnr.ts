@@ -2,6 +2,7 @@
 // looking at now. The server decides "now" (internal/stats/hnr.go): while a
 // tracker reports open ones, or for a set number of days after a lifetime
 // count goes up. The number itself stays red whenever it is above zero.
+import { tr, tn } from '../i18n/i18n';
 import type { AppSettings, TrackerStatsResponse } from '../types';
 import { fieldOf, numOf } from '../state';
 
@@ -23,8 +24,8 @@ export function hnrView(stats: TrackerStatsResponse | undefined, settings: AppSe
   const on = settings.highlight_hnr !== false;
   const days = settings.hnr_highlight_days || 7;
   const tip: string[] = [];
-  if (active !== null) tip.push(`${active} active of ${total ?? 0} in total`);
-  if (rise) tip.push(`${rise} new in the last ${days} day${days === 1 ? '' : 's'}`);
+  if (active !== null) tip.push(tr('hnr.active_of_in_total', { active, total: total ?? 0 }));
+  if (rise) tip.push(tn('hnr.new_in_the_last_days', days, { rise }));
   return {
     total,
     active,
@@ -37,5 +38,5 @@ export function hnrView(stats: TrackerStatsResponse | undefined, settings: AppSe
 /** The count, with the open ones after it where the tracker reports them. */
 export function hnrText(v: HnRView): string {
   const n = String(v.total ?? 0);
-  return v.active !== null ? `${n} (${v.active} active)` : n;
+  return v.active !== null ? tr('hnr.active', { n, active: v.active }) : n;
 }

@@ -2,8 +2,10 @@
 // its live preview, config export and backups, the update check, allowed
 // hosts, and saving the settings as they change. The tracker panel is in
 // trackerPanel.ts and the account section in accountSettings.ts.
+import { tr, th, thn, tn, intlLocale } from '../i18n/i18n';
 import type { AppSettings, GroupDef, UpdateStatus } from '../types';
 import * as api from '../api';
+import { LOCALES } from '../i18n/locales';
 import { eventGlobeSvg } from '../utils/icons';
 import { esc, fmtBytes, fmtEtaDays, fmtTrackerName, safeColor } from '../utils/format';
 import { idOf, registerActions } from '../utils/actions';
@@ -51,7 +53,7 @@ function renderThemeGrid(currentThemeId: string) {
   const container = document.getElementById('s-theme-grid');
   if (!container) return;
 
-  container.innerHTML = '<span style="font-size:12px;color:var(--text3);font-style:italic">Loading themes…</span>';
+  container.innerHTML = `<span style="font-size:12px;color:var(--text3);font-style:italic">${th('settingsPage.loading_themes')}</span>`;
 
   api.fetchThemes().then(({ ok, data }) => {
     if (!ok || !data.length) return;
@@ -87,6 +89,18 @@ export function selectTheme(themeId: string) {
   });
   // Live preview
   api.applyTheme(themeId);
+}
+
+/** The languages to choose from. One stored but not on offer (removed since, or
+ *  the test one) is listed by its tag, so opening Settings doesn't change it. */
+function fillLanguages(current: string): void {
+  const select = document.getElementById('s-language') as HTMLSelectElement | null;
+  if (!select) return;
+  const known = Object.entries(LOCALES).map(([tag, l]): [string, string] => [tag, l.name]);
+  if (current && !(current in LOCALES)) known.push([current, current]);
+  select.innerHTML = [['', tr('settings.language.auto')], ...known]
+    .map(([tag, name]) => `<option value="${esc(tag)}">${esc(name)}</option>`).join('');
+  select.value = current;
 }
 
 // ── Theme / display live preview ──────────────────────────────────────────────
@@ -155,11 +169,11 @@ export function renderThemePreview(): void {
   if (!card) return;
   const s = previewSettings();
 
-  const nameTxt    = fmtTrackerName('Tracker Name', 'TrN', s.tracker_name_mode || 'name');
+  const nameTxt    = fmtTrackerName(tr('settingsPage.tracker_name'), 'TrN', s.tracker_name_mode || 'name');
   const groupBadge = renderGroupBadge(PREVIEW_GROUP, 'Elite', s, 'badge-group');
   // Generic dummy username — matches the app's card-user styling (this is a
   // public app, so no real username here).
-  const username   = renderUsername('Username', PREVIEW_GROUP, s, 'card-username private-blur');
+  const username   = renderUsername(tr('common.username'), PREVIEW_GROUP, s, 'card-username private-blur');
   const dot = (src: 'api' | 'scrape') =>
     s.show_stat_sources ? `<span class="stat-src stat-src--${src}" style="margin-left:5px"></span>` : '';
   const eta = (days: number) =>
@@ -176,12 +190,12 @@ export function renderThemePreview(): void {
   const rate = (text: string) =>
     s.show_rate_hovers === false ? '' : ` title="${esc(text)}"`;
   const flags =
-    (s.show_unread_mail !== false ? '<span class="unread-flag" title="Unread mail"><i class="fas fa-envelope"></i></span>' : '') +
-    (s.show_unread_notifications !== false ? '<span class="unread-flag" title="Unread notifications"><i class="fas fa-bell"></i></span>' : '');
+    (s.show_unread_mail !== false ? `<span class="unread-flag" title="${th('common.unread_mail')}"><i class="fas fa-envelope"></i></span>` : '') +
+    (s.show_unread_notifications !== false ? `<span class="unread-flag" title="${th('common.unread_notifications')}"><i class="fas fa-bell"></i></span>` : '');
   // Green under 1, otherwise red unless the user has turned the highlight off.
   const hnrColor = s.highlight_hnr === false ? 'text3' : 'red';
   const rulesLine = s.show_tracker_rules === false ? ''
-    : `<div class="card-rules" style="margin-top:10px"><i class="fas fa-scale-balanced"></i><span>Ratio ≥ 1.0 · Seed ≥ 14 days · Login every 90 days</span></div>`;
+    : `<div class="card-rules" style="margin-top:10px"><i class="fas fa-scale-balanced"></i><span>${th('settingsPage.ratio_1_0_seed_14')}</span></div>`;
 
   card.innerHTML = `
     <div class="theme-preview-head">
@@ -191,7 +205,7 @@ export function renderThemePreview(): void {
         ${esc(nameTxt)}
         ${flags}
       </span>
-      <span class="badge-membership" title="Account age">6M 5W 4D</span>
+      <span class="badge-membership" title="${th('settingsPage.account_age')}">6M 5W 4D</span>
     </div>
     <div class="card-user" style="margin-bottom:8px">
       ${username}
@@ -199,49 +213,49 @@ export function renderThemePreview(): void {
     </div>
     <div class="exp-event-banner" style="margin:8px 0 0">
       ${PREVIEW_EVENT_ICON}
-      <span class="exp-event-text">Global Freeleech</span>
-      <span class="exp-event-ends">ends in 2d 4h</span>
+      <span class="exp-event-text">${th('settingsPage.global_freeleech')}</span>
+      <span class="exp-event-ends">${th('settingsPage.ends_in_2d_4h')}</span>
     </div>
     <div class="theme-preview-stats" style="margin-top:10px">
-      <div class="stat-item"${rate('≈ 24.6 GiB per day')}><div class="stat-label">Uploaded</div><div class="stat-value green">${displaySize('8.24 TB', s)}${dot('api')}</div></div>
-      <div class="stat-item"><div class="stat-label">Ratio</div><div class="stat-value red">2.41${dot('api')}</div></div>
-      <div class="stat-item"><div class="stat-label">Buffer</div><div class="stat-value blue">${displaySize('3.10 TB', s)}${dot('scrape')}</div></div>
-      <div class="stat-item"><div class="stat-label">Avg Seed Time</div><div class="stat-value pink">88d${dot('scrape')}</div></div>
-      <div class="stat-item"${rate('≈ 3,423 per day')}><div class="stat-label">Bonus</div><div class="stat-value orange">14,208${dot('api')}</div></div>
-      <div class="stat-item"><div class="stat-label">Hit &amp; Runs</div><div class="stat-value ${hnrColor}">2${dot('scrape')}</div></div>
+      <div class="stat-item"${rate(tr('format.per_day', { amount: '24.6 GiB' }))}><div class="stat-label">${th('common.uploaded')}</div><div class="stat-value green">${displaySize('8.24 TB', s)}${dot('api')}</div></div>
+      <div class="stat-item"><div class="stat-label">${th('common.ratio')}</div><div class="stat-value red">2.41${dot('api')}</div></div>
+      <div class="stat-item"><div class="stat-label">${th('common.buffer')}</div><div class="stat-value blue">${displaySize('3.10 TB', s)}${dot('scrape')}</div></div>
+      <div class="stat-item"><div class="stat-label">${th('common.avg_seed_time')}</div><div class="stat-value pink">88d${dot('scrape')}</div></div>
+      <div class="stat-item"${rate(tr('format.per_day', { amount: (3423).toLocaleString(intlLocale()) }))}><div class="stat-label">${th('common.bonus')}</div><div class="stat-value orange">14,208${dot('api')}</div></div>
+      <div class="stat-item"><div class="stat-label">${th('common.hit_and_runs')}</div><div class="stat-value ${hnrColor}">2${dot('scrape')}</div></div>
     </div>
     <div class="targets-section" style="margin-top:10px">
       <div class="target-row">
         <div class="target-header">
-          <span class="target-lbl">Ratio target</span>
+          <span class="target-lbl">${th('settingsPage.ratio_target')}</span>
           <span class="target-vals">2.41 <span class="tgt">/ 3.00</span>${eta(44)}</span>
         </div>
         <div class="progress-track"><div class="progress-fill green" style="width:80%"></div></div>
       </div>
       <div class="target-row">
         <div class="target-header">
-          <span class="target-lbl">Seed time</span>
-          <span class="target-vals">88d <span class="tgt">/ 120d</span>${eta(32)}${chip('ontrack', 'on track')}</span>
+          <span class="target-lbl">${th('settingsPage.seed_time')}</span>
+          <span class="target-vals">88d <span class="tgt">/ 120d</span>${eta(32)}${chip('ontrack', tr('grid.on_track'))}</span>
         </div>
         <div class="progress-track"><div class="progress-fill amber" style="width:43%"></div></div>
       </div>
       <div class="target-row">
         <div class="target-header">
-          <span class="target-lbl">Upload target</span>
-          <span class="target-vals">${displaySize('1.8 TB', s)} <span class="tgt">/ ${displaySize('10 TB', s)}</span>${eta(852)}${chip('behind', 'behind')}</span>
+          <span class="target-lbl">${th('settingsPage.upload_target')}</span>
+          <span class="target-vals">${displaySize('1.8 TB', s)} <span class="tgt">/ ${displaySize('10 TB', s)}</span>${eta(852)}${chip('behind', tr('grid.behind'))}</span>
         </div>
         <div class="progress-track"><div class="progress-fill red" style="width:18%"></div></div>
-        ${pacing(`behind: needs ${esc(displaySize('96.4 GB', s))}/day, doing ${esc(displaySize('24.6 GB', s))}/day`)}
+        ${pacing(th('grid.behind_line', { required: `${displaySize('96.4 GB', s)}/day`, rate: `${displaySize('24.6 GB', s)}/day` }))}
       </div>
     </div>
     ${rulesLine}
     <div class="theme-preview-actions">
-      <span class="btn btn-primary btn-sm" role="presentation">Refresh</span>
-      <span class="btn btn-ghost btn-sm" role="presentation">Details</span>
-      <span class="btn btn-danger btn-sm" role="presentation">Remove</span>
+      <span class="btn btn-primary btn-sm" role="presentation">${th('settingsPage.refresh')}</span>
+      <span class="btn btn-ghost btn-sm" role="presentation">${th('common.details')}</span>
+      <span class="btn btn-danger btn-sm" role="presentation">${th('common.remove')}</span>
       <span class="theme-preview-srcs">
-        <span class="stat-src stat-src--api"></span>API
-        <span class="stat-src stat-src--scrape" style="margin-left:8px"></span>Scrape
+        <span class="stat-src stat-src--api"></span>${th('settingsPage.api')}
+        <span class="stat-src stat-src--scrape" style="margin-left:8px"></span>${th('common.scrape')}
       </span>
     </div>`;
 }
@@ -316,18 +330,18 @@ export async function confirmExportConfig(): Promise<void> {
   URL.revokeObjectURL(url);
 
   cancelExportConfirm();
-  _sd?.toast('Backup downloaded. Keep it private.', 'success');
+  _sd?.toast(tr('settingsPage.backup_downloaded_keep_it_private'), 'success');
 }
 
 function exportErrorText(res: Extract<api.ConfigExportResult, { ok: false }>): string {
   if (res.error === 'locked') {
     const mins = Math.ceil((res.retryAfter ?? 0) / 60);
-    return `Too many failed attempts. Try again in ${mins} minute${mins === 1 ? '' : 's'}.`;
+    return tn('settingsPage.too_many_failed_attempts_try', mins);
   }
-  if (res.error === 'totp_invalid') return 'That authenticator code is not valid.';
-  if (res.status === 401) return 'That password is not correct.';
-  if (res.status === 0) return 'Could not reach Yata.';
-  return 'Could not export the configuration.';
+  if (res.error === 'totp_invalid') return tr('settingsPage.that_authenticator_code_is_not');
+  if (res.status === 401) return tr('common.that_password_is_not_correct');
+  if (res.status === 0) return tr('settingsPage.could_not_reach_yata');
+  return tr('settingsPage.could_not_export_the_configuration');
 }
 
 // ── Config backups (Settings → General → Data) ───────────────────────────────
@@ -340,21 +354,21 @@ export async function renderBackupList(): Promise<void> {
   if (!ok) { el.textContent = ''; return; }
   const list = data.backups ?? [];
   if (!list.length) {
-    el.innerHTML = `<span style="font-style:italic">No backups yet.</span>`;
+    el.innerHTML = `<span style="font-style:italic">${th('settingsPage.no_backups_yet')}</span>`;
     return;
   }
   const rows = list.slice(0, 10).map(b =>
-    `<div>${esc(b.name)} <span style="color:var(--text3)">· ${fmtBytes(b.size)} · ${new Date(b.mod_time * 1000).toLocaleString()}</span></div>`
+    `<div>${esc(b.name)} <span style="color:var(--text3)">· ${fmtBytes(b.size)} · ${new Date(b.mod_time * 1000).toLocaleString(intlLocale())}</span></div>`
   ).join('');
   el.innerHTML =
-    `<div style="margin-bottom:5px;color:var(--text2)">${list.length} backup${list.length > 1 ? 's' : ''} in <code>${esc(data.dir)}</code></div>${rows}`;
+    `<div style="margin-bottom:5px;color:var(--text2)">${thn('settingsPage.backups_in', list.length, { dir: data.dir })}</div>${rows}`;
 }
 
 /** Create an on-demand backup now, then refresh the list. */
 export async function backupNow(): Promise<void> {
   const { ok } = await api.createBackup();
-  if (ok) { _sd?.toast('Backup created', 'success'); await renderBackupList(); }
-  else _sd?.toast('Backup failed', 'error');
+  if (ok) { _sd?.toast(tr('settingsPage.backup_created'), 'success'); await renderBackupList(); }
+  else _sd?.toast(tr('settingsPage.backup_failed'), 'error');
 }
 
 // ── Version / update check (General tab) ─────────────────────────────────────
@@ -368,7 +382,7 @@ export function renderUpdateStatus(s: UpdateStatus, checked: boolean): void {
     if (!badge) continue;
     if (comp.update_available) {
       badge.className = 'ver-badge out';
-      badge.textContent = 'update available';
+      badge.textContent = tr('settingsPage.update_available');
       // Two updates of the definitions can have the same date.
       if (comp.latest !== comp.current) {
         const to = document.createElement('span');
@@ -379,7 +393,7 @@ export function renderUpdateStatus(s: UpdateStatus, checked: boolean): void {
     } else if (checked && comp.latest) {
       badge.className = 'ver-badge ok';
       const held = id === 'defs' ? s.definitions?.changes.held?.length : 0;
-      badge.textContent = held ? `up to date; ${held} need${held === 1 ? 's' : ''} a newer Yata` : 'up to date';
+      badge.textContent = held ? tn('settingsPage.up_to_date_need_a', held) : tr('settingsPage.up_to_date');
     } else {
       badge.className = 'ver-badge';
       badge.textContent = '';
@@ -388,7 +402,7 @@ export function renderUpdateStatus(s: UpdateStatus, checked: boolean): void {
   const open = document.getElementById('s-update-open');
   if (open) {
     open.hidden = !s.app.update_available && !s.definitions?.update_available;
-    open.textContent = s.app.update_available ? 'What’s new' : 'See the new definitions';
+    open.textContent = s.app.update_available ? tr('common.whats_new') : tr('settingsPage.see_the_new_definitions');
   }
   // Build identity. Both rows stay hidden on an unstamped build rather than
   // showing an empty value, which reads as a fault rather than as "not
@@ -405,7 +419,7 @@ export function renderUpdateStatus(s: UpdateStatus, checked: boolean): void {
       if (badge) {
         const dirty = s.commit.endsWith('-dirty');
         badge.className = dirty ? 'ver-badge out' : 'ver-badge';
-        badge.textContent = dirty ? 'built from uncommitted changes' : '';
+        badge.textContent = dirty ? tr('settingsPage.built_from_uncommitted_changes') : '';
       }
     }
   }
@@ -414,16 +428,16 @@ export function renderUpdateStatus(s: UpdateStatus, checked: boolean): void {
     builtRow.hidden = !s.build_date;
     if (s.build_date) {
       const d = new Date(s.build_date);
-      setEl('s-ver-built', isNaN(d.getTime()) ? s.build_date : d.toLocaleString());
+      setEl('s-ver-built', isNaN(d.getTime()) ? s.build_date : d.toLocaleString(intlLocale()));
     }
   }
 
   const status = document.getElementById('s-update-status');
   if (status) {
     const notes: string[] = [];
-    if (s.error) notes.push(`Check failed: ${s.error}`);
-    else if (s.checked_at) notes.push(`Last checked ${new Date(s.checked_at * 1000).toLocaleString()}`);
-    if (s.definitions?.error) notes.push(`The published definitions weren't used: ${s.definitions.error}`);
+    if (s.error) notes.push(tr('settingsPage.check_failed', { error: s.error }));
+    else if (s.checked_at) notes.push(tr('settingsPage.last_checked', { when: new Date(s.checked_at * 1000).toLocaleString(intlLocale()) }));
+    if (s.definitions?.error) notes.push(tr('settingsPage.the_published_definitions_werent_used', { error: s.definitions.error }));
     status.textContent = notes.join('. ');
   }
 }
@@ -438,16 +452,16 @@ async function loadUpdateStatus(): Promise<void> {
 export async function checkForUpdates(): Promise<void> {
   const btn = document.getElementById('s-update-check') as HTMLButtonElement | null;
   const status = document.getElementById('s-update-status');
-  if (btn) { btn.disabled = true; btn.textContent = 'Checking…'; }
-  if (status) status.textContent = 'Contacting GitHub…';
+  if (btn) { btn.disabled = true; btn.textContent = tr('common.checking'); }
+  if (status) status.textContent = tr('settingsPage.contacting_github');
   const { ok, data } = await api.runUpdateCheck();
-  if (btn) { btn.disabled = false; btn.textContent = 'Check for updates'; }
+  if (btn) { btn.disabled = false; btn.textContent = tr('common.check_for_updates'); }
   if (ok) {
     renderUpdateStatus(data, true);
     const any = data.app.update_available || data.defs.update_available || data.pathways.update_available;
-    _sd?.toast(any ? 'Updates available' : 'Everything is up to date', any ? 'success' : 'success');
+    _sd?.toast(any ? tr('settingsPage.updates_available') : tr('settingsPage.everything_is_up_to_date'), any ? 'success' : 'success');
   } else {
-    _sd?.toast('Update check failed', 'error');
+    _sd?.toast(tr('settingsPage.update_check_failed'), 'error');
   }
 }
 
@@ -464,11 +478,11 @@ export async function toggleAutoUpdate(): Promise<void> {
     // Queued behind a form save, whose reload may have put the old value back.
     appSettings.update_check_auto = on;
     if (cb) cb.checked = on;
-    _sd.toast(on ? 'Daily update check on' : 'Daily update check off', 'success');
+    _sd.toast(on ? tr('settingsPage.daily_update_check_on') : tr('settingsPage.daily_update_check_off'), 'success');
   } else {
     appSettings.update_check_auto = !on;
     if (cb) cb.checked = !on;
-    _sd.toast('Failed to save the daily update check', 'error');
+    _sd.toast(tr('settingsPage.failed_to_save_the_daily'), 'error');
   }
 }
 
@@ -481,9 +495,9 @@ export function renderAllowedHosts(): void {
   list.innerHTML = hosts.length
     ? hosts.map(h => `<span class="host-chip" data-host="${esc(h)}">
         <span class="host-chip-name">${esc(h)}</span>
-        <button type="button" class="host-chip-x" data-host-remove title="Stop answering to this name" aria-label="Remove ${esc(h)}">&times;</button>
+        <button type="button" class="host-chip-x" data-host-remove title="${th('settingsPage.stop_answering_to_this_name')}" aria-label="${th('settingsPage.remove', { name: h })}">&times;</button>
       </span>`).join('')
-    : `<span class="host-empty">None. IPs and localhost still work.</span>`;
+    : `<span class="host-empty">${th('settingsPage.none_ips_and_localhost_still')}</span>`;
   wireHostList(list);
 }
 
@@ -533,12 +547,12 @@ async function commitAllowedHosts(edit: HostEdits): Promise<boolean> {
   if (ok) {
     renderAllowedHosts();
     _sd.toast(hosts.length
-      ? `Yata will answer to ${hosts.join(', ')}`
-      : 'Hostnames cleared', 'success');
+      ? tr('settingsPage.yata_will_answer_to', { hosts: hosts.join(', ') })
+      : tr('settingsPage.hostnames_cleared'), 'success');
     return true;
   }
   renderAllowedHosts();
-  _sd.toast((data as { error?: string })?.error ?? 'Could not save the hostname list', 'error');
+  _sd.toast((data as { error?: string })?.error ?? tr('settingsPage.could_not_save_the_hostname'), 'error');
   return false;
 }
 
@@ -554,11 +568,11 @@ export async function toggleTrustProxy(): Promise<void> {
   if (ok) {
     appSettings.trust_proxy_headers = on;
     if (cb) cb.checked = on;
-    _sd.toast(on ? 'Proxy headers trusted' : 'Proxy headers ignored', 'success');
+    _sd.toast(on ? tr('settingsPage.proxy_headers_trusted') : tr('settingsPage.proxy_headers_ignored'), 'success');
   } else {
     appSettings.trust_proxy_headers = !on;
     if (cb) cb.checked = !on;
-    _sd.toast('Failed to save proxy header trust', 'error');
+    _sd.toast(tr('settingsPage.failed_to_save_proxy_header'), 'error');
   }
 }
 
@@ -634,6 +648,8 @@ export function openSettingsPage(settings: AppSettings, deps: SettingsDeps) {
   if (refreshInput) refreshInput.value = String(settings.refresh_interval_minutes || 30);
   const quiRefreshInput = document.getElementById('s-qui-refresh') as HTMLInputElement | null;
   if (quiRefreshInput) quiRefreshInput.value = String(settings.qui_refresh_seconds || 10);
+
+  fillLanguages(settings.language ?? '');
 
   // Populate theme grid
   renderThemeGrid(settings.theme ?? '');
@@ -798,6 +814,7 @@ function readSettingsForm(): Partial<AppSettings> {
     duration_format:       (document.querySelector<HTMLInputElement>('input[name="s-duration-format"]:checked')?.value ?? 'ym'),
     size_units:            (document.querySelector<HTMLInputElement>('input[name="s-size-units"]:checked')?.value ?? 'reported'),
     api_only_mode:         isOn('s-api-only-track', false),
+    language:              (document.getElementById('s-language') as HTMLSelectElement | null)?.value ?? '',
     theme:                 _selectedThemeId === 'default' ? '' : _selectedThemeId,
     tracker_name_mode:     (document.querySelector<HTMLInputElement>('input[name="s-name-mode"]:checked')?.value ?? 'name'),
     group_name_style:      (document.querySelector<HTMLInputElement>('input[name="s-group-name-style"]:checked')?.value ?? 'plain'),
@@ -836,13 +853,15 @@ async function saveSettingsNow(deps: SettingsDeps) {
   const btn = document.getElementById('s-save-btn') as HTMLButtonElement | null;
   const changes = _settings.changes(readSettingsForm());
   if (!Object.keys(changes).length) return;
-  if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+  if (btn) { btn.disabled = true; btn.textContent = tr('settingsPage.saving'); }
 
   const { ok, data } = await api.patchSettings(changes);
-  if (btn) { btn.disabled = false; btn.textContent = 'Save Settings'; }
+  if (btn) { btn.disabled = false; btn.textContent = tr('settingsPage.save_settings'); }
   if (ok) {
     _settings.landed(changes);
-    deps.toast('Settings saved', 'success');
+    // Everything on the page is in the old language: draw it all again.
+    if ('language' in changes) { location.reload(); return; }
+    deps.toast(tr('settingsPage.settings_saved'), 'success');
     await deps.loadSettings();
     deps.renderTable();
     deps.renderGrid();
@@ -851,7 +870,7 @@ async function saveSettingsNow(deps: SettingsDeps) {
     // Full-page settings: stay on the page — the toast is the confirmation.
     await deps.drawBars();
   } else {
-    deps.toast((data as { error?: string } | null)?.error ?? 'Failed to save settings', 'error');
+    deps.toast((data as { error?: string } | null)?.error ?? tr('settingsPage.failed_to_save_settings'), 'error');
   }
 }
 

@@ -394,6 +394,8 @@ export interface AppSettings {
   /** How sizes are labelled: 'reported' ("" = each tracker's own label) or
    *  'binary' (always KiB/MiB/GiB/TiB — a relabel, GB already reads as GiB). */
   size_units?: 'reported' | 'binary' | string;
+  /** The page's language, by tag; '' = the browser's. */
+  language?: string;
   api_only_mode: boolean;           // disable all HTML scraping globally
   scrape_interval_minutes: number;  // min 60 — backend enforces
   max_scrapes_per_day: number;      // 0 = unlimited
@@ -852,6 +854,8 @@ export interface PathwayReqProgress {
   met: boolean;
   eta_days: number;   // 0 when met; -1 unknown
   note?: string;
+  /** Names the note, to show it in the user's language. */
+  note_code?: string;
   kind?: string;      // uploaded|seed_size|ratio|seedtime|total_seedtime|uploads|bonus|count|age
   have?: number;
   need?: number;

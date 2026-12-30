@@ -1,5 +1,6 @@
 // utils/format.ts — display formatting helpers
 // All unit formatting lives here. To change display format, edit only this file.
+import { message, type MessageKey, tr, th, tn, intlLocale } from '../i18n/i18n';
 import type { AppSettings, HistoryOutage, StatField } from '../types';
 import { appSettings } from '../state';
 
@@ -9,7 +10,7 @@ import { appSettings } from '../state';
 export function fmtEtaDays(d: number, format?: string): string {
   const days = Math.max(0, Math.round(d));
   if ((format || appSettings.duration_format || 'ym') === 'days') {
-    return `${days} day${days === 1 ? '' : 's'}`;
+    return tn('common.days', days);
   }
   if (days >= 365) {
     const y = Math.floor(days / 365);
@@ -74,7 +75,7 @@ export function fmtBonusPoints(raw: string | number | null | undefined): string 
   if (n === null) return '';
   const sign = n < 0 ? '-' : '';
   const v = Math.abs(n);
-  if (v < 1e7) return sign + Math.floor(v).toLocaleString();
+  if (v < 1e7) return sign + Math.floor(v).toLocaleString(intlLocale());
   const units: [string, number][] = [['T', 1e12], ['B', 1e9], ['M', 1e6]];
   for (const [unit, div] of units) {
     if (v < div) continue;
@@ -84,7 +85,7 @@ export function fmtBonusPoints(raw: string | number | null | undefined): string 
     const factor = 10 ** dp;
     return `${sign}${(Math.floor(scaled * factor) / factor).toFixed(dp)}${unit}`;
   }
-  return sign + Math.floor(v).toLocaleString();
+  return sign + Math.floor(v).toLocaleString(intlLocale());
 }
 
 /** The unabbreviated figure, for the hover text beside fmtBonusPoints.
@@ -92,7 +93,7 @@ export function fmtBonusPoints(raw: string | number | null | undefined): string 
 export function fmtBonusPointsExact(raw: string | number | null | undefined): string {
   const n = parsePoints(raw);
   if (n === null) return '';
-  return `${n.toLocaleString(undefined, { maximumFractionDigits: 2 })} points`;
+  return tr('format.points', { n: n.toLocaleString(intlLocale(), { maximumFractionDigits: 2 }) });
 }
 
 // ── Per-day trend rollovers (hover tooltips on stat values) ────────────────
@@ -122,16 +123,16 @@ const GOAL_SIZE_KEYS = new Set([
  *  unit: GiB/day for size-backed keys (reusing fmtGiBRate), otherwise a
  *  plain count/day — mirrors internal/api/pacing.go's formatGoalRequired. */
 export function fmtGoalRate(key: string, perDay: number): string {
-  if (GOAL_SIZE_KEYS.has(key)) return `${fmtGiBRate(perDay)}/day`;
+  if (GOAL_SIZE_KEYS.has(key)) return tr('format.day', { perDay: fmtGiBRate(perDay) });
   const abs = Math.abs(perDay);
-  const amount = abs >= 10 ? Math.round(perDay).toLocaleString() : perDay.toFixed(1);
-  return `${amount}/day`;
+  const amount = abs >= 10 ? Math.round(perDay).toLocaleString(intlLocale()) : perDay.toFixed(1);
+  return tr('format.day_2', { amount });
 }
 
 /** Format what's still missing from a goal, in its row's own unit. */
 export function fmtGoalAmount(key: string, amount: number): string {
   if (GOAL_SIZE_KEYS.has(key)) return fmtGiBRate(amount);
-  return Math.ceil(amount - 1e-6).toLocaleString(); // a whole number, whatever dividing it did
+  return Math.ceil(amount - 1e-6).toLocaleString(intlLocale()); // a whole number, whatever dividing it did
 }
 
 /** Format a goal deadline (YYYY-MM-DD) as "Dec 31", or with its year when
@@ -142,7 +143,7 @@ export function fmtDueDate(dateStr: string): string {
   if (isNaN(d.getTime())) return dateStr;
   // Most of a year off, a month and day alone could be taken for this year's.
   const far = Math.abs(d.getTime() - Date.now()) > 300 * 86400_000;
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(far ? { year: 'numeric' } : {}), timeZone: 'UTC' });
+  return d.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric', ...(far ? { year: 'numeric' } : {}), timeZone: 'UTC' });
 }
 
 /**
@@ -162,12 +163,12 @@ export function rateTip(
   if (RATE_SIZE_FIELDS.has(field)) {
     amount = fmtGiBRate(r);
   } else if (Math.abs(r) >= 10) {
-    amount = Math.round(r).toLocaleString();
+    amount = Math.round(r).toLocaleString(intlLocale());
   } else {
     amount = r.toFixed(1);
     if (parseFloat(amount) === 0) return ''; // too small to be meaningful
   }
-  return `≈ ${amount} per day`;
+  return tr('format.per_day', { amount });
 }
 
 /** Parse a ratio field that may be numeric OR an "infinite" sentinel — some
@@ -352,31 +353,31 @@ export function safeIconClass(raw: unknown): string {
 /** Map error codes / error_kind values to user-friendly labels */
 export function errLabel(err: string): string {
   const map: Record<string, string> = {
-    no_key:           'API key not configured',
-    no_cookie:        'Session cookie not configured',
-    disabled:         'Tracker is disabled',
-    timeout:          'Connection timed out',
-    connection_error: 'Could not connect',
-    parse_error:      'Could not parse tracker response',
-    api_error:        'Tracker API error',
-    auth_error:       'Authentication failed',
-    session_expired:  'Session cookie expired. Log in again and copy it.',
-    user_id_not_found: 'Not logged in. The session cookie has probably expired.',
-    user_not_found:   'Profile page not found',
-    forbidden:        'Access forbidden. Check the cookie or permissions.',
-    read_error:       'Could not read tracker response',
-    empty_scrape:     'Profile page had no recognisable stats',
-    store_error:      'Local storage error',
-    http_401:         'Invalid API key (401)',
-    http_403:         'Access forbidden (403)',
-    http_404:         'Endpoint not found (404)',
-    http_429:         'Rate limited (429)',
-    http_500:         'Server error (500)',
+    no_key:           tr('format.api_key_not_configured'),
+    no_cookie:        tr('format.session_cookie_not_configured'),
+    disabled:         tr('format.tracker_is_disabled'),
+    timeout:          tr('format.connection_timed_out'),
+    connection_error: tr('format.could_not_connect'),
+    parse_error:      tr('format.could_not_parse_tracker_response'),
+    api_error:        tr('format.tracker_api_error'),
+    auth_error:       tr('format.authentication_failed'),
+    session_expired:  tr('common.session_cookie_expired_log_in'),
+    user_id_not_found: tr('format.not_logged_in_the_session'),
+    user_not_found:   tr('format.profile_page_not_found'),
+    forbidden:        tr('format.access_forbidden_check_the_cookie'),
+    read_error:       tr('format.could_not_read_tracker_response'),
+    empty_scrape:     tr('format.profile_page_had_no_recognisable'),
+    store_error:      tr('format.local_storage_error'),
+    http_401:         tr('format.invalid_api_key_401'),
+    http_403:         tr('format.access_forbidden_403'),
+    http_404:         tr('format.endpoint_not_found_404'),
+    http_429:         tr('format.rate_limited_429'),
+    http_500:         tr('format.server_error_500'),
   };
   if (map[err]) return map[err];
   const m = err.match(/^http_(\d+)$/);
-  if (m) return `HTTP error (${m[1]})`;
-  return `Error: ${err}`;
+  if (m) return tr('format.http_error', { code: m[1] });
+  return tr('format.error', { err });
 }
 
 // ── Absolute timestamps ──────────────────────────────────────────────────────
@@ -402,10 +403,10 @@ export function fmtDay(d: Date): string {
  *  would call twenty minutes ago "today". Past a month, the date. */
 export function fmtAgo(unixSec: number): string {
   const s = Math.max(0, Math.floor(Date.now() / 1000 - unixSec));
-  if (s < 60) return 'just now';
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  if (s < 2592000) return `${Math.floor(s / 86400)}d ago`;
+  if (s < 60) return tr('common.just_now');
+  if (s < 3600) return tr('common.m_ago', { n: Math.floor(s / 60) });
+  if (s < 86400) return tr('format.h_ago', { n: Math.floor(s / 3600) });
+  if (s < 2592000) return tr('format.d_ago', { n: Math.floor(s / 86400) });
   return new Date(unixSec * 1000).toISOString().slice(0, 10);
 }
 
@@ -435,12 +436,12 @@ export function isConnectionKind(kind: string): boolean {
  * broke.
  */
 export function connectionEventText(kind: string, detail: string): { up: boolean; label: string; text: string } {
-  const chan = kind === 'connection_api' ? 'API' : kind === 'connection_scrape' ? 'Scrape' : '';
+  const chan = kind === 'connection_api' ? 'API' : kind === 'connection_scrape' ? tr('common.scrape') : '';
   if (detail === 'up') {
     return {
       up: true,
-      label: chan ? `${chan} up` : 'Up',
-      text: chan ? `${chan} back online` : 'Back online',
+      label: chan ? tr('format.up', { chan }) : tr('format.up_2'),
+      text: chan ? tr('format.back_online', { chan }) : tr('common.back_online'),
     };
   }
   // Colon, not a dash: some errLabel strings carry their own em-dash clause
@@ -449,8 +450,8 @@ export function connectionEventText(kind: string, detail: string): { up: boolean
   const reason = errLabel(detail.replace(/^down:/, ''));
   return {
     up: false,
-    label: chan ? `${chan} down` : 'Down',
-    text: chan ? `${chan} unreachable: ${reason}` : `Unreachable: ${reason}`,
+    label: chan ? tr('format.down', { chan }) : tr('format.down_2'),
+    text: chan ? tr('format.unreachable', { chan, reason }) : tr('format.unreachable_2', { reason }),
   };
 }
 
@@ -461,13 +462,50 @@ export function outageBands(
   outages: HistoryOutage[] | undefined, trackerId: string, now: number,
 ): { from: number; to: number; title: string }[] {
   return (outages ?? []).filter(o => o.tracker_id === trackerId).map(o => {
-    const when = o.to >= now ? `since ${fmtStamp(o.from)}` : `${fmtStamp(o.from)} to ${fmtStamp(o.to)}`;
+    const when = o.to >= now ? tr('common.since', { from: fmtStamp(o.from) }) : tr('common.to', { from: fmtStamp(o.from), to: fmtStamp(o.to) });
     return { from: o.from, to: o.to, title: `${connectionEventText(o.kind, `down:${o.reason}`).text} · ${when}` };
   });
 }
 
-/** Prettify a canonical field key for generic display: "fl_tokens" → "Fl Tokens" */
+const FIELD_NAMES: Record<string, MessageKey> = {
+  username: 'common.username',
+  uploaded: 'common.uploaded',
+  downloaded: 'common.downloaded',
+  buffer: 'common.buffer',
+  ratio: 'common.ratio',
+  required_ratio: 'profile.required_ratio',
+  real_ratio: 'common.real_ratio',
+  real_uploaded: 'common.real_uploaded',
+  real_downloaded: 'common.real_downloaded',
+  bonus_points: 'common.bonus_points',
+  seeding_points: 'profile.seeding_points',
+  seeding: 'common.seeding',
+  leeching: 'common.leeching',
+  hit_and_runs: 'common.hit_and_runs',
+  active_hit_and_runs: 'profile.active_hit_and_runs',
+  seed_size: 'common.seed_size',
+  avg_seed_time: 'common.avg_seed_time',
+  total_seedtime: 'common.total_seed_time',
+  snatched: 'common.snatched',
+  grabbed: 'profile.grabbed',
+  upload_snatches: 'common.upload_snatches',
+  fl_tokens: 'common.fl_tokens',
+  invites: 'common.invites',
+  warnings: 'common.warnings',
+  uploads_approved: 'common.total_uploads',
+  adoptions: 'common.adoptions',
+  requests_filled: 'profile.requests_filled',
+  forum_posts: 'common.forum_posts',
+  join_date: 'common.join_date',
+  group: 'common.group_class',
+  unread_mail: 'common.unread_mail',
+  unread_notifications: 'common.unread_notifications',
+};
+
+/** A stat's name by its field key; one Yata has no name for is prettified:
+ *  "monthly_uploads" → "Monthly Uploads". */
 export function fieldLabel(key: string): string {
+  if (key in FIELD_NAMES) return message(FIELD_NAMES[key]);
   return key.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 
@@ -487,10 +525,10 @@ export function fieldFreshness(field: StatField | undefined): string {
   if (!field?.source) return '';
   const when = field.updated_at ? ` (${fmtStamp(field.updated_at)})` : '';
   switch (field.source) {
-    case 'scrape': return `as of the last profile scrape${when}`;
-    case 'manual': return 'entered manually';
-    case 'qui':    return `as of the last read of your torrent client${when}`;
-    default:       return `as of the last API update${when}`;
+    case 'scrape': return tr('format.as_of_scrape') + when;
+    case 'manual': return tr('format.entered_manually');
+    case 'qui':    return tr('format.as_of_client') + when;
+    default:       return tr('format.as_of_api') + when;
   }
 }
 
@@ -510,16 +548,16 @@ export function unreadFlagsHtml(
   notifications: StatField | undefined,
   settings: AppSettings,
 ): string {
-  const flag = (field: StatField | undefined, on: boolean, icon: string, what: string, suffix = '') => {
+  const flag = (field: StatField | undefined, on: boolean, icon: string, what: string) => {
     if (!on || String(field?.value ?? '') !== 'true') return '';
     const fresh = fieldFreshness(field);
     // Comma, not parentheses: fieldFreshness already parenthesises its
     // timestamp, and nesting the two reads as a typo.
-    const tip = `${what} on ${trackerName}${fresh ? `, ${fresh}` : ''}${suffix}`;
+    const tip = fresh ? `${what}, ${fresh}` : what;
     return `<span class="unread-flag" title="${esc(tip)}"><i class="fas ${icon}"></i></span>`;
   };
-  return flag(mail, settings.show_unread_mail !== false, 'fa-envelope', 'Unread mail', '')
-    + flag(notifications, settings.show_unread_notifications !== false, 'fa-bell', 'Unread notifications');
+  return flag(mail, settings.show_unread_mail !== false, 'fa-envelope', tr('format.unread_mail_on', { tracker: trackerName }))
+    + flag(notifications, settings.show_unread_notifications !== false, 'fa-bell', tr('format.unread_notifications_on', { tracker: trackerName }));
 }
 
 /** Whether a field is a guess that reads high (the server's
@@ -529,7 +567,7 @@ export const isEstimate = (key: string, field: StatField | undefined): boolean =
 
 /** Goes before a value that is an estimate; '' for any other. */
 export const estMark = (key: string, field: StatField | undefined): string =>
-  isEstimate(key, field) ? '<span title="Estimated from your torrent client: likely higher than the tracker’s own figure">≈</span> ' : '';
+  isEstimate(key, field) ? `<span title="${th('format.estimated_from_your_torrent_client')}">≈</span> ` : '';
 
 /**
  * Per-stat source indicator dot. Returns '' unless settings.show_stat_sources
@@ -541,12 +579,12 @@ export function srcDot(field: StatField | undefined, settings: AppSettings): str
     : field.source === 'manual' ? 'manual'
     : field.source === 'qui' ? 'qui' : 'api';
   const when = field.updated_at
-    ? ` · updated ${new Date(field.updated_at * 1000).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`
+    ? ` · ${th('format.updated', { when: new Date(field.updated_at * 1000).toLocaleString(intlLocale(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) })}`
     : '';
-  const label = src === 'api' ? 'From API'
-    : src === 'scrape' ? 'From profile scrape'
-    : src === 'qui' ? 'From your torrent client'
-    : 'Entered manually';
+  const label = src === 'api' ? tr('common.from_api')
+    : src === 'scrape' ? tr('format.from_profile_scrape')
+    : src === 'qui' ? tr('format.from_your_torrent_client')
+    : tr('format.entered_manually_2');
   return `<span class="stat-src stat-src--${src}" title="${label}${when}"></span>`;
 }
 

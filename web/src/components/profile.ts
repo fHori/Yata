@@ -1,6 +1,7 @@
 // components/profile.ts — unified merged-stats panel (expanded rows + cards)
 // All values come from statsCache[id].fields (StatField objects). There is no
 // separate profile cache anymore — API and scraped values arrive pre-merged.
+import { tr, th, intlLocale } from '../i18n/i18n';
 import type { AppSettings, StatField, Tracker, TrackerStatsResponse } from '../types';
 import { MANUAL_TYPE, usesAPIKey } from '../types';
 import { hideSecondRankRow } from '../utils/group';
@@ -25,42 +26,42 @@ const fmtDuration = (v: string): string => {
 export const STAT_ROW_DEFS: StatRowDef[] = [
   // Sizes render through displaySize so the size_units setting can relabel
   // them; every other surface that prints one of these does the same.
-  { key: 'uploaded',        label: 'Uploaded',        color: 'green',  fmt: displaySize },
-  { key: 'downloaded',      label: 'Downloaded',      color: 'purple', fmt: displaySize },
-  { key: 'buffer',          label: 'Buffer',          color: 'blue',   fmt: displaySize },
-  { key: 'ratio',           label: 'Ratio',           color: v => ratioColor(parseRatio(v)), fmt: v => fmtRatio(parseRatio(v)) },
-  { key: 'required_ratio',  label: 'Required Ratio',  color: 'amber', fmt: v => fmtRatio(parseRatio(v)) },
-  { key: 'real_ratio',      label: 'Real Ratio',      color: v => ratioColor(parseRatio(v)), fmt: v => fmtRatio(parseRatio(v)) },
+  { key: 'uploaded',        get label() { return tr('common.uploaded'); },        color: 'green',  fmt: displaySize },
+  { key: 'downloaded',      get label() { return tr('common.downloaded'); },      color: 'purple', fmt: displaySize },
+  { key: 'buffer',          get label() { return tr('common.buffer'); },          color: 'blue',   fmt: displaySize },
+  { key: 'ratio',           get label() { return tr('common.ratio'); },           color: v => ratioColor(parseRatio(v)), fmt: v => fmtRatio(parseRatio(v)) },
+  { key: 'required_ratio',  get label() { return tr('profile.required_ratio'); },  color: 'amber', fmt: v => fmtRatio(parseRatio(v)) },
+  { key: 'real_ratio',      get label() { return tr('common.real_ratio'); },      color: v => ratioColor(parseRatio(v)), fmt: v => fmtRatio(parseRatio(v)) },
   // Pre-freeleech transfer — the numbers Real Ratio is computed from, so they
   // sit with it and borrow Uploaded/Downloaded's colours.
-  { key: 'real_uploaded',   label: 'Real Uploaded',   color: 'green',  fmt: displaySize },
-  { key: 'real_downloaded', label: 'Real Downloaded', color: 'purple', fmt: displaySize },
-  { key: 'bonus_points',    label: 'Bonus Points',    color: 'orange' },
+  { key: 'real_uploaded',   get label() { return tr('common.real_uploaded'); },   color: 'green',  fmt: displaySize },
+  { key: 'real_downloaded', get label() { return tr('common.real_downloaded'); }, color: 'purple', fmt: displaySize },
+  { key: 'bonus_points',    get label() { return tr('common.bonus_points'); },    color: 'orange' },
   // NexusPHP's second currency (做种积分): accumulated, never spent, and what
   // its class ladder promotes on — so it sits beside bonus, not in its place.
-  { key: 'seeding_points',  label: 'Seeding Points',  color: 'orange' },
-  { key: 'seeding',         label: 'Seeding',         color: 'blue'   },
-  { key: 'leeching',        label: 'Leeching',        color: 'amber'  },
-  { key: 'hit_and_runs',    label: 'Hit & Runs',      color: v => (parseInt(v) || 0) >= 1 ? 'red' : 'green' },
-  { key: 'active_hit_and_runs', label: 'Active Hit & Runs', color: v => (parseInt(v) || 0) >= 1 ? 'red' : 'green' },
-  { key: 'seed_size',       label: 'Seed Size',       color: 'teal',   fmt: displaySize },
-  { key: 'avg_seed_time',   label: 'Avg Seed Time',   color: 'pink',  fmt: fmtDuration },
-  { key: 'total_seedtime',  label: 'Total Seed Time', color: 'pink',  fmt: fmtDuration },
-  { key: 'snatched',        label: 'Snatched',        color: 'amber'  },
+  { key: 'seeding_points',  get label() { return tr('profile.seeding_points'); },  color: 'orange' },
+  { key: 'seeding',         get label() { return tr('common.seeding'); },         color: 'blue'   },
+  { key: 'leeching',        get label() { return tr('common.leeching'); },        color: 'amber'  },
+  { key: 'hit_and_runs',    get label() { return tr('common.hit_and_runs'); },      color: v => (parseInt(v) || 0) >= 1 ? 'red' : 'green' },
+  { key: 'active_hit_and_runs', get label() { return tr('profile.active_hit_and_runs'); }, color: v => (parseInt(v) || 0) >= 1 ? 'red' : 'green' },
+  { key: 'seed_size',       get label() { return tr('common.seed_size'); },       color: 'teal',   fmt: displaySize },
+  { key: 'avg_seed_time',   get label() { return tr('common.avg_seed_time'); },   color: 'pink',  fmt: fmtDuration },
+  { key: 'total_seedtime',  get label() { return tr('common.total_seed_time'); }, color: 'pink',  fmt: fmtDuration },
+  { key: 'snatched',        get label() { return tr('common.snatched'); },        color: 'amber'  },
   // Grabbed sits with Snatched because trackers reporting both mean them as a
   // pair. Deliberately no tooltip: "grabbed" and "snatched" are canonical
   // field names shared across every tracker, and each site decides what counts
   // as which — so any explanation here would be a claim about all of them, and
   // wrong for some. The tracker's own site is the authority on its stats.
-  { key: 'grabbed',         label: 'Grabbed',         color: 'amber'  },
-  { key: 'upload_snatches', label: 'Upload Snatches', color: 'green'  },
-  { key: 'fl_tokens',       label: 'FL Tokens',       color: 'teal'   },
-  { key: 'invites',         label: 'Invites',         color: 'blue'   },
-  { key: 'warnings',        label: 'Warnings',        color: v => (parseInt(v) || 0) > 0 ? 'red' : 'text3' },
-  { key: 'uploads_approved', label: 'Total Uploads',  color: 'green'  },
-  { key: 'adoptions',       label: 'Adoptions',       color: 'teal'   },
-  { key: 'requests_filled', label: 'Requests Filled', color: 'purple' },
-  { key: 'forum_posts',     label: 'Forum Posts',     color: 'text2'  },
+  { key: 'grabbed',         get label() { return tr('profile.grabbed'); },         color: 'amber'  },
+  { key: 'upload_snatches', get label() { return tr('common.upload_snatches'); }, color: 'green'  },
+  { key: 'fl_tokens',       get label() { return tr('common.fl_tokens'); },       color: 'teal'   },
+  { key: 'invites',         get label() { return tr('common.invites'); },         color: 'blue'   },
+  { key: 'warnings',        get label() { return tr('common.warnings'); },        color: v => (parseInt(v) || 0) > 0 ? 'red' : 'text3' },
+  { key: 'uploads_approved', get label() { return tr('common.total_uploads'); },  color: 'green'  },
+  { key: 'adoptions',       get label() { return tr('common.adoptions'); },       color: 'teal'   },
+  { key: 'requests_filled', get label() { return tr('profile.requests_filled'); }, color: 'purple' },
+  { key: 'forum_posts',     get label() { return tr('common.forum_posts'); },     color: 'text2'  },
 ];
 
 // last_login and api_key_expires_at deliberately aren't stat rows. Neither is
@@ -170,31 +171,31 @@ export function buildScrapeRefreshBtn(tracker: Tracker): string {
     // Missing-credential reasons are setup states, not errors — muted hint.
     if (ss.reason === 'no_cookie' || ss.reason === 'no_username') {
       const tip = ss.reason === 'no_cookie'
-        ? 'Profile scraping off: add your session cookie in Settings → Trackers'
-        : 'Profile scraping off: add your username in Settings → Trackers';
-      return `<button class="btn btn-ghost btn-sm prof-refresh prof-refresh--setup" disabled data-focus-key="scrape:${esc(tracker.id)}" title="${esc(tip)}" style="opacity:.55;cursor:help">↻ Profile scraping off</button>`;
+        ? tr('common.profile_scraping_off_add_your')
+        : tr('common.profile_scraping_off_add_your_2');
+      return `<button class="btn btn-ghost btn-sm prof-refresh prof-refresh--setup" disabled data-focus-key="scrape:${esc(tracker.id)}" title="${esc(tip)}" style="opacity:.55;cursor:help">${th('profile.profile_scraping_off')}</button>`;
     }
     let tip: string;
     switch (ss.reason) {
-      case 'retired':           tip = 'Tracker has shut down. Your history is kept.'; break;
-      case 'not_approved':      tip = 'Scraping not approved by this tracker’s staff'; break;
-      case 'api_only':          tip = 'API only mode'; break;
-      case 'scrape_disabled':   tip = 'Scrape disabled by tracker operator'; break;
-      case 'ledger_error':      tip = 'Scraping paused: the scrape log can’t be read or written'; break;
-      case 'daily_limit':       tip = 'Daily scrape limit reached'; break;
+      case 'retired':           tip = tr('profile.tracker_has_shut_down_your'); break;
+      case 'not_approved':      tip = tr('profile.scraping_not_approved_by_this'); break;
+      case 'api_only':          tip = tr('profile.api_only_mode'); break;
+      case 'scrape_disabled':   tip = tr('profile.scrape_disabled_by_tracker_operator'); break;
+      case 'ledger_error':      tip = tr('profile.scraping_paused_the_scrape_log'); break;
+      case 'daily_limit':       tip = tr('common.daily_scrape_limit_reached'); break;
       case 'cooldown': {
         if (ss.next_allowed_at) {
           const d = new Date(ss.next_allowed_at * 1000);
-          tip = `Next scrape at ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-        } else { tip = 'Scrape cooldown active'; }
+          tip = tr('profile.next_scrape', { time: d.toLocaleTimeString(intlLocale(), { hour: '2-digit', minute: '2-digit' }) });
+        } else { tip = tr('profile.scrape_cooldown_active'); }
         break;
       }
-      default: tip = 'Scraping blocked';
+      default: tip = tr('common.scraping_blocked');
     }
     return `<button class="btn btn-ghost btn-sm prof-refresh" disabled data-focus-key="scrape:${esc(tracker.id)}" data-focus-then="expand:${esc(tracker.id)} card-name:${esc(tracker.id)}" title="${esc(tip)}" style="opacity:.45;cursor:not-allowed">↻ ${esc(tip)}</button>`;
   }
   if (!tracker.supports_html_scrape) return '';
-  return `<button class="btn btn-ghost btn-sm prof-refresh" data-focus-key="scrape:${esc(tracker.id)}" data-focus-then="expand:${esc(tracker.id)} card-name:${esc(tracker.id)}" data-click="scrapeProfile" data-id="${esc(tracker.id)}">↻ Scrape Now</button>`;
+  return `<button class="btn btn-ghost btn-sm prof-refresh" data-focus-key="scrape:${esc(tracker.id)}" data-focus-then="expand:${esc(tracker.id)} card-name:${esc(tracker.id)}" data-click="scrapeProfile" data-id="${esc(tracker.id)}">${th('profile.scrape_now')}</button>`;
 }
 
 /**
@@ -211,20 +212,20 @@ export function buildStatsPanel(
   if (!rows.length) {
     let hint: string;
     if (tracker.type === MANUAL_TYPE) {
-      hint = `No stats entered yet. <button class="btn btn-ghost btn-sm" data-focus-key="edit:${esc(tracker.id)}" data-focus-then="expand:${esc(tracker.id)} card-name:${esc(tracker.id)}" data-click="openEditModal" data-id="${esc(tracker.id)}">Add stats</button>`;
+      hint = `${th('common.no_stats_entered_yet')} <button class="btn btn-ghost btn-sm" data-focus-key="edit:${esc(tracker.id)}" data-focus-then="expand:${esc(tracker.id)} card-name:${esc(tracker.id)}" data-click="openEditModal" data-id="${esc(tracker.id)}">${th('common.add_stats')}</button>`;
     } else if (!tracker.has_key && usesAPIKey(tracker)) {
-      hint = `No API key configured. <button class="btn btn-ghost btn-sm" data-focus-key="edit:${esc(tracker.id)}" data-focus-then="expand:${esc(tracker.id)} card-name:${esc(tracker.id)}" data-click="openEditModal" data-id="${esc(tracker.id)}">Configure</button>`;
+      hint = `${th('profile.no_api_key_configured')} <button class="btn btn-ghost btn-sm" data-focus-key="edit:${esc(tracker.id)}" data-focus-then="expand:${esc(tracker.id)} card-name:${esc(tracker.id)}" data-click="openEditModal" data-id="${esc(tracker.id)}">${th('common.configure')}</button>`;
     } else if (!resp) {
-      hint = 'Loading…';
+      hint = tr('common.loading');
     } else {
-      hint = 'No stats available yet.';
+      hint = tr('profile.no_stats_available_yet');
     }
     return `<div class="prof-hint">${hint}</div>`;
   }
 
   return `<div class="prof-list">${renderStatRowsList(rows, settings)}</div>
     <div class="prof-footer">
-      <span class="prof-meta">${rows.length} fields</span>
+      <span class="prof-meta">${th('profile.fields', { count: rows.length })}</span>
       ${buildScrapeRefreshBtn(tracker)}
     </div>`;
 }

@@ -1,4 +1,5 @@
 // views/table.ts — sortable tracker table view (reads merged stats fields)
+import { tr, th, tn, html, intlLocale } from '../i18n/i18n';
 import type { AppSettings, ColDef, ColPref, Tracker, TrackerGroupMap, TrackerStatsResponse } from '../types';
 import { MANUAL_TYPE, usesAPIKey } from '../types';
 import { esc, errLabel, estMark, fieldFreshness, fmtBonusPoints, fmtBonusPointsExact, fmtRatio, fmtSeedTime, fmtStamp, fmtTrackerName, parseRatio, rateTip, ratioColor, ratioColorFor, safeColor, safeIconClass, safeUrl, srcDot, unreadFlagsHtml } from '../utils/format';
@@ -53,7 +54,7 @@ export function renderTable(
     tbody.innerHTML = `<tr class="table-empty-row"><td colspan="${2 + cols.length + 1}"
       style="color:var(--text3)"><div class="table-note">${emptyMessage()}</div></td></tr>`;
     const statusEl = document.getElementById('t-sum-status');
-    if (statusEl) statusEl.textContent = `0 / 0 active`;
+    if (statusEl) statusEl.textContent = tr('table.0_0_active');
     return;
   }
   const sorted = getSortedTrackers(visible, sortCol, sortDir, statsCache);
@@ -63,9 +64,9 @@ export function renderTable(
       <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"
         style="margin:0 auto 10px;display:block;opacity:.3">
         <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-      </svg>No trackers configured.<br>
-      <button class="btn btn-primary btn-sm" style="margin-top:12px" data-click="openAddModal" data-focus-key="add-first">+ Add your first tracker</button>
-      <div style="font-size:12px;margin-top:10px;color:var(--text3)">…or import from <strong>Prowlarr / Jackett</strong> in <a class="link-accent" href="#/settings/trackers" data-focus-key="add-import">Settings → Trackers</a>.</div>
+      </svg>${th('table.no_trackers_configured')}<br>
+      <button class="btn btn-primary btn-sm" style="margin-top:12px" data-click="openAddModal" data-focus-key="add-first">${th('common.add_your_first_tracker')}</button>
+      <div style="font-size:12px;margin-top:10px;color:var(--text3)">${th('table.or_import_from_prowlarr_jackett', { settings: html(`<a class="link-accent" href="#/settings/trackers" data-focus-key="add-import">${th('common.settings_trackers')}</a>`) })}</div>
       </div></td></tr>`;
     return;
   }
@@ -77,7 +78,7 @@ export function renderTable(
   }).join('');
 
   const statusEl = document.getElementById('t-sum-status');
-  if (statusEl) statusEl.textContent = `${active} / ${sorted.length} active`;
+  if (statusEl) statusEl.textContent = tr('table.active', { active, count: sorted.length });
 
 }
 
@@ -94,25 +95,25 @@ function buildUptimeStrip(trackerId: string): string {
   const blocks = up.map((v, i) => {
     const d = new Date(today);
     d.setDate(d.getDate() - (up.length - 1 - i));
-    const when = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const when = d.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
     // -1 is "no contact attempted", which must not read as an outage: it is
     // the normal state for a paused tracker or one added mid-week.
     const cls = v < 0 ? 'none' : v >= 1 ? 'ok' : v > 0 ? 'partial' : 'down';
-    const label = v < 0 ? 'no contact' : v >= 1 ? 'all contact succeeded'
-      : v > 0 ? `${Math.round(v * 100)}% succeeded` : 'all contact failed';
+    const label = v < 0 ? tr('table.no_contact') : v >= 1 ? tr('table.all_contact_succeeded')
+      : v > 0 ? tr('table.succeeded', { percent: Math.round(v * 100) }) : tr('table.all_contact_failed');
     return `<span class="uptime-block uptime-block--${cls}" title="${esc(`${when}: ${label}`)}"></span>`;
   }).join('');
 
   const kind = ss?.last_down_kind ? ` · ${errLabel(ss.last_down_kind)}` : '';
   const apiKind = ss?.api_down_kind ? ` · ${errLabel(ss.api_down_kind)}` : '';
-  const verdict = ss?.unreachable ? `<span style="color:var(--red)">Unreachable${esc(kind)}</span>`
-    : ss?.cookie_expired ? '<span style="color:var(--amber)">Session cookie expired</span>'
+  const verdict = ss?.unreachable ? `<span style="color:var(--red)">${th('table.unreachable')}${esc(kind)}</span>`
+    : ss?.cookie_expired ? `<span style="color:var(--amber)">${th('common.session_cookie_expired')}</span>`
     // Blocks stay mostly green here — the scrape fallback is succeeding — so
     // say plainly that the stats are coming from the fallback, not the API.
-    : ss?.api_down ? `<span style="color:var(--amber)">API failing${esc(apiKind)}, using scrape fallback</span>`
-    : '<span style="color:var(--green)">Reachable</span>';
+    : ss?.api_down ? `<span style="color:var(--amber)">${th('table.api_failing', { why: apiKind })}</span>`
+    : `<span style="color:var(--green)">${th('table.reachable')}</span>`;
 
-  return `<div class="exp-section-title" title="Whether Yata could reach this tracker each day">Connection (7d)</div>
+  return `<div class="exp-section-title" title="${th('table.whether_yata_could_reach_this')}">${th('table.connection_7d')}</div>
     <div class="uptime-strip">${blocks}</div>
     <div class="uptime-legend">${verdict}</div>`;
 }
@@ -130,7 +131,7 @@ function buildTableHeader(cols: ColDef[], sortCol: string, sortDir: string): str
     html += `<th class="${cls}" data-col="${col.key}" aria-sort="${ariaSort}" style="min-width:${col.minWidth}px"><button type="button" class="th-sort" data-focus-key="sort:${col.key}">${col.label}${sortIcon()}</button></th>`;
   });
   html += `<th style="text-align:right;padding-right:6px;min-width:36px">
-    <button type="button" class="btn btn-ghost btn-icon btn-sm" title="Customize columns" aria-label="Customize columns" data-focus-key="cols" data-click="openColCustomizer" style="font-size:10px;padding:4px 6px">
+    <button type="button" class="btn btn-ghost btn-icon btn-sm" title="${th('table.customize_columns')}" aria-label="${th('table.customize_columns')}" data-focus-key="cols" data-click="openColCustomizer" style="font-size:10px;padding:4px 6px">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
         <line x1="4" y1="6" x2="16" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="16" y2="18"/>
         <circle cx="19" cy="6" r="3"/><circle cx="3" cy="12" r="3"/><circle cx="19" cy="18" r="3"/>
@@ -177,7 +178,7 @@ function buildTableRow(
   const mainTr = `<tr class="tr-main${hnr.attention ? ' hnr-row' : ''}${isOff(t) ? ' row-disabled' : ''}" id="trow-${esc(t.id)}" data-click="toggleRow" data-id="${esc(t.id)}">
     <td style="text-align:center;padding-left:10px">
       <button type="button" class="row-expand" aria-expanded="${isExp}" data-focus-key="expand:${esc(t.id)}"
-        aria-label="${isExp ? 'Hide' : 'Show'} details for ${esc(t.name)}">
+        aria-label="${isExp ? th('table.hide_details', { name: t.name }) : th('table.show_details', { name: t.name })}">
       <svg class="expand-chev ${isExp ? 'open' : ''}" width="14" height="14" viewBox="0 0 24 24"
         fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
         <polyline points="9 18 15 12 9 6"/>
@@ -223,7 +224,7 @@ function buildCell(
       return `<td>
       <div class="td-tracker-wrap">
         ${settings.show_favicons && t.url ? `<img class="tracker-favicon" src="${getFaviconUrl(t.url)}" alt="" data-error="hide">` : ''}
-        <span class="td-tracker-name"><button type="button" class="td-name-text tracker-name-link" title="Open tracker detail" data-focus-key="name:${esc(t.id)}" data-click="openTrackerDetail" data-id="${esc(t.id)}" data-stop>${esc(fmtTrackerName(t.name, t.abbr, settings.tracker_name_mode))}</button>${t.type === 'test' ? '<span class="mock-badge">TEST</span>' : ''}${activeEvent ? `<span class="event-beacon event-beacon-tip">${eventGlobeSvg()}<span class="event-tip">${esc(activeEvent)}</span></span>` : ''}${unreadFlags}</span>
+        <span class="td-tracker-name"><button type="button" class="td-name-text tracker-name-link" title="${th('common.open_tracker_detail')}" data-focus-key="name:${esc(t.id)}" data-click="openTrackerDetail" data-id="${esc(t.id)}" data-stop>${esc(fmtTrackerName(t.name, t.abbr, settings.tracker_name_mode))}</button>${t.type === 'test' ? '<span class="mock-badge">TEST</span>' : ''}${activeEvent ? `<span class="event-beacon event-beacon-tip">${eventGlobeSvg()}<span class="event-tip">${esc(activeEvent)}</span></span>` : ''}${unreadFlags}</span>
         <a class="td-tracker-url" href="${esc(safeUrl(t.url))}" target="_blank" rel="noopener" data-focus-key="url:${esc(t.id)}" data-click="trackerLinkOpened" data-id="${esc(t.id)}" data-stop>${esc(t.url)}</a>
         ${accountWarningBadges(s)}
       </div></td>`;
@@ -275,8 +276,8 @@ function buildCell(
       const effectiveMinRatio = !isNaN(requiredRatio) && requiredRatio > 0 ? requiredRatio : t.min_ratio;
       const rc = ratioColorFor(isNaN(r) ? 0 : r, effectiveMinRatio);
       const tip = !isNaN(requiredRatio) && requiredRatio > 0
-        ? ` title="Your required ratio: ${requiredRatio}"`
-        : t.min_ratio && t.min_ratio > 0 ? ` title="Tracker minimum: ${t.min_ratio}"` : '';
+        ? ` title="${th('common.your_required_ratio', { requiredRatio })}"`
+        : t.min_ratio && t.min_ratio > 0 ? ` title="${th('common.tracker_minimum', { min_ratio: t.min_ratio })}"` : '';
       return `<td class="td-mono"${tip} style="color:var(--${rc})">${!isNaN(r) ? fmtRatio(r) + dot('ratio') : dash}</td>`;
     }
     case 'buffer': {
@@ -389,18 +390,18 @@ function buildCell(
       // internal/api/stats.go. The expanded row says "Stats Source: Entered by
       // hand", which is the real answer to what this column is asking.
       if (s?.manual_entry) {
-        return `<td class="td-center" title="Entered by hand">${dash}</td>`;
+        return `<td class="td-center" title="${th('common.entered_by_hand')}">${dash}</td>`;
       }
       if (t.no_api) {
-        return `<td class="td-center" title="This tracker type has no API to update from">${dash}</td>`;
+        return `<td class="td-center" title="${th('common.this_tracker_type_has_no')}">${dash}</td>`;
       }
       const ok = s?.api_updated_at ?? 0;
       const tried = s?.fetched_at ?? 0;
       const failing = scrapeStatus[t.id]?.api_down;
       const tip = [
-        ok ? `Last successful API update: ${fmtStamp(ok)}` : 'The API has never returned data for this tracker',
-        tried ? `Attempted: ${fmtStamp(tried)}` : '',
-        failing ? 'The API is failing, so these numbers aren’t being refreshed' : '',
+        ok ? tr('table.last_successful_api_update', { ok: fmtStamp(ok) }) : tr('table.the_api_has_never_returned'),
+        tried ? tr('table.attempted', { tried: fmtStamp(tried) }) : '',
+        failing ? tr('table.the_api_is_failing_so') : '',
       ].filter(Boolean).join('\n');
       if (!ok) return `<td class="td-center" title="${esc(tip)}">${dash}</td>`;
       const color = failing ? 'var(--amber)' : 'var(--text2)';
@@ -411,9 +412,9 @@ function buildCell(
       // A tracker Yata never scrapes has no "last scrape" to be stale — say
       // why in one word rather than showing a bare dash that reads as a fault.
       if (ss?.reason === 'retired')
-        return `<td class="td-center" title="This tracker has shut down. Your history is kept." style="color:var(--text3);font-size:12px">Retired</td>`;
+        return `<td class="td-center" title="${th('table.this_tracker_has_shut_down')}" style="color:var(--text3);font-size:12px">${th('table.retired')}</td>`;
       if (ss?.reason === 'api_only' || ss?.reason === 'scrape_disabled' || ss?.reason === 'no_scrape_support')
-        return `<td class="td-center" title="Not scraped" style="color:var(--text3);font-size:12px">API only</td>`;
+        return `<td class="td-center" title="${th('table.not_scraped')}" style="color:var(--text3);font-size:12px">${th('common.api_only')}</td>`;
       if (!ss?.last_scrape_at) return `<td class="td-center">${dash}</td>`;
       return `<td class="td-mono td-center" title="${esc(fmtStamp(ss.last_scrape_at))}" style="color:var(--text2)">${esc(fmtDateTime(ss.last_scrape_at))}</td>`;
     }
@@ -423,8 +424,8 @@ function buildCell(
       const ss = scrapeStatus[t.id];
       if (!ss || !ss.supports_html_scrape) return `<td class="td-center">${dash}</td>`;
       if (ss.cookie_expired) {
-        const tip = 'Session cookie expired. Copy it again in Settings → Trackers.';
-        return `<td class="td-center" title="${esc(tip)}" style="color:var(--amber);font-size:12px">Cookie expired</td>`;
+        const tip = tr('grid.cookie_expired');
+        return `<td class="td-center" title="${esc(tip)}" style="color:var(--amber);font-size:12px">${th('common.cookie_expired')}</td>`;
       }
       if (ss.last_error_kind) {
         const n = ss.consecutive_failures ?? 1;
@@ -450,12 +451,12 @@ function buildExpanded(
   if (!hasFields && tracker.type === MANUAL_TYPE) {
     // Nothing typed in yet — the one thing this tracker is waiting for. It has
     // no API key to be missing.
-    return `<div style="padding:8px 0;color:var(--text3);font-size:13px">No stats entered yet. <button class="btn btn-ghost btn-sm" data-focus-key="edit:${esc(tracker.id)}" data-focus-then="expand:${esc(tracker.id)}" data-click="openEditModal" data-id="${esc(tracker.id)}">Add stats</button></div>`;
+    return `<div style="padding:8px 0;color:var(--text3);font-size:13px">${th('common.no_stats_entered_yet')} <button class="btn btn-ghost btn-sm" data-focus-key="edit:${esc(tracker.id)}" data-focus-then="expand:${esc(tracker.id)}" data-click="openEditModal" data-id="${esc(tracker.id)}">${th('common.add_stats')}</button></div>`;
   }
   if (!stats && !tracker.has_key && usesAPIKey(tracker)) {
-    return `<div style="padding:8px 0;color:var(--text3);font-size:13px">No API key. <button class="btn btn-ghost btn-sm" data-focus-key="edit:${esc(tracker.id)}" data-focus-then="expand:${esc(tracker.id)}" data-click="openEditModal" data-id="${esc(tracker.id)}">Configure</button></div>`;
+    return `<div style="padding:8px 0;color:var(--text3);font-size:13px">${th('table.no_api_key')} <button class="btn btn-ghost btn-sm" data-focus-key="edit:${esc(tracker.id)}" data-focus-then="expand:${esc(tracker.id)}" data-click="openEditModal" data-id="${esc(tracker.id)}">${th('common.configure')}</button></div>`;
   }
-  if (!stats) return `<div style="padding:8px 0;color:var(--text3);font-size:13px">Loading…</div>`;
+  if (!stats) return `<div style="padding:8px 0;color:var(--text3);font-size:13px">${th('common.loading')}</div>`;
 
   // STALE DATA RULE: on error show an inline banner but render everything else
   // from the last stored fields — never hide previously displayed stats.
@@ -464,7 +465,7 @@ function buildExpanded(
     : !stats.ok
     ? `<div style="padding:6px 0 10px;display:flex;align-items:center;gap:10px">`
     + `<span style="color:var(--red);font-size:13px">${esc(errLabel(stats.error_kind || stats.error || 'error'))}${hasFields ? '. Showing the last known stats.' : ''}</span>`
-    + `<button class="btn btn-ghost btn-sm" data-focus-key="retry:${esc(tracker.id)}" data-focus-then="expand:${esc(tracker.id)}" data-click="refreshSingle" data-id="${esc(tracker.id)}">Retry</button></div>`
+    + `<button class="btn btn-ghost btn-sm" data-focus-key="retry:${esc(tracker.id)}" data-focus-then="expand:${esc(tracker.id)}" data-click="refreshSingle" data-id="${esc(tracker.id)}">${th('common.retry')}</button></div>`
     : '';
 
   const joinDate = strOf(stats, 'join_date');
@@ -475,31 +476,31 @@ function buildExpanded(
   const keyExpiryWarn = keyExpiryDays !== null && keyExpiryDays <= 30;
   const ss = scrapeStatus[tracker.id];
   const infoList: { l: string; v: string; warn?: boolean }[] = [
-    { l: 'Join Date',    v: joinDate || '—' },
-    { l: 'Account Age',  v: joinDate ? memberDur(joinDate) : '—' },
+    { l: tr('common.join_date'),    v: joinDate || '—' },
+    { l: tr('common.account_age'),  v: joinDate ? memberDur(joinDate) : '—' },
     ...(stats.manual_entry
-      ? [{ l: 'Stats Source', v: 'Entered by hand' }]
+      ? [{ l: tr('table.stats_source'), v: tr('common.entered_by_hand') }]
       // Same number as the column above: the last data, not the last attempt.
-      : [{ l: 'Last API Update', v: tracker.no_api ? 'No API' : stats.api_updated_at ? fmtDateTime(stats.api_updated_at) : '—' }]),
+      : [{ l: tr('common.last_api_update'), v: tracker.no_api ? tr('common.no_api') : stats.api_updated_at ? fmtDateTime(stats.api_updated_at) : '—' }]),
     // Directly under the API's own freshness, because it is the thing that
     // will silently END it: a lapsed key stops the stats and just looks like a
     // broken tracker. Only LST issues expiring keys, so this is normally absent.
     ...(keyExpiry
-      ? [{ l: 'API Key Expires', v: fmtKeyExpiry(keyExpiry), warn: keyExpiryWarn }]
+      ? [{ l: tr('table.api_key_expires'), v: fmtKeyExpiry(keyExpiry), warn: keyExpiryWarn }]
       : []),
-    { l: 'Last Scrape Update', v: (() => {
-        if (stats.manual_entry) return 'Never contacted';
-        if (ss?.reason === 'retired') return 'Tracker shut down';
+    { l: tr('table.last_scrape_update'), v: (() => {
+        if (stats.manual_entry) return tr('table.never_contacted');
+        if (ss?.reason === 'retired') return tr('table.tracker_shut_down');
         // Same unified label as the grid footer — cause doesn't matter here.
         if (ss?.reason === 'api_only' || ss?.reason === 'scrape_disabled' || ss?.reason === 'no_scrape_support')
-          return 'API only';
+          return tr('common.api_only');
         if (ss?.last_scrape_at) return fmtDateTime(ss.last_scrape_at);
         return '—';
       })() },
-    { l: 'Next Scrape Update', v: (() => {
+    { l: tr('table.next_scrape_update'), v: (() => {
         if (!ss || ss.reason === 'api_only' || ss.reason === 'scrape_disabled' || ss.reason === 'no_scrape_support')
           return '—';
-        if (ss.allowed) return 'Now';
+        if (ss.allowed) return tr('table.now');
         if (ss.next_allowed_at) return fmtDateTime(ss.next_allowed_at);
         return '—';
       })() },
@@ -510,17 +511,17 @@ function buildExpanded(
   if (ss?.last_error_kind) {
     const n = ss.consecutive_failures ?? 1;
     infoList.push({
-      l: 'Scrape Health',
+      l: tr('table.scrape_health'),
       v: ss.cookie_expired
-        ? `Session cookie expired, ${n} consecutive failure${n > 1 ? 's' : ''}`
-        : `${n} consecutive failure${n > 1 ? 's' : ''} (${errLabel(ss.last_error_kind)})`,
+        ? tn('table.session_cookie_expired_consecutive_failures', n)
+        : tn('table.consecutive_failures', n, { last_error_kind: errLabel(ss.last_error_kind) }),
       warn: true,
     });
   } else if (ss?.last_scrape_at && ss.supports_html_scrape) {
-    infoList.push({ l: 'Scrape Health', v: 'OK' });
+    infoList.push({ l: tr('table.scrape_health'), v: 'OK' });
   }
   if (ss && ss.effective_max_per_day > 0) {
-    infoList.push({ l: 'Scrapes Today', v: `${ss.scrapes_today} / ${ss.effective_max_per_day}` });
+    infoList.push({ l: tr('table.scrapes_today'), v: `${ss.scrapes_today} / ${ss.effective_max_per_day}` });
   }
 
   // Unread mail/notification flags. Only rendered when the flag was actually
@@ -535,19 +536,19 @@ function buildExpanded(
     return `<div class="exp-stat"${fresh ? ` title="${esc(fresh)}"` : ''}>
       <span class="exp-stat-label">${label}</span>
       <span class="exp-stat-value">${v === 'true'
-        ? `<span class="unread-flag" style="margin-left:0;margin-right:4px"><i class="fas fa-${icon}"></i></span>Yes`
-        : 'No'}</span>
+        ? `<span class="unread-flag" style="margin-left:0;margin-right:4px"><i class="fas fa-${icon}"></i></span>${th('table.yes')}`
+        : th('table.no')}</span>
     </div>`;
   };
   const unreadRows =
-    unreadRow('Unread Mail', 'unread_mail', 'envelope', settings.show_unread_mail !== false)
-    + unreadRow('Unread Notifications', 'unread_notifications', 'bell', settings.show_unread_notifications !== false);
+    unreadRow(tr('table.unread_mail'), 'unread_mail', 'envelope', settings.show_unread_mail !== false)
+    + unreadRow(tr('table.unread_notifications'), 'unread_notifications', 'bell', settings.show_unread_notifications !== false);
 
   // Profile link — direct link to the user's profile page when known
   const profileLinkRow = tracker.profile_url
     ? `<div class="exp-stat">
-        <span class="exp-stat-label">Profile</span>
-        <span class="exp-stat-value"><a class="exp-profile-link" href="${esc(safeUrl(tracker.profile_url))}" target="_blank" rel="noopener noreferrer" data-focus-key="profile:${esc(tracker.id)}" data-focus-then="expand:${esc(tracker.id)}" data-click="trackerLinkOpened" data-id="${esc(tracker.id)}" data-stop>Open profile&nbsp;&#8599;</a></span>
+        <span class="exp-stat-label">${th('table.profile')}</span>
+        <span class="exp-stat-value"><a class="exp-profile-link" href="${esc(safeUrl(tracker.profile_url))}" target="_blank" rel="noopener noreferrer" data-focus-key="profile:${esc(tracker.id)}" data-focus-then="expand:${esc(tracker.id)}" data-click="trackerLinkOpened" data-id="${esc(tracker.id)}" data-stop>${th('common.open_profile')}</a></span>
       </div>`
     : '';
 
@@ -560,12 +561,12 @@ function buildExpanded(
     ? (() => {
         const src = stats.fields?.['last_login']?.source;
         const tip = src === 'manual'
-          ? 'You recorded this login'
+          ? tr('common.you_recorded_this_login')
           : src === 'scrape'
-            ? "Read from the tracker's profile page"
-            : "Reported by the tracker's API";
+            ? tr('common.read_from_the_trackers_profile')
+            : tr('common.reported_by_the_trackers_api');
         return `<div class="exp-stat">
-        <span class="exp-stat-label" title="${esc(tip)}">Last Login</span>
+        <span class="exp-stat-label" title="${esc(tip)}">${th('table.last_login')}</span>
         <span class="exp-stat-value">${esc(fmtLastLogin(lastLoginRaw))}</span>
       </div>`;
       })()
@@ -574,8 +575,8 @@ function buildExpanded(
   // Missing-credential scrape hints — setup states, muted (not errors)
   const scrapeSetupHint = (ss?.reason === 'no_cookie' || ss?.reason === 'no_username')
     ? `<div class="scrape-setup-hint">${esc(ss.reason === 'no_cookie'
-        ? 'Profile scraping off: add your session cookie in Settings → Trackers'
-        : 'Profile scraping off: add your username in Settings → Trackers')}</div>`
+        ? tr('common.profile_scraping_off_add_your')
+        : tr('common.profile_scraping_off_add_your_2'))}</div>`
     : '';
 
   // Perks for current group — icon-tooltip style matching grid view
@@ -594,7 +595,7 @@ function buildExpanded(
       .join('');
     if (!icons) return '';
     return `<div style="margin-top:10px">
-      <div class="exp-section-title" style="margin-bottom:6px">Perks <span style="font-size:10px;color:${esc(groupColor ?? 'var(--text3)')};font-weight:400">${groupIconHtml}${esc(currentGroup)}</span></div>
+      <div class="exp-section-title" style="margin-bottom:6px">${th('table.perks')} <span style="font-size:10px;color:${esc(groupColor ?? 'var(--text3)')};font-weight:400">${groupIconHtml}${esc(currentGroup)}</span></div>
       <span class="card-perk-icons" style="flex-wrap:wrap">${icons}</span>
     </div>`;
   })();
@@ -608,11 +609,11 @@ function buildExpanded(
   // Event banner — from merged fields (active_event / active_event_ends_at)
   const evText   = strOf(stats, 'active_event') || null;
   const evEndsAt = numOf(stats, 'active_event_ends_at');
-  const endsLabel = evEndsAt ? new Date(evEndsAt * 1000).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  const endsLabel = evEndsAt ? new Date(evEndsAt * 1000).toLocaleString(intlLocale(), { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
   const eventBanner = evText ? `<div class="exp-event-banner">
     ${eventGlobeSvg('flex-shrink:0')}
     <span class="exp-event-text">${esc(evText)}</span>
-    ${evEndsAt ? `<span class="exp-event-timer-wrap"><span class="event-countdown" data-ends-at="${evEndsAt}">…</span><span class="exp-event-ends">ends ${esc(endsLabel)}</span></span>` : ''}
+    ${evEndsAt ? `<span class="exp-event-timer-wrap"><span class="event-countdown" data-ends-at="${evEndsAt}">…</span><span class="exp-event-ends">${th('table.ends', { endsLabel })}</span></span>` : ''}
   </div>` : '';
 
   const targetsHtml = buildTargets(tracker, stats, settings, groupDefs, tKey);
@@ -621,20 +622,20 @@ function buildExpanded(
   // Always shown in the detail view; the grid card's compact line follows the
   // Display toggle instead.
   const rulesRows: Array<[string, string]> = [];
-  if (tracker.min_ratio && tracker.min_ratio > 0) rulesRows.push(['Min Ratio', String(tracker.min_ratio)]);
+  if (tracker.min_ratio && tracker.min_ratio > 0) rulesRows.push([tr('common.min_ratio'), String(tracker.min_ratio)]);
   if (tracker.min_seed_days_episode && tracker.min_seed_days_episode > 0)
-    rulesRows.push(['Episode Seed Time', `${tracker.min_seed_days_episode} day${tracker.min_seed_days_episode === 1 ? '' : 's'}`]);
+    rulesRows.push([tr('common.episode_seed_time'), tn('common.days', tracker.min_seed_days_episode)]);
   if (tracker.min_seed_days_season && tracker.min_seed_days_season > 0)
-    rulesRows.push(['Season Seed Time', `${tracker.min_seed_days_season} day${tracker.min_seed_days_season === 1 ? '' : 's'}`]);
+    rulesRows.push([tr('common.season_seed_time'), tn('common.days', tracker.min_seed_days_season)]);
   if (tracker.min_seed_hours && tracker.min_seed_hours > 0)
-    rulesRows.push(['Min Seed Time', `${tracker.min_seed_hours} hours`]);
+    rulesRows.push([tr('common.min_seed_time'), tr('common.hours', { min_seed_hours: tracker.min_seed_hours })]);
   if (!tracker.min_seed_hours && !tracker.min_seed_days_episode && !tracker.min_seed_days_season && tracker.min_seed_days && tracker.min_seed_days > 0)
-    rulesRows.push(['Min Seed Time', `${tracker.min_seed_days} day${tracker.min_seed_days === 1 ? '' : 's'}`]);
+    rulesRows.push([tr('common.min_seed_time'), tn('common.days', tracker.min_seed_days)]);
   const loginRule = loginRuleText(tracker, stats);
-  if (loginRule) rulesRows.push(['Login Required', loginRule]);
-  if (tracker.rule_note) rulesRows.push(['Details', tracker.rule_note]);
+  if (loginRule) rulesRows.push([tr('common.login_required'), loginRule]);
+  if (tracker.rule_note) rulesRows.push([tr('common.details'), tracker.rule_note]);
   const rulesHtml = rulesRows.length ? `<div style="margin-top:10px">
-      <div class="exp-section-title" title="From the tracker's rules page">Rules</div>
+      <div class="exp-section-title" title="${th('common.from_the_trackers_rules_page')}">${th('common.rules')}</div>
       <div class="exp-stat-list">${rulesRows.map(([l, v]) => `<div class="exp-stat">
         <span class="exp-stat-label">${esc(l)}</span>
         <span class="exp-stat-value">${esc(v)}</span>
@@ -643,11 +644,11 @@ function buildExpanded(
 
   return `${errorBanner}${eventBanner}<div class="expanded-cols">
     <div>
-      <div class="exp-section-title">Stats</div>
+      <div class="exp-section-title">${th('common.stats')}</div>
       ${buildStatsPanel(tracker, stats, settings)}
     </div>
     <div>
-      <div class="exp-section-title">Info</div>
+      <div class="exp-section-title">${th('table.info')}</div>
       <div class="exp-stat-list">${infoList.map(r => `<div class="exp-stat">
         <span class="exp-stat-label">${esc(r.l)}</span>
         <span class="exp-stat-value"${r.warn ? ' style="color:var(--amber)"' : ''}>${esc(r.v)}</span>

@@ -13,6 +13,7 @@
 // refused with the shape spelled out. The server repeats these checks
 // (internal/api/typedvalues.go); a rejected value never reaches the config.
 
+import { tr } from '../i18n/i18n';
 import type { AppSettings } from '../types';
 import { appSettings } from '../state';
 import { fmtSeedTime } from './format';
@@ -61,10 +62,10 @@ export type Normalized = { ok: true; value: string } | { ok: false; error: strin
 /** The expected shape, in the words the server uses, so the inline message
  *  and a 400 read the same. */
 export const SHAPE_HINT: Record<ValueShape, string> = {
-  size:     'Enter a size like 1.5 TiB or 200 GB',
-  duration: 'Enter a duration like 3M 6D (Y M W D h m s)',
-  number:   'Enter a number',
-  age:      'Enter days, or an age like 1Y 6M',
+  get size() { return tr('units.enter_a_size_like_1'); },
+  get duration() { return tr('units.enter_a_duration_like_3m'); },
+  get number() { return tr('units.enter_a_number'); },
+  get age() { return tr('units.enter_days_or_an_age'); },
   text:     '',
 };
 

@@ -1,5 +1,6 @@
 // components/accountSettings.ts — Settings → General: login protection (an
 // account and its password) and two-factor authentication.
+import { tr, th, thn, tn } from '../i18n/i18n';
 import * as api from '../api';
 import { esc } from '../utils/format';
 import { idOf, registerActions } from '../utils/actions';
@@ -34,14 +35,14 @@ export function passwordStrength(pw: string): { label: string; color: string; pc
   if (n < _minPwLen) {
     const missing = _minPwLen - n;
     return {
-      label: `Too short: ${missing} more character${missing === 1 ? '' : 's'}`,
+      label: tn('accountSettings.too_short_more_characters', missing),
       color: 'red',
       pct: Math.round((n / _minPwLen) * 33),
     };
   }
-  if (n < 16) return { label: 'Acceptable', color: 'amber', pct: 55 };
-  if (n < 20) return { label: 'Good',       color: 'green', pct: 78 };
-  return { label: 'Excellent', color: 'green', pct: 100 };
+  if (n < 16) return { label: tr('accountSettings.acceptable'), color: 'amber', pct: 55 };
+  if (n < 20) return { label: tr('accountSettings.good'),       color: 'green', pct: 78 };
+  return { label: tr('accountSettings.excellent'), color: 'green', pct: 100 };
 }
 
 /** Live meter under a new-password field. Wired via oninput. */
@@ -68,7 +69,7 @@ export async function renderAccountSection(): Promise<void> {
   if (!box) return;
   const { ok, data } = await api.fetchAuthStatus();
   if (!ok) {
-    box.innerHTML = `<div style="font-size:12px;color:var(--text3)">Could not load account status.</div>`;
+    box.innerHTML = `<div style="font-size:12px;color:var(--text3)">${th('accountSettings.could_not_load_account_status')}</div>`;
     return;
   }
   if (data.min_password_len) _minPwLen = data.min_password_len;
@@ -76,17 +77,17 @@ export async function renderAccountSection(): Promise<void> {
 
   if (!data.configured) {
     box.innerHTML = `
-      <div style="font-size:12px;color:var(--text3);margin-bottom:12px">Recommended if Yata is reachable beyond <code>localhost</code>.</div>
+      <div style="font-size:12px;color:var(--text3);margin-bottom:12px">${th('accountSettings.recommended_if_yata_is_reachable')}</div>
       <div style="display:flex;flex-direction:column;gap:8px;max-width:320px">
-        <input class="form-input" type="text" id="s-acct-username" placeholder="Username" autocomplete="username"/>
-        ${pwField('s-acct-password', `Password (min ${_minPwLen} characters)`)}
-        <input class="form-input" type="password" id="s-acct-password2" placeholder="Confirm password" autocomplete="new-password"/>
+        <input class="form-input" type="text" id="s-acct-username" placeholder="${th('common.username')}" autocomplete="username"/>
+        ${pwField('s-acct-password', tr('accountSettings.password_min_characters', { minPwLen: _minPwLen }))}
+        <input class="form-input" type="password" id="s-acct-password2" placeholder="${th('accountSettings.confirm_password')}" autocomplete="new-password"/>
       </div>
       ${errBox}
-      <button type="button" class="btn btn-primary btn-sm" style="margin-top:12px" data-click="accountSetup">Enable login protection</button>
+      <button type="button" class="btn btn-primary btn-sm" style="margin-top:12px" data-click="accountSetup">${th('accountSettings.enable_login_protection')}</button>
       <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--text3);margin-top:16px">
         <input type="checkbox" id="s-login-warn" ${appSettings.hide_login_warning ? '' : 'checked'} data-change="setLoginWarnVisible" style="accent-color:var(--accent)"/>
-        Warn me on the dashboard while login protection is off
+        ${th('accountSettings.warn_me_on_the_dashboard')}
       </label>`;
     return;
   }
@@ -97,37 +98,37 @@ export async function renderAccountSection(): Promise<void> {
   const weakNote = data.password_weak
     ? `<div class="acct-nudge">
          <i class="fas fa-triangle-exclamation" style="color:var(--amber)"></i>
-         <div>Your password still works, but is shorter than the current ${_minPwLen}-character minimum. A longer one is safer.</div>
+         <div>${th('accountSettings.your_password_still_works_but', { minPwLen: _minPwLen })}</div>
        </div>`
     : '';
 
   box.innerHTML = `
-    <div style="font-size:12px;color:var(--text);margin-bottom:4px"><i class="fas fa-lock" style="margin-right:6px;color:var(--green)"></i>Login protection is <strong>on</strong>, signed in as <strong>${esc(data.username ?? '')}</strong>.</div>
+    <div style="font-size:12px;color:var(--text);margin-bottom:4px"><i class="fas fa-lock" style="margin-right:6px;color:var(--green)"></i>${th('accountSettings.login_protection_is_on_signed', { username: data.username ?? '' })}</div>
     ${weakNote}
-    <div style="font-size:13px;font-weight:600;color:var(--text);margin:14px 0 8px">Change password</div>
+    <div style="font-size:13px;font-weight:600;color:var(--text);margin:14px 0 8px">${th('accountSettings.change_password')}</div>
     <div style="display:flex;flex-direction:column;gap:8px;max-width:320px">
-      <input class="form-input" type="password" id="s-acct-curpw" placeholder="Current password" autocomplete="current-password"/>
-      ${pwField('s-acct-newpw', `New password (min ${_minPwLen} characters)`)}
-      <input class="form-input" type="password" id="s-acct-newpw2" placeholder="Confirm new password" autocomplete="new-password"/>
+      <input class="form-input" type="password" id="s-acct-curpw" placeholder="${th('accountSettings.current_password')}" autocomplete="current-password"/>
+      ${pwField('s-acct-newpw', tr('accountSettings.new_password_min_characters', { minPwLen: _minPwLen }))}
+      <input class="form-input" type="password" id="s-acct-newpw2" placeholder="${th('accountSettings.confirm_new_password')}" autocomplete="new-password"/>
     </div>
     ${errBox}
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
-      <button type="button" class="btn btn-primary btn-sm" data-click="accountChangePassword">Change password</button>
-      <button type="button" class="btn btn-ghost btn-sm" data-click="doLogout">Log out</button>
+      <button type="button" class="btn btn-primary btn-sm" data-click="accountChangePassword">${th('accountSettings.change_password')}</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-click="doLogout">${th('accountSettings.log_out')}</button>
     </div>
 
-    <div style="font-size:13px;font-weight:600;color:var(--text);margin:20px 0 6px">Two-factor authentication</div>
+    <div style="font-size:13px;font-weight:600;color:var(--text);margin:20px 0 6px">${th('accountSettings.two_factor_authentication')}</div>
     <div id="s-2fa-section"></div>
 
     <div class="acct-danger-row">
-      <button type="button" class="btn btn-ghost btn-sm acct-danger-btn" data-click="toggleAcctPanel" data-id="s-acct-disable">Disable login protection</button>
-      <span class="form-hint">Removes the account.</span>
+      <button type="button" class="btn btn-ghost btn-sm acct-danger-btn" data-click="toggleAcctPanel" data-id="s-acct-disable">${th('accountSettings.disable_login_protection')}</button>
+      <span class="form-hint">${th('accountSettings.removes_the_account')}</span>
     </div>
     <div class="acct-panel" id="s-acct-disable" hidden>
-      <input class="form-input" type="password" id="s-acct-disablepw" placeholder="Current password" autocomplete="current-password" style="max-width:220px"/>
+      <input class="form-input" type="password" id="s-acct-disablepw" placeholder="${th('accountSettings.current_password')}" autocomplete="current-password" style="max-width:220px"/>
       ${data.totp_enabled ? codeField('s-acct-disablecode') : ''}
-      <button type="button" class="btn btn-danger btn-sm" data-click="accountDisable">Turn login off</button>
-      <button type="button" class="btn btn-ghost btn-sm" data-click="toggleAcctPanel" data-id="s-acct-disable">Cancel</button>
+      <button type="button" class="btn btn-danger btn-sm" data-click="accountDisable">${th('accountSettings.turn_login_off')}</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-click="toggleAcctPanel" data-id="s-acct-disable">${th('common.cancel')}</button>
     </div>`;
 
   render2FASection(data.totp_enabled === true, data.recovery_codes_left);
@@ -138,7 +139,7 @@ export async function renderAccountSection(): Promise<void> {
 /** A second-factor field. It takes a recovery code too, which has letters, so
  *  it must not ask a phone for its number pad. */
 const codeField = (id: string): string =>
-  `<input class="form-input" type="text" id="${id}" placeholder="2FA or recovery code" autocomplete="one-time-code" maxlength="16" autocapitalize="off" autocorrect="off" spellcheck="false" style="max-width:180px"/>`;
+  `<input class="form-input" type="text" id="${id}" placeholder="${th('accountSettings.2fa_or_recovery_code')}" autocomplete="one-time-code" maxlength="16" autocapitalize="off" autocorrect="off" spellcheck="false" style="max-width:180px"/>`;
 
 /** Renders the 2FA block in one of its three states: off, mid-enrolment, on. */
 function render2FASection(enabled: boolean, codesLeft?: number): void {
@@ -147,12 +148,12 @@ function render2FASection(enabled: boolean, codesLeft?: number): void {
 
   if (!enabled) {
     box.innerHTML = `
-      <div style="font-size:12px;color:var(--text3);margin-bottom:10px">Asks for a code from your authenticator app at sign-in. Recommended if Yata is reachable from outside your network.</div>
-      <button type="button" class="btn btn-primary btn-sm" data-click="toggleAcctPanel" data-id="s-2fa-setup">Set up two-factor</button>
+      <div style="font-size:12px;color:var(--text3);margin-bottom:10px">${th('accountSettings.asks_for_a_code_from')}</div>
+      <button type="button" class="btn btn-primary btn-sm" data-click="toggleAcctPanel" data-id="s-2fa-setup">${th('accountSettings.set_up_two_factor')}</button>
       <div class="acct-panel" id="s-2fa-setup" hidden>
-        <input class="form-input" type="password" id="s-2fa-pw" placeholder="Current password" autocomplete="current-password" style="max-width:220px"/>
-        <button type="button" class="btn btn-primary btn-sm" data-click="twoFactorStart">Continue</button>
-        <button type="button" class="btn btn-ghost btn-sm" data-click="toggleAcctPanel" data-id="s-2fa-setup">Cancel</button>
+        <input class="form-input" type="password" id="s-2fa-pw" placeholder="${th('accountSettings.current_password')}" autocomplete="current-password" style="max-width:220px"/>
+        <button type="button" class="btn btn-primary btn-sm" data-click="twoFactorStart">${th('accountSettings.continue')}</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-click="toggleAcctPanel" data-id="s-2fa-setup">${th('common.cancel')}</button>
       </div>
       <div id="s-2fa-error" class="login-error" style="display:none;margin-top:10px"></div>
       <div id="s-2fa-enrol"></div>`;
@@ -161,25 +162,25 @@ function render2FASection(enabled: boolean, codesLeft?: number): void {
 
   const low = (codesLeft ?? 0) <= 2;
   box.innerHTML = `
-    <div style="font-size:12px;color:var(--text);margin-bottom:6px"><i class="fas fa-shield-halved" style="margin-right:6px;color:var(--green)"></i>Two-factor authentication is <strong>on</strong>.</div>
+    <div style="font-size:12px;color:var(--text);margin-bottom:6px"><i class="fas fa-shield-halved" style="margin-right:6px;color:var(--green)"></i>${th('accountSettings.two_factor_authentication_is_on')}</div>
     <div style="font-size:11px;color:var(--${low ? 'amber' : 'text3'});margin-bottom:10px">
-      ${codesLeft ?? 0} recovery code${codesLeft === 1 ? '' : 's'} remaining${low ? '. Generate a new set before you run out.' : '.'}
+      ${thn('accountSettings.codes_left', codesLeft ?? 0)}${low ? ` ${th('accountSettings.codes_low')}` : ''}
     </div>
     <div class="acct-danger-row">
-      <button type="button" class="btn btn-ghost btn-sm" data-click="toggleAcctPanel" data-id="s-2fa-regen">New recovery codes</button>
-      <button type="button" class="btn btn-ghost btn-sm acct-danger-btn" data-click="toggleAcctPanel" data-id="s-2fa-off">Turn two-factor off</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-click="toggleAcctPanel" data-id="s-2fa-regen">${th('accountSettings.new_recovery_codes')}</button>
+      <button type="button" class="btn btn-ghost btn-sm acct-danger-btn" data-click="toggleAcctPanel" data-id="s-2fa-off">${th('accountSettings.turn_two_factor_off')}</button>
     </div>
     <div class="acct-panel" id="s-2fa-regen" hidden>
-      <input class="form-input" type="password" id="s-2fa-pw" placeholder="Current password" autocomplete="current-password" style="max-width:200px"/>
+      <input class="form-input" type="password" id="s-2fa-pw" placeholder="${th('accountSettings.current_password')}" autocomplete="current-password" style="max-width:200px"/>
       ${codeField('s-2fa-regencode')}
-      <button type="button" class="btn btn-primary btn-sm" data-click="twoFactorRegenerate">Generate new codes</button>
-      <button type="button" class="btn btn-ghost btn-sm" data-click="toggleAcctPanel" data-id="s-2fa-regen">Cancel</button>
+      <button type="button" class="btn btn-primary btn-sm" data-click="twoFactorRegenerate">${th('accountSettings.generate_new_codes')}</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-click="toggleAcctPanel" data-id="s-2fa-regen">${th('common.cancel')}</button>
     </div>
     <div class="acct-panel" id="s-2fa-off" hidden>
-      <input class="form-input" type="password" id="s-2fa-offpw" placeholder="Current password" autocomplete="current-password" style="max-width:180px"/>
+      <input class="form-input" type="password" id="s-2fa-offpw" placeholder="${th('accountSettings.current_password')}" autocomplete="current-password" style="max-width:180px"/>
       ${codeField('s-2fa-code')}
-      <button type="button" class="btn btn-danger btn-sm" data-click="twoFactorDisable">Turn off</button>
-      <button type="button" class="btn btn-ghost btn-sm" data-click="toggleAcctPanel" data-id="s-2fa-off">Cancel</button>
+      <button type="button" class="btn btn-danger btn-sm" data-click="twoFactorDisable">${th('accountSettings.turn_off')}</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-click="toggleAcctPanel" data-id="s-2fa-off">${th('common.cancel')}</button>
     </div>
     <div id="s-2fa-error" class="login-error" style="display:none;margin-top:10px"></div>
     <div id="s-2fa-enrol"></div>`;
@@ -217,15 +218,15 @@ function twoFactorError(msg: string) {
 export async function twoFactorStart(): Promise<void> {
   twoFactorError('');
   const pw = acctVal('s-2fa-pw');
-  if (!pw) { twoFactorError('Enter your current password to continue.'); return; }
+  if (!pw) { twoFactorError(tr('accountSettings.enter_your_current_password_to')); return; }
   const { ok, data, status } = await api.authTOTPStart(pw);
   if (!ok) {
     if (status === 409) { // turned on in another tab: show that
       await renderAccountSection();
-      twoFactorError('Two-factor authentication was already turned on in another tab.');
+      twoFactorError(tr('accountSettings.two_factor_turned_on_elsewhere'));
       return;
     }
-    twoFactorError(status === 401 ? 'That password is not correct.' : 'Could not start two-factor setup.');
+    twoFactorError(status === 401 ? tr('common.that_password_is_not_correct') : tr('accountSettings.could_not_start_two_factor'));
     return;
   }
   const panel = document.getElementById('s-2fa-enrol');
@@ -233,21 +234,21 @@ export async function twoFactorStart(): Promise<void> {
   panel.innerHTML = `
     <div class="totp-enrol">
       <div class="totp-enrol-steps">
-        <div style="font-weight:600;color:var(--text);margin-bottom:8px">1. Scan this with your authenticator app</div>
-        <div style="font-size:11px;color:var(--text3);margin-bottom:10px">Any of them works.</div>
-        <div style="font-weight:600;color:var(--text);margin:14px 0 6px">Can't scan it?</div>
-        <div style="font-size:11px;color:var(--text3);margin-bottom:6px">Add an account manually and type this key in:</div>
+        <div style="font-weight:600;color:var(--text);margin-bottom:8px">${th('accountSettings.1_scan_this_with_your')}</div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:10px">${th('accountSettings.any_of_them_works')}</div>
+        <div style="font-weight:600;color:var(--text);margin:14px 0 6px">${th('accountSettings.cant_scan_it')}</div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:6px">${th('accountSettings.add_an_account_manually_and')}</div>
         <code class="totp-secret" id="s-2fa-secret">${esc(data.secret)}</code>
-        <button type="button" class="btn btn-ghost btn-sm" style="margin-top:6px" data-click="copyTOTPSecret">Copy key</button>
-        <div style="font-weight:600;color:var(--text);margin:16px 0 6px">2. Enter the code it shows</div>
+        <button type="button" class="btn btn-ghost btn-sm" style="margin-top:6px" data-click="copyTOTPSecret">${th('accountSettings.copy_key')}</button>
+        <div style="font-weight:600;color:var(--text);margin:16px 0 6px">${th('accountSettings.2_enter_the_code_it')}</div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <input class="form-input" type="text" id="s-2fa-verify" placeholder="6-digit code" inputmode="numeric"
+          <input class="form-input" type="text" id="s-2fa-verify" placeholder="${th('accountSettings.6_digit_code')}" inputmode="numeric"
                  autocomplete="one-time-code" maxlength="6" style="max-width:140px"/>
-          <button type="button" class="btn btn-primary btn-sm" data-click="twoFactorEnable">Verify &amp; turn on</button>
+          <button type="button" class="btn btn-primary btn-sm" data-click="twoFactorEnable">${th('accountSettings.verify_and_turn_on')}</button>
         </div>
-        <div style="font-size:11px;color:var(--text3);margin-top:8px">Nothing changes until this code is accepted.</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:8px">${th('accountSettings.nothing_changes_until_this_code')}</div>
       </div>
-      <div class="totp-qr">${data.qr_svg || '<div style="font-size:11px;color:var(--text3)">No QR code. Use the key on the left.</div>'}</div>
+      <div class="totp-qr">${data.qr_svg || `<div style="font-size:11px;color:var(--text3)">${th('accountSettings.no_qr_code_use_the')}</div>`}</div>
     </div>`;
   _pendingSecret = data.secret_compact;
   (document.getElementById('s-2fa-verify') as HTMLInputElement | null)?.focus();
@@ -261,9 +262,9 @@ let _pendingSecret = '';
 export async function copyTOTPSecret(): Promise<void> {
   try {
     await navigator.clipboard.writeText(_pendingSecret);
-    toast('Setup key copied', 'success');
+    toast(tr('accountSettings.setup_key_copied'), 'success');
   } catch {
-    toast('Couldn’t copy. Select the key and copy it.', 'error');
+    toast(tr('accountSettings.couldnt_copy_select_the_key'), 'error');
   }
 }
 
@@ -272,7 +273,7 @@ export async function copyTOTPSecret(): Promise<void> {
 export async function twoFactorEnable(): Promise<void> {
   twoFactorError('');
   const code = acctVal('s-2fa-verify').trim();
-  if (!code) { twoFactorError('Enter the code from your authenticator app.'); return; }
+  if (!code) { twoFactorError(tr('accountSettings.enter_the_code_from_your')); return; }
   const { ok, data } = await api.authTOTPEnable(code);
   if (!ok || !data.ok) {
     // Another tab got there first: redraw the section so it shows the real
@@ -280,16 +281,16 @@ export async function twoFactorEnable(): Promise<void> {
     if (data.error === 'totp_already_enabled' || data.error === 'totp_setup_changed') {
       await renderAccountSection();
       twoFactorError(data.error === 'totp_already_enabled'
-        ? 'Two-factor authentication is already on.'
-        : 'Setup changed in another tab, so this key no longer works. Two-factor authentication is still off.');
+        ? tr('accountSettings.two_factor_authentication_is_already')
+        : tr('accountSettings.setup_changed_in_another_tab'));
       return;
     }
     twoFactorError(data.error === 'totp_invalid'
-      ? 'That code did not match. Try the one showing now.'
-      : 'Could not enable two-factor authentication.');
+      ? tr('accountSettings.that_code_did_not_match')
+      : tr('accountSettings.could_not_enable_two_factor'));
     return;
   }
-  toast('Two-factor authentication enabled', 'success');
+  toast(tr('accountSettings.two_factor_authentication_enabled'), 'success');
   await renderAccountSection();
   showRecoveryCodes(data.recovery_codes ?? []);
 }
@@ -299,17 +300,17 @@ export async function twoFactorDisable(): Promise<void> {
   twoFactorError('');
   const pw = acctVal('s-2fa-offpw');
   const code = acctVal('s-2fa-code').trim();
-  if (!pw || !code) { twoFactorError('Enter your password and a current code.'); return; }
-  if (!confirm('Turn off two-factor authentication?\n\nYour recovery codes will stop working.')) return;
+  if (!pw || !code) { twoFactorError(tr('accountSettings.enter_your_password_and_a')); return; }
+  if (!confirm(tr('accountSettings.turn_off_two_factor_authentication'))) return;
   const { ok, data, status } = await api.authTOTPDisable(pw, code);
   if (!ok || !data.ok) {
     twoFactorError(status === 401 && data.error === 'totp_invalid'
-      ? 'That code is not valid.'
-      : status === 401 ? 'That password is not correct.'
-      : 'Could not turn off two-factor authentication.');
+      ? tr('accountSettings.that_code_is_not_valid')
+      : status === 401 ? tr('common.that_password_is_not_correct')
+      : tr('accountSettings.could_not_turn_off_two'));
     return;
   }
-  toast('Two-factor authentication turned off', 'success');
+  toast(tr('accountSettings.two_factor_authentication_turned_off'), 'success');
   await renderAccountSection();
 }
 
@@ -319,14 +320,14 @@ export async function twoFactorRegenerate(): Promise<void> {
   twoFactorError('');
   const pw = acctVal('s-2fa-pw');
   const code = acctVal('s-2fa-regencode').trim();
-  if (!pw || !code) { twoFactorError('Enter your password and a current code.'); return; }
-  if (!confirm('Generate new recovery codes?\n\nThe old ones stop working at once.')) return;
+  if (!pw || !code) { twoFactorError(tr('accountSettings.enter_your_password_and_a')); return; }
+  if (!confirm(tr('accountSettings.generate_new_recovery_codes_the'))) return;
   const { ok, data, status } = await api.authTOTPRegenerateRecovery(pw, code);
   if (!ok || !data.ok) {
-    twoFactorError(status === 401 && data.error === 'totp_invalid' ? 'That code is not valid.'
-      : status === 401 ? 'That password is not correct.'
-      : status === 429 ? 'Too many failed attempts. Try again later.'
-      : 'Could not generate new recovery codes.');
+    twoFactorError(status === 401 && data.error === 'totp_invalid' ? tr('accountSettings.that_code_is_not_valid')
+      : status === 401 ? tr('common.that_password_is_not_correct')
+      : status === 429 ? tr('accountSettings.too_many_failed_attempts_try')
+      : tr('accountSettings.could_not_generate_new_recovery'));
     return;
   }
   await renderAccountSection();
@@ -340,13 +341,13 @@ function showRecoveryCodes(codes: string[]): void {
   if (!panel || !codes.length) return;
   panel.innerHTML = `
     <div class="recovery-codes">
-      <div style="font-weight:600;color:var(--text);margin-bottom:4px"><i class="fas fa-key" style="margin-right:6px;color:var(--amber)"></i>Save your recovery codes</div>
-      <div style="font-size:11px;color:var(--text3);margin-bottom:10px">Each works once in place of a code from your app, for when you lose your phone. They won't be shown again.</div>
+      <div style="font-weight:600;color:var(--text);margin-bottom:4px"><i class="fas fa-key" style="margin-right:6px;color:var(--amber)"></i>${th('accountSettings.save_your_recovery_codes')}</div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:10px">${th('accountSettings.each_works_once_in_place')}</div>
       <div class="recovery-code-grid">${codes.map(c => `<code>${esc(c)}</code>`).join('')}</div>
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
-        <button type="button" class="btn btn-ghost btn-sm" data-click="copyRecoveryCodes">Copy all</button>
-        <button type="button" class="btn btn-ghost btn-sm" data-click="downloadRecoveryCodes">Download</button>
-        <button type="button" class="btn btn-primary btn-sm" data-click="dismissRecoveryCodes">I've saved them</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-click="copyRecoveryCodes">${th('accountSettings.copy_all')}</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-click="downloadRecoveryCodes">${th('accountSettings.download')}</button>
+        <button type="button" class="btn btn-primary btn-sm" data-click="dismissRecoveryCodes">${th('accountSettings.ive_saved_them')}</button>
       </div>
     </div>`;
   _recoveryCodes = codes;
@@ -357,16 +358,16 @@ let _recoveryCodes: string[] = [];
 export async function copyRecoveryCodes(): Promise<void> {
   try {
     await navigator.clipboard.writeText(_recoveryCodes.join('\n'));
-    toast('Recovery codes copied', 'success');
+    toast(tr('accountSettings.recovery_codes_copied'), 'success');
   } catch {
-    toast('Couldn’t copy. Select the codes and copy them.', 'error');
+    toast(tr('accountSettings.couldnt_copy_select_the_codes'), 'error');
   }
 }
 
 export function downloadRecoveryCodes(): void {
   const body = [
-    'Yata two-factor recovery codes',
-    'Each code can be used once, in place of a code from your authenticator app.',
+    tr('accountSettings.yata_two_factor_recovery_codes'),
+    tr('accountSettings.each_code_can_be_used'),
     '', ..._recoveryCodes, '',
   ].join('\n');
   const url = URL.createObjectURL(new Blob([body], { type: 'text/plain' }));
@@ -389,25 +390,25 @@ export async function accountSetup(): Promise<void> {
   const username = acctVal('s-acct-username').trim();
   const pw = acctVal('s-acct-password');
   const pw2 = acctVal('s-acct-password2');
-  if (!username) { acctError('Enter a username.'); return; }
-  if (pw.length < _minPwLen) { acctError(`Password must be at least ${_minPwLen} characters.`); return; }
-  if (pw !== pw2) { acctError('Passwords do not match.'); return; }
+  if (!username) { acctError(tr('accountSettings.enter_a_username')); return; }
+  if (pw.length < _minPwLen) { acctError(tr('accountSettings.password_must_be_at_least', { minPwLen: _minPwLen })); return; }
+  if (pw !== pw2) { acctError(tr('accountSettings.passwords_do_not_match')); return; }
   const { ok, data } = await api.authSetup(username, pw);
   if (ok && data.ok) {
-    toast('Login protection enabled', 'success');
+    toast(tr('accountSettings.login_protection_enabled'), 'success');
     document.getElementById('auth-nudge')!.style.display = 'none'; // "Login protection is off"
     await renderAccountSection();
   } else {
-    acctError(pwErrorText(data.error) ?? 'Could not enable login protection.');
+    acctError(pwErrorText(data.error) ?? tr('accountSettings.could_not_enable_login_protection'));
   }
 }
 
 /** Maps the server's password-policy error codes to something readable. */
 function pwErrorText(err?: string): string | null {
-  if (err === 'password_too_short') return `Password must be at least ${_minPwLen} characters.`;
+  if (err === 'password_too_short') return tr('accountSettings.password_must_be_at_least', { minPwLen: _minPwLen });
   // bcrypt ignores anything past 72 bytes, so a longer one is refused rather
   // than silently half-checked.
-  if (err === 'password_too_long') return 'Password is too long (72 characters at most).';
+  if (err === 'password_too_long') return tr('accountSettings.password_is_too_long_72');
   return null;
 }
 
@@ -417,14 +418,14 @@ export async function accountChangePassword(): Promise<void> {
   const cur = acctVal('s-acct-curpw');
   const nw = acctVal('s-acct-newpw');
   const nw2 = acctVal('s-acct-newpw2');
-  if (nw.length < _minPwLen) { acctError(`New password must be at least ${_minPwLen} characters.`); return; }
-  if (nw !== nw2) { acctError('New passwords do not match.'); return; }
+  if (nw.length < _minPwLen) { acctError(tr('accountSettings.new_password_must_be_at', { minPwLen: _minPwLen })); return; }
+  if (nw !== nw2) { acctError(tr('accountSettings.new_passwords_do_not_match')); return; }
   const { ok, data, status } = await api.authChangePassword(cur, nw);
   if (ok && data.ok) {
-    toast('Password changed', 'success');
+    toast(tr('accountSettings.password_changed'), 'success');
     await renderAccountSection();
   } else {
-    acctError(pwErrorText(data.error) ?? (status === 401 ? 'Current password is incorrect.' : 'Could not change password.'));
+    acctError(pwErrorText(data.error) ?? (status === 401 ? tr('accountSettings.current_password_is_incorrect') : tr('accountSettings.could_not_change_password')));
   }
 }
 
@@ -434,17 +435,17 @@ export async function accountDisable(): Promise<void> {
   const pw = acctVal('s-acct-disablepw');
   const needsCode = document.getElementById('s-acct-disablecode') !== null;
   const code = acctVal('s-acct-disablecode').trim();
-  if (!pw) { acctError('Enter your current password to confirm.'); return; }
-  if (needsCode && !code) { acctError('Enter your password and a current code.'); return; }
+  if (!pw) { acctError(tr('accountSettings.enter_your_current_password_to_2')); return; }
+  if (needsCode && !code) { acctError(tr('accountSettings.enter_your_password_and_a')); return; }
   const { ok, data, status } = await api.authDisable(pw, code || undefined);
   if (ok && data.ok) {
-    toast('Login protection disabled', 'success');
+    toast(tr('accountSettings.login_protection_disabled'), 'success');
     await renderAccountSection();
   } else {
-    acctError(status === 401 && data.error === 'totp_invalid' ? 'That code is not valid.'
-      : status === 401 ? 'Current password is incorrect.'
-      : status === 429 ? 'Too many failed attempts. Try again later.'
-      : 'Could not disable login protection.');
+    acctError(status === 401 && data.error === 'totp_invalid' ? tr('accountSettings.that_code_is_not_valid')
+      : status === 401 ? tr('accountSettings.current_password_is_incorrect')
+      : status === 429 ? tr('accountSettings.too_many_failed_attempts_try')
+      : tr('accountSettings.could_not_disable_login_protection'));
   }
 }
 

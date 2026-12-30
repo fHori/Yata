@@ -1,6 +1,7 @@
 // views/coach.ts — the Detail page's progression coach: what each rank still
 // asks of the account, what to work on now, and what only takes time. It
 // shows and suggests; nothing here changes a target.
+import { tr, th, html, listOf } from '../i18n/i18n';
 import type { AppSettings, GroupDef, GroupRequirements, Tracker, TrackerGroupMap, TrackerStatsResponse } from '../types';
 import { strOf } from '../state';
 import { esc, fmtDueDate, fmtEtaDays, fmtGib, fmtGoalAmount } from '../utils/format';
@@ -102,57 +103,55 @@ export function ranksAhead(groups: GroupDef[], held: string): GroupDef[] {
 
 // ── Suggestions ─────────────────────────────────────────────────────────────
 
-const join = (parts: string[], word: string) =>
-  parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} ${word} ${parts[parts.length - 1]}`;
-const name = (o: RankOutlook) => `<b>${esc(o.def.name)}</b>`;
+const name = (o: RankOutlook) => html(`<b>${esc(o.def.name)}</b>`);
 
 /** The part of a rank that waiting alone won't do, in words. */
 function workLeft(o: RankOutlook): string[] {
-  const word = (r: TgtRow) => r.unavailable
-    ? `${esc(r.label)} (${esc(r.tgt)}, which Yata can't see here)`
-    : r.estimated
-    ? `${esc(r.label)} (${esc(r.tgt)}, which your torrent client's estimate says you have: check the tracker)`
-    : `${esc(r.label)} (${esc(r.cur)} of ${esc(r.tgt)})`;
+  const word = (r: TgtRow) => r.unavailable ? th('coach.unseen', { stat: r.label, target: r.tgt })
+    : r.estimated ? th('coach.estimated', { stat: r.label, target: r.tgt })
+    : th('coach.progress', { stat: r.label, now: r.cur, target: r.tgt });
   const work = (rs: TgtRow[]) => rs.filter(r => unmet(r) && !takesTime(r) && !onCourse(r));
   const out = work(o.rows).map(word);
   const alts = o.anyOf.map(work);
-  if (alts.length && alts.every(a => a.length)) out.push(`${alts.length > 1 ? 'either ' : ''}${join(alts.map(a => join(a.map(word), 'and')), 'or')}`);
+  if (alts.length && alts.every(a => a.length)) {
+    const list = listOf(alts.map(a => listOf(a.map(word))), 'or');
+    out.push(alts.length > 1 ? th('coach.either', { list: html(list) }) : list);
+  }
   return out;
 }
 
 const onlyTime = (o: RankOutlook) => o.wait > 0 && !workLeft(o).length;
 
 function describe(o: RankOutlook): string {
-  const work = workLeft(o);
-  if (!o.wait) return work.length ? `${name(o)} still needs ${join(work, 'and')}.` : `${name(o)} only needs time.`;
-  const wait = esc(fmtEtaDays(o.wait));
+  const left = workLeft(o);
+  const work = html(listOf(left));
+  const rank = name(o);
+  if (!o.wait) return left.length ? th('coach.still_needs', { rank, work }) : th('coach.only_time', { rank });
+  const time = fmtEtaDays(o.wait);
   const rest = o.rows.some(r => unmet(r) && !takesTime(r)) || o.anyOf.length > 0;
-  const guess = o.waitEstimated ? " That's by an estimate of your seed time from your torrent client, which reads high: check the tracker." : '';
-  if (o.waitApprox) {
-    const then = work.length ? `. Until then, work on ${join(work, 'and')}` : rest ? ", and you're on course for the rest" : '';
-    return `${name(o)} is about ${wait} away if you keep seeding${then}.${guess}`;
-  }
-  if (work.length) return `${name(o)} is at least ${wait} away. Until then, work on ${join(work, 'and')}.${guess}`;
-  return `${name(o)} is ${wait} away, and ${rest ? "you're on course for the rest" : 'only needs time'}.${guess}`;
+  const said = o.waitApprox
+    ? left.length ? th('coach.about_then', { rank, time, work }) : rest ? th('coach.about_rest', { rank, time }) : th('coach.about', { rank, time })
+    : left.length ? th('coach.at_least', { rank, time, work }) : rest ? th('coach.away_rest', { rank, time }) : th('coach.away', { rank, time });
+  return o.waitEstimated ? `${said} ${th('coach.estimate')}` : said;
 }
 
 /** What to do, from the ranks ahead in order: the next one, the one after
  *  it, and where the account is heading anyway. As HTML. */
 export function coachTips(ahead: RankOutlook[]): string[] {
-  if (!ahead.length) return ['There is no higher rank here to work toward.'];
+  if (!ahead.length) return [tr('coach.there_is_no_higher_rank')];
   const tips: string[] = [];
   const first = ahead.findIndex(o => !o.met);
   const ready = ahead[(first < 0 ? ahead.length : first) - 1];
-  if (ready) tips.push(`You meet everything listed for ${name(ready)}.`);
+  if (ready) tips.push(th('coach.met_all', { rank: name(ready) }));
 
   const rest = first < 0 ? [] : ahead.slice(first).filter(o => !o.met);
   const [next, then] = rest;
   if (next) tips.push(describe(next));
-  if (then) tips.push(`Looking further ahead: ${describe(then)}`);
+  if (then) tips.push(th('coach.further', { advice: html(describe(then)) }));
 
   const heading = rest.filter(o => o.days !== undefined && o.days <= HORIZON_DAYS).pop();
   const said = heading && (heading === next || heading === then) && onlyTime(heading);
-  if (heading && !said) tips.push(`Carry on as you are and you should reach ${name(heading)} in about ${esc(fmtEtaDays(heading.days!))}.`);
+  if (heading && !said) tips.push(th('coach.carry_on', { rank: name(heading), time: fmtEtaDays(heading.days!) }));
   return tips;
 }
 
@@ -163,9 +162,9 @@ function paceLine(r: TgtRow): string {
   const p = r.pacing;
   if (!p || r.unavailable || !unmet(r) || takesTime(r)) return '';
   const by = fmtDueDate(r.deadline ?? '');
-  const text = p.state === 'on_track' ? `on course for ${by}`
-    : p.state === 'ratio_info' ? (p.neededUploadGiB > 0 ? `${fmtGib(p.neededUploadGiB)} more upload` : '')
-    : p.required > 0 ? `${fmtGoalAmount(r.key ?? '', p.required * p.daysLeft)} more by ${by}` : '';
+  const text = p.state === 'on_track' ? tr('coach.on_course_for', { by })
+    : p.state === 'ratio_info' ? (p.neededUploadGiB > 0 ? tr('coach.more_upload', { amount: fmtGib(p.neededUploadGiB) }) : '')
+    : p.required > 0 ? tr('coach.more_by', { amount: fmtGoalAmount(r.key ?? '', p.required * p.daysLeft), date: by }) : '';
   return text ? `<div class="target-goal-line${p.state === 'on_track' ? ' coach-on-course' : ''}">${esc(text)}</div>` : '';
 }
 
@@ -178,20 +177,20 @@ function rankBody(o: RankOutlook, settings: AppSettings): string {
     ${left.filter(r => !takesTime(r)).map(row).join('')}
     ${o.anyOf.length ? anyOfBlock(o.anyOf.map(alt => alt.map(row).join(''))) : ''}
     ${left.filter(takesTime).map(row).join('')}
-    ${done.length ? `<div class="coach-done"><i class="fas fa-check" aria-hidden="true"></i> ${esc(join(done, 'and'))}</div>` : ''}
+    ${done.length ? `<div class="coach-done"><i class="fas fa-check" aria-hidden="true"></i> ${esc(listOf(done))}</div>` : ''}
     ${req.note ? `<div class="target-group-desc">${esc(req.note)}</div>` : ''}
-    ${canBeEarned(o.def) ? '' : `<div class="detail-empty">${esc(req.description || 'No requirements listed.')}</div>`}
+    ${canBeEarned(o.def) ? '' : `<div class="detail-empty">${esc(req.description || tr('coach.no_requirements_listed'))}</div>`}
   </div>`;
 }
 
 /** A rank's standing, for the corner of its card. */
 function standing(o: RankOutlook): string {
-  if (o.met) return '<span class="targets-eta targets-eta--ready">requirements met</span>';
+  if (o.met) return `<span class="targets-eta targets-eta--ready">${th('coach.requirements_met')}</span>`;
   if (o.days !== undefined) {
     const exact = o.rows.filter(unmet).every(r => r.etaExact) && !o.anyOf.length;
-    return `<span class="targets-eta">${exact ? 'in' : '≈'} ${esc(fmtEtaDays(o.days))}</span>`;
+    return `<span class="targets-eta">${exact ? th('common.in', { time: fmtEtaDays(o.days) }) : `≈ ${esc(fmtEtaDays(o.days))}`}</span>`;
   }
-  return o.wait ? `<span class="targets-eta" title="At the earliest">${esc(fmtEtaDays(o.wait))}+</span>` : '';
+  return o.wait ? `<span class="targets-eta" title="${th('coach.at_the_earliest')}">${esc(fmtEtaDays(o.wait))}+</span>` : '';
 }
 
 const rankName = (o: RankOutlook, settings: AppSettings) =>
@@ -231,16 +230,16 @@ export function coachHtml(t: Tracker, stats: TrackerStatsResponse | undefined, g
     ${groups.map((g, i) => {
       if (trackOf(g) !== track) return '';
       const o = outlooks.get(g)!;
-      const status = i === at ? '<span class="targets-eta targets-eta--ready">your rank</span>'
+      const status = i === at ? `<span class="targets-eta targets-eta--ready">${th('coach.your_rank')}</span>`
         : !canBeEarned(g) || (i < at && track === trackOf(groups[at])) ? '' : standing(o);
       return details(`rank:${g.name}`, `coach-rank${i === at ? ' is-held' : ''}`, `${rankName(o, settings)}${status}`, rankBody(o, settings));
     }).join('')}`).join('');
 
-  return details('coach', 'coach', 'Progression coach', `<div class="coach-body">
+  return details('coach', 'coach', tr('coach.progression_coach'), `<div class="coach-body">
     <ul class="coach-tips">${coachTips(ahead).map(tip => `<li>${tip}</li>`).join('')}</ul>
-    ${at < 0 ? `<div class="detail-empty">Yata doesn't know your rank here, so this goes by your stats alone.</div>` : ''}
+    ${at < 0 ? `<div class="detail-empty">${th('coach.yata_doesnt_know_your_rank')}</div>` : ''}
     ${cards ? `<div class="coach-ranks">${cards}</div>` : ''}
-    ${details('every', 'coach-every', 'Every rank', `<div class="coach-list">${every}</div>`)}
+    ${details('every', 'coach-every', tr('coach.every_rank'), `<div class="coach-list">${every}</div>`)}
   </div>`);
 }
 

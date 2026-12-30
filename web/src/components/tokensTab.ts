@@ -1,6 +1,7 @@
 // components/tokensTab.ts — Settings → Integrations → API access.
 // Integration tokens: list / create (plaintext shown ONCE) / choose what each
 // may do / revoke. docs/API.md lists what a token can be allowed.
+import { tr, th, intlLocale } from '../i18n/i18n';
 import * as api from '../api';
 import type { ApiTokenInfo } from '../types';
 import { esc } from '../utils/format';
@@ -12,11 +13,11 @@ function el(id: string): HTMLElement | null { return document.getElementById(id)
 
 /** What a token can be allowed, in the server's order (internal/api/tokens.go). */
 const ACCESS = [
-  { key: 'summary', label: 'Summary', hint: "Totals and each tracker's stats." },
-  { key: 'highlights', label: 'Highlights', hint: 'The targets and pathways you are closest to.' },
-  { key: 'history', label: 'History', hint: 'The data behind the charts.' },
-  { key: 'standing', label: 'Standing', hint: 'Ratio, rank perks and rules on each tracker.' },
-  { key: 'logins', label: 'Record logins', hint: 'Tells Yata you logged in to a tracker. A wrong record hides a login warning.' },
+  { key: 'summary', get label() { return tr('tokensTab.summary'); }, get hint() { return tr('tokensTab.totals_and_each_trackers_stats'); } },
+  { key: 'highlights', get label() { return tr('tokensTab.highlights'); }, get hint() { return tr('tokensTab.the_targets_and_pathways_you'); } },
+  { key: 'history', get label() { return tr('common.history'); }, get hint() { return tr('tokensTab.the_data_behind_the_charts'); } },
+  { key: 'standing', get label() { return tr('tokensTab.standing'); }, get hint() { return tr('tokensTab.ratio_rank_perks_and_rules'); } },
+  { key: 'logins', get label() { return tr('tokensTab.record_logins'); }, get hint() { return tr('tokensTab.tells_yata_you_logged_in'); } },
 ];
 /** Ticked for a new token: everything that only reads. */
 const NEW_ACCESS = ['summary', 'highlights', 'history', 'standing'];
@@ -29,7 +30,7 @@ function accessBoxes(ticked: string[]): string {
 function tickedAccess(box: Element | null): string[] | null {
   const ticked = [...(box?.querySelectorAll<HTMLInputElement>('input:checked') ?? [])].map(i => i.value);
   if (ticked.length) return ticked;
-  toast('Tick at least one thing this token may use', 'error');
+  toast(tr('tokensTab.tick_at_least_one_thing'), 'error');
   return null;
 }
 
@@ -38,16 +39,16 @@ let _editing = '';
 let _tokens: ApiTokenInfo[] = [];
 
 function fmtDate(unixSec: number): string {
-  return new Date(unixSec * 1000).toLocaleDateString();
+  return new Date(unixSec * 1000).toLocaleDateString(intlLocale());
 }
 
 function fmtLastUsed(unixSec: number): string {
-  if (!unixSec) return 'never used';
+  if (!unixSec) return tr('tokensTab.never_used');
   const mins = Math.floor((Date.now() / 1000 - unixSec) / 60);
-  if (mins < 2) return 'used just now';
-  if (mins < 60) return `used ${mins} min ago`;
-  if (mins < 48 * 60) return `used ${Math.floor(mins / 60)} h ago`;
-  return `used ${fmtDate(unixSec)}`;
+  if (mins < 2) return tr('tokensTab.used_just_now');
+  if (mins < 60) return tr('tokensTab.used_min', { n: mins });
+  if (mins < 48 * 60) return tr('tokensTab.used_h', { n: Math.floor(mins / 60) });
+  return tr('tokensTab.used_on', { date: fmtDate(unixSec) });
 }
 
 /** Load + render the token list. Called when the Integrations tab opens. */
@@ -58,7 +59,7 @@ export async function loadApiTokens(): Promise<void> {
   if (create && !create.childElementCount) create.innerHTML = accessBoxes(NEW_ACCESS);
   const { ok, data } = await api.fetchApiTokens();
   if (!ok) {
-    list.innerHTML = '<span style="font-size:12px;color:var(--text3);font-style:italic">Could not load tokens.</span>';
+    list.innerHTML = `<span style="font-size:12px;color:var(--text3);font-style:italic">${th('tokensTab.could_not_load_tokens')}</span>`;
     return;
   }
   renderList(data);
@@ -69,7 +70,7 @@ function renderList(tokens: ApiTokenInfo[]) {
   const list = el('s-token-list');
   if (!list) return;
   if (!tokens.length) {
-    list.innerHTML = '<span style="font-size:12px;color:var(--text3);font-style:italic">No tokens yet.</span>';
+    list.innerHTML = `<span style="font-size:12px;color:var(--text3);font-style:italic">${th('tokensTab.no_tokens_yet')}</span>`;
     return;
   }
   list.innerHTML = tokens.map(t => `
@@ -78,12 +79,12 @@ function renderList(tokens: ApiTokenInfo[]) {
         <span class="token-row-name">${esc(t.name)}</span>
         <code class="token-row-prefix">${esc(t.prefix)}</code>
       </div>
-      <span class="token-row-meta">created ${esc(fmtDate(t.created_at))} · ${esc(fmtLastUsed(t.last_used_at))}</span>
-      <button type="button" class="btn btn-ghost btn-sm" data-token-edit aria-expanded="${t.id === _editing}" data-click="editApiTokenAccess" data-id="${esc(t.id)}">Change access</button>
-      <button type="button" class="btn btn-danger btn-sm" data-click="revokeApiToken" data-id="${esc(t.id)}">Revoke</button>
+      <span class="token-row-meta">${th('tokensTab.created', { date: fmtDate(t.created_at) })} · ${esc(fmtLastUsed(t.last_used_at))}</span>
+      <button type="button" class="btn btn-ghost btn-sm" data-token-edit aria-expanded="${t.id === _editing}" data-click="editApiTokenAccess" data-id="${esc(t.id)}">${th('tokensTab.change_access')}</button>
+      <button type="button" class="btn btn-danger btn-sm" data-click="revokeApiToken" data-id="${esc(t.id)}">${th('tokensTab.revoke')}</button>
       <div class="token-row-access">${t.id === _editing
-        ? `${accessBoxes(t.access)}<button type="button" class="btn btn-primary btn-sm" data-click="saveApiTokenAccess" data-id="${esc(t.id)}">Save</button>`
-        : `Can use: ${esc(ACCESS.filter(a => t.access.includes(a.key)).map(a => a.label).join(', '))}`}</div>
+        ? `${accessBoxes(t.access)}<button type="button" class="btn btn-primary btn-sm" data-click="saveApiTokenAccess" data-id="${esc(t.id)}">${th('tokensTab.save')}</button>`
+        : th('tokensTab.can_use', { access: ACCESS.filter(a => t.access.includes(a.key)).map(a => a.label).join(', ') })}</div>
     </div>`).join('');
 }
 
@@ -106,10 +107,10 @@ export async function saveApiTokenAccess(id: string, btn: HTMLButtonElement): Pr
   const { ok, data } = await api.setApiTokenAccess(id, access);
   if (!ok) {
     btn.disabled = false;
-    toast(`Could not change access: ${(data as { error?: string }).error ?? 'unknown error'}`, 'error');
+    toast(tr('tokensTab.could_not_change', { error: (data as { error?: string }).error ?? tr('common.unknown_error') }), 'error');
     return;
   }
-  toast('Access changed', 'success');
+  toast(tr('tokensTab.access_changed'), 'success');
   if (_editing === id) _editing = '';
   await loadApiTokens();
   rowOf(id)?.querySelector<HTMLElement>('[data-token-edit]')?.focus();
@@ -128,7 +129,7 @@ async function createToken(): Promise<void> {
   const input = el('s-token-name') as HTMLInputElement | null;
   const name = input?.value.trim() ?? '';
   if (!name) {
-    toast('Give the token a name first (e.g. "Homepage widget")', 'error');
+    toast(tr('tokensTab.give_the_token_a_name'), 'error');
     input?.focus();
     return;
   }
@@ -136,7 +137,7 @@ async function createToken(): Promise<void> {
   if (!access) return;
   const { ok, data } = await api.createApiToken(name, access);
   if (!ok || !data.token) {
-    toast(`Could not create token: ${(data as { error?: string }).error ?? 'unknown error'}`, 'error');
+    toast(tr('tokensTab.could_not_create', { error: (data as { error?: string }).error ?? tr('common.unknown_error') }), 'error');
     return;
   }
   if (input) input.value = '';
@@ -153,12 +154,12 @@ function showNewToken(token: string, name: string) {
     <div class="token-new-box">
       <div class="token-new-head">
         <i class="fas fa-key" style="color:var(--amber)"></i>
-        <span>Token for <strong>${esc(name)}</strong>. Copy it now, it won't be shown again.</span>
-        <button type="button" class="modal-close" style="margin-left:auto" aria-label="Dismiss" data-click="dismissNewApiToken">&times;</button>
+        <span>${th('tokensTab.token_for_copy_it_now', { name })}</span>
+        <button type="button" class="modal-close" style="margin-left:auto" aria-label="${th('common.dismiss')}" data-click="dismissNewApiToken">&times;</button>
       </div>
       <div class="token-new-value">
         <code id="s-token-new-value">${esc(token)}</code>
-        <button type="button" class="btn btn-primary btn-sm" data-click="copyNewApiToken">Copy</button>
+        <button type="button" class="btn btn-primary btn-sm" data-click="copyNewApiToken">${th('tokensTab.copy')}</button>
       </div>
     </div>`;
 }
@@ -204,9 +205,9 @@ export async function copyNewApiToken(btn: HTMLButtonElement): Promise<void> {
   const value = el('s-token-new-value')?.textContent ?? '';
   if (!value) return;
   if (await copyText(value)) {
-    btn.textContent = 'Copied!';
-    setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
-    toast('Copied to clipboard');
+    btn.textContent = tr('tokensTab.copied');
+    setTimeout(() => { btn.textContent = tr('tokensTab.copy'); }, 1500);
+    toast(tr('tokensTab.copied_to_clipboard'));
     return;
   }
   // Both routes refused (locked-down browser). Select the token so it's still
@@ -219,19 +220,19 @@ export async function copyNewApiToken(btn: HTMLButtonElement): Promise<void> {
     sel?.removeAllRanges();
     sel?.addRange(range);
   }
-  toast('Couldn’t copy. Press Ctrl+C.', 'error');
+  toast(tr('tokensTab.couldnt_copy_press_ctrl_c'), 'error');
 }
 
 export async function revokeApiToken(id: string, btn?: HTMLButtonElement): Promise<void> {
-  if (!confirm('Revoke this token?\n\nAnything using it stops working at once.')) return;
+  if (!confirm(tr('tokensTab.revoke_this_token_anything_using'))) return;
   if (btn) btn.disabled = true;
   const { ok, data } = await api.revokeApiToken(id);
   if (!ok) {
     if (btn) btn.disabled = false;
-    toast(`Could not revoke token: ${(data as { error?: string }).error ?? 'unknown error'}`, 'error');
+    toast(tr('tokensTab.could_not_revoke', { error: (data as { error?: string }).error ?? tr('common.unknown_error') }), 'error');
     return;
   }
-  toast('Token revoked', 'success');
+  toast(tr('tokensTab.token_revoked'), 'success');
   await loadApiTokens();
 }
 

@@ -1,6 +1,7 @@
 // utils/optout.ts — tracker opt-out matching (defs/optout.json via /api/defs)
 // Trackers on the opt-out list have asked not to be supported by Yata;
 // adding them is blocked in the UI (and 403'd by the backend as a backstop).
+import { tr } from '../i18n/i18n';
 import type { OptOutEntry } from '../types';
 
 /** Bare lowercase hostname of a URL — ignores scheme and a leading "www.". */
@@ -31,11 +32,11 @@ export function findOptOut(optOuts: OptOutEntry[] | undefined, url: string): Opt
 export function optOutMessage(entry: OptOutEntry): string {
   const date = entry.date ? ` (${entry.date})` : '';
   const note = entry.note ? ` ${entry.note}` : '';
-  return `${entry.name} has asked not to be supported by Yata${date}.${note}`;
+  return tr('optout.has_asked_not_to_be', { name: entry.name, date, note });
 }
 
 /** Why an import was refused: it gives an opted-out tracker another address,
  *  which would show that tracker's stored stats under it. */
 export function importOptOutMessage(entry: OptOutEntry): string {
-  return `Import failed: it gives ${entry.name} another address. ${optOutMessage(entry)}`;
+  return tr('optout.import_failed_it_gives_another', { name: entry.name, entry: optOutMessage(entry) });
 }

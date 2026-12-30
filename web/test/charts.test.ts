@@ -69,7 +69,7 @@ test('the time in each rank is added up, the rank held now marked', async () => 
   assert.deepEqual(rankRows(), ['User: 15D+', '<b>Elite</b>: 20D', 'Elite: 2M 1W so far', 'Legend: under a day']);
   assert.equal($$('.rank-time-row.is-held').length, 1);
   assert.equal($$('.rank-time-bar > span')[2].getAttribute('style'), 'width:100.0%;background:#e69600');
-  assert.match($('.rank-time-row').title, /^User: \d{4}-\d\d-\d\d to \d{4}-\d\d-\d\d, where your history begins; /);
+  assert.match($('.rank-time-row').title, /^User: \d{4}-\d\d-\d\d to \d{4}-\d\d-\d\d \(your history begins here\); /);
   assert.equal($$('.detail-chart-open').length, 1, 'History has no such chart to open');
 });
 
@@ -82,7 +82,7 @@ test('a change of rank Yata missed makes the time around it a bound', async () =
   ] });
   await openDetail(['rank_time']);
   assert.deepEqual(rankRows(), ['User: about 1M', 'Member: up to 20D', 'Elite: 2M so far']);
-  assert.match($$('.rank-time-row')[1].title, /, with a change of rank Yata didn’t see$/);
+  assert.match($$('.rank-time-row')[1].title, / \(with a change of rank Yata didn’t see\)$/);
 });
 
 test('a first day of history is drawn, and a rank held under a day since it began keeps its +', async () => {

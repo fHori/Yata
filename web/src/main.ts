@@ -7,6 +7,7 @@
 // STALE DATA RULE: statsCache entries are only ever *merged*, never blanked.
 // When a refresh/scrape fails (error, 429, network down) the previously
 // stored fields stay in the cache and keep rendering.
+import { initLanguage, setLanguage, tr, th, tn, intlLocale } from './i18n/i18n';
 import * as api from './api';
 import * as state from './state';
 import { startIconFallback } from './utils/icons';
@@ -62,6 +63,7 @@ let quiTimer:     ReturnType<typeof setInterval> | null = null;
 
 // ── Boot ──────────────────────────────────────────────────────────────────
 window.addEventListener('DOMContentLoaded', async () => {
+  initLanguage();
   initHelp();
   startNav({ resolve: resolveRoute, show: showRoute });
   await boot();
@@ -141,7 +143,7 @@ async function dontWarnLogin() {
   const { ok } = await api.patchSettings({ hide_login_warning: true });
   if (ok) {
     state.setAppSettings({ ...state.appSettings, hide_login_warning: true });
-    toast('Login-protection warning hidden. Re-enable it in Settings → General.', 'success');
+    toast(tr('main.login_protection_warning_hidden_re'), 'success');
   }
 }
 /** Settings → General reversible control for the banner opt-out. show=true
@@ -224,9 +226,9 @@ async function submitLogin(e: Event) {
   const errEl = document.getElementById('login-error');
   const btn = document.getElementById('login-submit') as HTMLButtonElement;
   if (errEl) errEl.style.display = 'none';
-  btn.disabled = true; btn.textContent = 'Signing in…';
+  btn.disabled = true; btn.textContent = tr('main.signing_in');
   const { ok, data, status } = await api.authLogin(u, p, code || undefined);
-  btn.disabled = false; btn.textContent = 'Sign in';
+  btn.disabled = false; btn.textContent = tr('main.sign_in');
   if (ok && data.ok) {
     (document.getElementById('login-password') as HTMLInputElement).value = '';
     if (codeEl) codeEl.value = '';
@@ -245,15 +247,15 @@ async function submitLogin(e: Event) {
     const mins = Math.max(1, Math.ceil((data.retry_after ?? 0) / 60));
     const locked = document.getElementById('login-locked');
     const msg = document.getElementById('login-locked-msg');
-    if (msg) msg.textContent = `Too many failed attempts. Try again in about ${mins} minute${mins === 1 ? '' : 's'}.`;
+    if (msg) msg.textContent = tn('main.too_many_failed_attempts_try', mins);
     if (locked) locked.style.display = 'block';
     return;
   }
   if (errEl) {
     errEl.textContent = data.error === 'totp_invalid'
-      ? 'That code is not valid. Try the one showing now, or a recovery code.'
-      : status === 401 ? 'Invalid username or password.'
-      : 'Sign in failed. Try again.';
+      ? tr('main.that_code_is_not_valid')
+      : status === 401 ? tr('main.invalid_username_or_password')
+      : tr('main.sign_in_failed_try_again');
     errEl.style.display = 'block';
     if (data.error === 'totp_invalid' && codeEl) {
       // Typed on since: a recovery code without its dash can start with six digits.
@@ -282,6 +284,9 @@ async function loadSettings(): Promise<boolean> {
   if (ok && turn > settingsShown) {
     settingsShown = turn;
     state.setAppSettingsAsOf(changes, data);
+    // Only while starting: later, half the page would stay in the old one. A
+    // change made in Settings reloads the page.
+    if (!booted) setLanguage(data.language ?? '');
     applyPrivateMode(data.private_mode ?? false);
     api.applyTheme(data.theme ?? '');
     updateScrapeAlert();
@@ -348,17 +353,14 @@ function renderIconSetStatus(selfHosted: boolean, dead: { label: string }[]) {
   if (!el) return;
   el.style.display = '';
   if (!selfHosted) {
-    el.innerHTML = `<i class="fas fa-circle-info" style="margin-right:5px"></i>Using the free icon set. Pro icons show a similar free one.`;
+    el.innerHTML = `<i class="fas fa-circle-info" style="margin-right:5px"></i>${th('main.using_the_free_icon_set')}`;
     el.style.color = 'var(--text3)';
   } else if (!dead.length) {
-    el.innerHTML = `<i class="fas fa-circle-check" style="margin-right:5px"></i>Your Font Awesome is loaded.`;
+    el.innerHTML = `<i class="fas fa-circle-check" style="margin-right:5px"></i>${th('main.your_font_awesome_is_loaded')}`;
     el.style.color = 'var(--green)';
   } else {
     el.innerHTML = `<i class="fas fa-triangle-exclamation" style="margin-right:5px"></i>` +
-      `Your Font Awesome is missing these styles: <strong>${
-        dead.map(d => d.label).join(', ')}</strong>. ` +
-      `Copy the missing <code>.woff2</code> files from your Font Awesome download into ` +
-      `<code>static/fontawesome/webfonts/</code> (next to <code>css/</code>) `;
+      th('main.fa_missing', { styles: dead.map(d => d.label).join(', ') });
     el.style.color = 'var(--amber)';
   }
 }
@@ -423,7 +425,7 @@ function updateScrapeAlert() {
   // webhook as well.
   const apiOnly = state.appSettings.api_only_mode ?? false;
   if (apiOnly) {
-    bar.innerHTML = '<span style="color:var(--text3);font-size:12px"><i class="fas fa-ban" style="margin-right:5px;opacity:.7"></i>API only mode: profile scraping is off</span>';
+    bar.innerHTML = `<span style="color:var(--text3);font-size:12px"><i class="fas fa-ban" style="margin-right:5px;opacity:.7"></i>${th('main.api_only_mode_profile_scraping')}</span>`;
     bar.style.display = 'flex';
   } else {
     bar.style.display = 'none';
@@ -592,19 +594,19 @@ let lastRefreshAt = 0;
 let lastRefreshFailedAt = 0;
 function renderLastRefresh() {
   const stamp = refreshStamp(lastRefreshAt, lastRefreshFailedAt, Date.now());
-  const failure = stamp?.failed ? `Could not reach Yata: ${new Date(lastRefreshFailedAt).toLocaleString()}` : '';
+  const failure = stamp?.failed ? tr('main.could_not_reach_yata', { when: new Date(lastRefreshFailedAt).toLocaleString(intlLocale()) }) : '';
   // The button shows a failure too: a narrow window has no room for the stamp.
   const btn = document.getElementById('refresh-btn');
   if (btn) {
     btn.classList.toggle('refresh-failed', failure !== '');
-    btn.title = ['Refresh all', failure].filter(Boolean).join('\n');
+    btn.title = [tr('page.refresh_all'), failure].filter(Boolean).join('\n');
   }
   const lr = document.getElementById('last-refresh');
   if (!lr) return;
   lr.textContent = stamp?.text ?? '';
   lr.style.color = stamp?.failed ? 'var(--amber)' : 'var(--text3)';
   lr.title = [
-    lastRefreshAt ? `Last refresh: ${new Date(lastRefreshAt).toLocaleString()}` : '',
+    lastRefreshAt ? tr('main.last_refresh', { when: new Date(lastRefreshAt).toLocaleString(intlLocale()) }) : '',
     failure,
   ].filter(Boolean).join('\n');
 }
@@ -647,7 +649,7 @@ async function recordTrackerLogin(id: string, opts: { clear?: boolean; silent?: 
   const t = state.trackers.find(x => x.id === id);
   const res = await api.recordTrackerLogin(id, opts.clear ? '' : undefined);
   if (!res.ok) {
-    if (!opts.silent) toast(`Could not record login for ${t?.name ?? 'tracker'}`, 'error');
+    if (!opts.silent) toast(tr('main.could_not_record_login_for', { name: t?.name ?? 'tracker' }), 'error');
     return;
   }
   await loadTrackers();
@@ -660,8 +662,8 @@ async function recordTrackerLogin(id: string, opts: { clear?: boolean; silent?: 
   detail.redrawDetail();
   if (!opts.silent) {
     toast(opts.clear
-      ? `Cleared the recorded login for ${t?.name ?? 'tracker'}`
-      : `Login recorded for ${t?.name ?? 'tracker'}`, 'success');
+      ? tr('main.cleared_the_recorded_login_for', { name: t?.name ?? 'tracker' })
+      : tr('main.login_recorded_for', { name: t?.name ?? 'tracker' }), 'success');
   }
 }
 
@@ -740,24 +742,24 @@ async function scrapeProfile(id: string, silent = false): Promise<void> {
       renderAggCards(state.trackers, state.statsCache, state.historyData);
     // An open Tracker Detail page re-renders with the fresh stats (no-op otherwise).
     detail.redrawDetail();
-    if (!silent) toast(`${t?.name ?? 'Tracker'} profile scraped`, 'success');
+    if (!silent) toast(tr('main.scraped', { name: t?.name ?? tr('common.tracker') }), 'success');
   } else if (res.status === 429) {
     // Rate-limited — keep displaying what we have.
     const blocked = res.data as unknown as ScrapeBlocked;
     const reasons: Record<string, string> = {
-      not_approved:      'the tracker’s staff haven’t approved scraping',
-      api_only:          'API only mode is on',
-      no_scrape_support: 'tracker type does not support scraping',
-      scrape_disabled:   'scraping disabled by tracker operator',
-      no_username:       'add your username first (Settings → Trackers)',
-      no_cookie:         'add your session cookie first (Settings → Trackers)',
-      ledger_error:      'the scrape log can’t be read or written',
-      daily_limit:       'daily scrape limit reached',
-      cooldown:          'scrape cooldown active',
+      not_approved:      tr('main.the_trackers_staff_havent_approved'),
+      api_only:          tr('main.api_only_mode_is_on'),
+      no_scrape_support: tr('main.tracker_type_does_not_support'),
+      scrape_disabled:   tr('main.scraping_disabled_by_tracker_operator'),
+      no_username:       tr('main.add_your_username_first_settings'),
+      no_cookie:         tr('main.add_your_session_cookie_first'),
+      ledger_error:      tr('main.the_scrape_log_cant_be'),
+      daily_limit:       tr('main.daily_scrape_limit_reached'),
+      cooldown:          tr('main.scrape_cooldown_active'),
     };
-    if (!silent) toast(`Scrape blocked: ${reasons[blocked?.error ?? ''] ?? blocked?.error ?? 'rate limited'}`, 'error');
+    if (!silent) toast(tr('main.scrape_blocked', { why: reasons[blocked?.error ?? ''] ?? blocked?.error ?? tr('main.rate_limited') }), 'error');
   } else if (res.status !== 0) {
-    if (!silent) toast(`Scrape failed: ${errLabel((res.data as any)?.error ?? 'error')}`, 'error');
+    if (!silent) toast(tr('main.scrape_failed', { why: errLabel((res.data as any)?.error ?? 'error') }), 'error');
   }
   await loadScrapeStatus(); // refresh cooldown/limit badges either way
   renderTable();
@@ -904,13 +906,13 @@ async function initSettingsPage() {
  *  user would otherwise have to infer, e.g. that alerts work with no webhook
  *  configured at all. */
 const SETTINGS_TAB_INFO: Record<string, { title: string; lede: string }> = {
-  general:  { title: 'General',      lede: 'Changes save automatically.' },
-  display:  { title: 'Display',      lede: 'Changes save automatically.' },
-  scraping: { title: 'Data sources',  lede: 'Each tracker’s own limits always apply.' },
-  trackers: { title: 'Trackers',     lede: '' },
-  qui:      { title: 'Integrations', lede: '' },
-  alerts:   { title: 'Alerts',       lede: '' },
-  logs:     { title: 'Logs',         lede: '' },
+  general:  { get title() { return tr('main.general'); },      get lede() { return tr('main.changes_save_automatically'); } },
+  display:  { get title() { return tr('main.display'); },      get lede() { return tr('main.changes_save_automatically'); } },
+  scraping: { get title() { return tr('main.data_sources'); },  get lede() { return tr('main.each_trackers_own_limits_always'); } },
+  trackers: { get title() { return tr('common.trackers'); },     lede: '' },
+  qui:      { get title() { return tr('main.integrations'); }, lede: '' },
+  alerts:   { get title() { return tr('common.alerts'); },       lede: '' },
+  logs:     { get title() { return tr('main.logs'); },         lede: '' },
 };
 
 /** Switch the active settings tab (sidebar) and panel. */
@@ -926,7 +928,8 @@ function switchSettingsTab(tab: string) {
   const titleEl = document.getElementById('settings-title');
   const ledeEl = document.getElementById('settings-lede');
   if (info && titleEl && ledeEl) {
-    titleEl.textContent = info.title;    ledeEl.textContent = info.lede; // empty hides it
+    titleEl.textContent = info.title;
+    ledeEl.textContent = info.lede; // empty hides it
   }
   document.querySelectorAll<HTMLElement>('.settings-panel').forEach(p => {
     p.style.display = p.id === `settings-tab-${tab}` ? '' : 'none';
@@ -949,10 +952,10 @@ async function importConfigFile(input: HTMLInputElement) {
   if (!file) return;
   const text = await file.text();
   input.value = ''; // allow re-picking the same file later
-  if (!confirm('Import this config?\n\nThis OVERWRITES your trackers and settings. The current config is backed up first.')) return;
+  if (!confirm(tr('main.import_this_config_this_overwrites'))) return;
   const { ok, data } = await api.importConfig(text);
   if (ok && data.ok) {
-    toast('Config imported. The previous one is backed up.', 'success');
+    toast(tr('main.config_imported_the_previous_one'), 'success');
     await loadSettings();
     await loadTrackers();
     // The whole cycle: a superseded poll skips its follow-ups, so this one must do them.
@@ -964,7 +967,7 @@ async function importConfigFile(input: HTMLInputElement) {
     if (route.page === 'settings') await initSettingsPage();
   } else {
     const entry = data?.opt_out;
-    toast(entry ? importOptOutMessage(entry) : `Import failed: ${errLabel((data as any)?.error ?? 'invalid config')}`, 'error');
+    toast(entry ? importOptOutMessage(entry) : tr('main.import_failed', { why: errLabel((data as any)?.error ?? tr('main.invalid_config')) }), 'error');
   }
 }
 
@@ -1262,7 +1265,7 @@ setInterval(() => {
     const endsAt = parseInt(el.dataset['endsAt'] ?? '0', 10);
     if (!endsAt || isNaN(endsAt)) { el.textContent = '—'; return; }
     const rem = Math.max(0, Math.floor((endsAt * 1000 - now) / 1000));
-    if (rem <= 0) { el.textContent = 'Ended'; return; }
+    if (rem <= 0) { el.textContent = tr('main.ended'); return; }
     const d = Math.floor(rem / 86400);
     const h = Math.floor((rem % 86400) / 3600);
     const m = Math.floor((rem % 3600) / 60);

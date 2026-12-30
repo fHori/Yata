@@ -4,6 +4,7 @@
 // stored timestamp plus a clock (internal/stats/account.go) and OMITS them
 // whenever it lacks the input. Everything here therefore treats "field absent"
 // as "no deadline known" and shows nothing — never a reassuring zero.
+import { tr, tn } from '../i18n/i18n';
 import type { Tracker, TrackerStatsResponse } from '../types';
 import { esc } from './format';
 
@@ -40,18 +41,18 @@ function str(resp: TrackerStatsResponse | undefined, key: string): string {
  *  number has not been checked, "Power User and above exempt" is still the
  *  useful half of the rule. Empty when there is nothing to say. */
 export function loginRuleText(t: Tracker, resp: TrackerStatsResponse | undefined): string {
-  const gap = t.max_login_gap_days && t.max_login_gap_days > 0 ? `every ${t.max_login_gap_days} days` : '';
+  const gap = t.max_login_gap_days && t.max_login_gap_days > 0 ? tr('account.every_days', { max_login_gap_days: t.max_login_gap_days }) : '';
   const from = t.login_immune_from_group ?? '';
   if (!gap && !from) return '';
   if (!from) return gap;
   const immune = resp?.fields?.['login_immune']?.value === true;
-  const exempt = immune ? `you're exempt (${from} and above)` : `${from} and above exempt`;
+  const exempt = immune ? tr('account.exempt_you', { from }) : tr('account.and_above_exempt', { from });
   return gap ? `${gap} · ${exempt}` : exempt;
 }
 
 /** "in 5 days" / "today" / "5 days ago" — the badge's countdown. */
 function fmtDays(days: number): string {
-  if (days < 0) return `${-days}d overdue`;
+  if (days < 0) return tr('account.overdue', { days: -days });
   if (days === 0) return 'today';
   return `${days}d`;
 }
@@ -80,17 +81,15 @@ function accountWarnings(resp: TrackerStatsResponse | undefined): AccountWarning
     // says what IS known — when you last logged in, and how long is left —
     // rather than paraphrasing a policy it would have to guess at.
     const parts = [
-      last ? `Last login ${last}` : 'Last login unknown',
-      since !== null ? `${since} days ago` : '',
-      login < 0
-        ? `${-login} days past this tracker's inactivity deadline`
-        : `${login} days before this tracker's inactivity deadline`,
+      last ? tr('account.last_login', { date: last }) : tr('account.last_login_unknown'),
+      since !== null ? tn('account.days_ago', since) : '',
+      login < 0 ? tn('account.past_deadline', -login) : tn('account.before_deadline', login),
     ].filter(Boolean);
     out.push({
       kind: 'login',
       days: login,
       level: login < 0 ? 'red' : 'amber',
-      label: login < 0 ? 'Login overdue' : `Login ${fmtDays(login)}`,
+      label: login < 0 ? tr('account.login_overdue') : tr('account.login', { when: fmtDays(login) }),
       title: parts.join(' · '),
     });
   }
@@ -102,10 +101,10 @@ function accountWarnings(resp: TrackerStatsResponse | undefined): AccountWarning
       kind: 'api_key',
       days: key,
       level: key < 0 ? 'red' : 'amber',
-      label: key < 0 ? 'Key expired' : `Key ${fmtDays(key)}`,
+      label: key < 0 ? tr('account.key_expired') : tr('account.key', { when: fmtDays(key) }),
       title: key < 0
-        ? `API key expired${on ? ` on ${on}` : ''}. Stats stop until you issue a new one.`
-        : `API key expires${on ? ` on ${on}` : ''}: ${key} days left`,
+        ? on ? tr('account.key_expired_on', { date: on }) : tr('account.key_expired_tip')
+        : on ? tn('account.key_expires_on', key, { date: on }) : tn('account.key_expires', key),
     });
   }
 
@@ -157,9 +156,9 @@ export function fmtLastLogin(raw: string): string {
 export function fmtKeyExpiry(raw: string): string {
   const left = calendarDaysUntil(raw);
   if (left === null) return raw;
-  const rel = left < 0 ? `expired ${-left} day${left === -1 ? '' : 's'} ago`
-    : left === 0 ? 'expires today'
-    : `in ${left} day${left === 1 ? '' : 's'}`;
+  const rel = left < 0 ? tn('account.expired_ago', -left)
+    : left === 0 ? tr('account.expires_today')
+    : tn('account.in_days', left);
   return `${statDate(raw)} · ${rel}`;
 }
 
@@ -174,5 +173,5 @@ export function fmtLoginAgo(raw: string): string {
 function fmtAgoWords(days: number): string {
   if (days >= 0) return 'today';
   if (days === -1) return 'yesterday';
-  return `${-days} days ago`;
+  return tn('account.days_ago', -days);
 }

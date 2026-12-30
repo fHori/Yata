@@ -4,6 +4,7 @@
 // small calendar icon button, and the actual <input type="date"> lives in a
 // tiny anchored pop that appears on demand. A set date shows as an accented
 // icon whose tooltip names the date.
+import { tr, th } from '../i18n/i18n';
 import { esc, fmtDueDate } from '../utils/format';
 
 const CAL_SVG =
@@ -13,8 +14,8 @@ const CAL_SVG =
 
 function goalTitle(deadline: string): string {
   return deadline
-    ? `Goal: reach this by ${fmtDueDate(deadline)}`
-    : 'Add a goal date';
+    ? tr('goalDate.goal_reach_this_by', { deadline: fmtDueDate(deadline) })
+    : tr('goalDate.add_a_goal_date');
 }
 
 /**
@@ -31,8 +32,8 @@ export function goalDateControlHtml(key: string, deadline: string, defaultDate =
     <button type="button" class="btn btn-ghost btn-icon btn-sm goal-date-btn${deadline ? ' goal-date-btn--set' : ''}" data-goal-toggle title="${esc(goalTitle(deadline))}">${CAL_SVG}</button>
     <span class="goal-date-pop" hidden>
       <input class="form-input goal-date-input" type="date" data-target-deadline${defaultDate ? ` data-goal-default="${esc(defaultDate)}"` : ''} value="${esc(deadline)}"/>
-      <button type="button" class="btn btn-ghost btn-icon btn-sm goal-date-ok" data-goal-done title="Done">&#10003;</button>
-      <button type="button" class="btn btn-ghost btn-icon btn-sm" data-goal-clear title="Remove goal date">&times;</button>
+      <button type="button" class="btn btn-ghost btn-icon btn-sm goal-date-ok" data-goal-done title="${th('common.done')}">&#10003;</button>
+      <button type="button" class="btn btn-ghost btn-icon btn-sm" data-goal-clear title="${th('goalDate.remove_goal_date')}">&times;</button>
     </span>
   </span>`;
 }
