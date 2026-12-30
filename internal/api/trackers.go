@@ -289,7 +289,7 @@ func trackerWriteError(d *Deps, w http.ResponseWriter, id string, err error) {
 // errOriginMoved refuses a typed key or cookie meant for an address the
 // tracker no longer has: another tab moved it to another origin, and storing
 // the secret would send it there on the next refresh.
-var errOriginMoved = errors.New("this tracker's address was changed elsewhere since the form was opened; nothing was saved — reopen it and enter the key or cookie again")
+var errOriginMoved = errors.New("this tracker's address was changed elsewhere, so nothing was saved. Reopen it and enter the key or cookie again")
 
 // sendsNewSecret reports whether p carries a key or cookie the user typed, as
 // opposed to the mask (unchanged) or "" (clear).

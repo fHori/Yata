@@ -15,8 +15,8 @@ const ACCESS = [
   { key: 'summary', label: 'Summary', hint: "Totals and each tracker's stats." },
   { key: 'highlights', label: 'Highlights', hint: 'The targets and pathways you are closest to.' },
   { key: 'history', label: 'History', hint: 'The data behind the charts.' },
-  { key: 'standing', label: 'Standing', hint: 'For apps that help you download: your ratio, rank perks and the rules on each tracker.' },
-  { key: 'logins', label: 'Record logins', hint: 'Tell Yata you are logged in to a tracker. Only for a script that checks you really are: a wrong one hides a login warning.' },
+  { key: 'standing', label: 'Standing', hint: 'Ratio, rank perks and rules on each tracker.' },
+  { key: 'logins', label: 'Record logins', hint: 'Tells Yata you logged in to a tracker. A wrong record hides a login warning.' },
 ];
 /** Ticked for a new token: everything that only reads. */
 const NEW_ACCESS = ['summary', 'highlights', 'history', 'standing'];
@@ -153,7 +153,7 @@ function showNewToken(token: string, name: string) {
     <div class="token-new-box">
       <div class="token-new-head">
         <i class="fas fa-key" style="color:var(--amber)"></i>
-        <span>Token for <strong>${esc(name)}</strong> — copy it now, it won't be shown again.</span>
+        <span>Token for <strong>${esc(name)}</strong>. Copy it now, it won't be shown again.</span>
         <button type="button" class="modal-close" style="margin-left:auto" aria-label="Dismiss" data-click="dismissNewApiToken">&times;</button>
       </div>
       <div class="token-new-value">
@@ -219,11 +219,11 @@ export async function copyNewApiToken(btn: HTMLButtonElement): Promise<void> {
     sel?.removeAllRanges();
     sel?.addRange(range);
   }
-  toast('Could not copy automatically — press Ctrl+C', 'error');
+  toast('Couldn’t copy. Press Ctrl+C.', 'error');
 }
 
 export async function revokeApiToken(id: string, btn?: HTMLButtonElement): Promise<void> {
-  if (!confirm('Revoke this token?\n\nAnything using it (dashboard widgets, scripts) stops working immediately.')) return;
+  if (!confirm('Revoke this token?\n\nAnything using it stops working at once.')) return;
   if (btn) btn.disabled = true;
   const { ok, data } = await api.revokeApiToken(id);
   if (!ok) {

@@ -106,7 +106,7 @@ function populateAddSelect(defs: DefsPayload, filter = ''): DefInfo[] {
     (typeLabels.get(a) ?? a).localeCompare(typeLabels.get(b) ?? b)
   );
 
-  let html = `<option value="">${q ? `— ${matches.length} match${matches.length === 1 ? '' : 'es'} —` : '— Choose a tracker —'}</option>`;
+  let html = `<option value="">${q ? `${matches.length} match${matches.length === 1 ? '' : 'es'}` : 'Choose a tracker'}</option>`;
   html += `<optgroup label="Manual"><option value="__manual__">Add Manually…</option></optgroup>`;
   for (const typeKey of sortedTypes) {
     const label    = typeLabels.get(typeKey) ?? typeKey;
@@ -140,7 +140,7 @@ function populateTypeSelect(defs: DefsPayload) {
   if (!sel) return;
   const visible = defs.types.sort((a, b) => a.label.localeCompare(b.label));
   sel.innerHTML =
-    `<option value="">— Select type —</option>` +
+    `<option value="">Select type</option>` +
     visible.map(t => `<option value="${esc(t.key)}">${esc(t.label)}</option>`).join('');
 }
 
@@ -169,8 +169,8 @@ function setupEditTypeSection(t: Tracker): void {
   const undefinedType = !t.type || t.type === UNKNOWN_TYPE;
   if (hint) {
     hint.textContent = undefinedType
-      ? "Yata has no definition for this tracker, so its software couldn't be identified. Pick the type it runs, or use Detect to try each one with your API key. Nothing is collected until a type is set."
-      : 'Yata has no definition for this tracker, so this type was set by hand. Change it if the stats look wrong, or use Detect to try each type with your API key.';
+      ? "No definition for this tracker, so nothing is collected until a type is set. Detect tries each one with your API key."
+      : 'Set by hand. If the stats look wrong, Detect tries each type with your API key.';
   }
   const detectResult = document.getElementById('modal-detect-result');
   if (detectResult) { detectResult.style.display = 'none'; detectResult.innerHTML = ''; }
@@ -218,19 +218,19 @@ export async function detectTrackerType(): Promise<void> {
 
   if (!ok) {
     const msg = status === 400 && data.error === 'no_key'
-      ? 'Add and save your API key first — detection works by trying it against each type.'
+      ? 'Add and save your API key first.'
       : data.error === 'has_definition'
       ? 'This tracker has a definition, so its type is already known.'
       : data.error === 'tracker_opted_out'
       ? 'This tracker has asked not to be contacted by Yata.'
-      : 'Detection failed — check the tracker URL and your connection.';
+      : 'Detection failed. Check the tracker URL and your connection.';
     show(esc(msg), 'red');
     return;
   }
   if (!data.detected) {
     const tried = (data.attempts ?? []).map((a: DetectAttempt) =>
       `<div style="margin-top:3px">· ${esc(a.label)} — ${esc(detectDetailText(a.status, a.detail))}</div>`).join('');
-    show(`No type matched. What was tried:${tried}<div style="margin-top:6px">If you know what software this tracker runs, pick it above and save.</div>`, 'amber');
+    show(`No type matched. What was tried:${tried}<div style="margin-top:6px">If you know the type, pick it above and save.</div>`, 'amber');
     return;
   }
   const sel = document.getElementById('modal-edit-type') as HTMLSelectElement | null;
@@ -238,7 +238,7 @@ export async function detectTrackerType(): Promise<void> {
   // Detection saved the type itself.
   if (_editBaseline) _editBaseline.type = data.detected;
   const hit = (data.attempts ?? []).find((a: DetectAttempt) => a.type === data.detected);
-  show(`Detected <strong>${esc(data.label ?? data.detected)}</strong> — ${hit?.fields ?? 0} stats returned. Saved.`, 'green');
+  show(`Detected <strong>${esc(data.label ?? data.detected)}</strong> (${hit?.fields ?? 0} stats). Saved.`, 'green');
   toast(`Type detected: ${data.label ?? data.detected}`, 'success');
 }
 
@@ -279,7 +279,7 @@ function prettyScenario(key: string): string {
 // ─────────────────────────────────────────────────────────────────────────────
 
 const DEFAULT_USERNAME_HINT =
-  'Used to scrape extended stats from your profile page. Auto-filled when API key is set.';
+  'Used to scrape your profile page. Filled in from the API when there is a key.';
 
 /** required_fields of a type from the defs registry. */
 function typeRequiredFields(typeKey: string): string[] {
@@ -297,7 +297,7 @@ const DEFAULT_JOINDATE_LABEL = 'Join Date <span class="opt">(optional)</span>';
 // The field is labelled "Join Date" and the panel already says what this
 // tracker is; the only non-obvious parts are when it matters and that it is
 // a one-off.
-const DEFAULT_JOINDATE_HINT = "Only used when the tracker doesn't report one (e.g. MyAnonamouse). Set once — it never changes.";
+const DEFAULT_JOINDATE_HINT = "Only used when the tracker doesn't report one.";
 
 /** Mark/unmark fields the selected tracker type requires (username for the
  *  API call; join_date for API-only trackers that report no join date). */
@@ -312,7 +312,7 @@ function applyRequiredFieldsUI(required: string[]) {
   if (uInput) uInput.required = isUser;
   if (isUser) {
     if (uLabel) uLabel.innerHTML = 'Username <span style="color:var(--red)">*</span>';
-    if (uHint)  uHint.textContent = 'Required by this tracker type — the API call needs it.';
+    if (uHint)  uHint.textContent = 'Required by this tracker’s API.';
   } else if (uHint) {
     uHint.textContent = DEFAULT_USERNAME_HINT;
   }
@@ -330,7 +330,7 @@ function applyRequiredFieldsUI(required: string[]) {
   }
   if (jHint) {
     jHint.textContent = isJoin
-      ? 'This tracker doesn\'t report a join date, so enter it here for account-age tracking. Set once — it never changes.'
+      ? 'This tracker doesn\'t report one. Used for account age.'
       : DEFAULT_JOINDATE_HINT;
   }
 
@@ -462,7 +462,7 @@ function applyPredefinedDef(def: DefInfo) {
   const apEl = document.getElementById('modal-def-approval');
   if (apEl) {
     if (approvalWarns(def.approval_status)) {
-      apEl.innerHTML = `${approvalIcon(def.approval_status, def.approval_note)} Not officially approved by this tracker's staff — use at your own risk.`;
+      apEl.innerHTML = `${approvalIcon(def.approval_status, def.approval_note)} Not officially approved by this tracker's staff. Use at your own risk.`;
       apEl.style.display = '';
     } else {
       apEl.style.display = 'none';
@@ -584,7 +584,7 @@ function applySessionCookieLabel(required: boolean) {
   const hint  = document.getElementById('modal-session-cookie-hint');
   if (label) label.innerHTML = required
     ? 'Session Cookie <span style="color:var(--red)">*</span>'
-    : 'Session Cookie <span class="opt">(optional — for extended profile stats)</span>';
+    : 'Session Cookie <span class="opt">(optional, for profile stats)</span>';
   if (hint) hint.innerHTML =
     (required ? 'Required: this tracker\'s API signs in with it. ' : '') +
     'Log in to the tracker → DevTools (F12) → Console → Type <em>document.cookie</em> → copy all cookies <br>-or-\n' +
@@ -745,8 +745,8 @@ function renderManualRows(stats: Record<string, string>) {
 // "enter it yourself" just turns the preview into an ordinary row.
 
 const DERIVED_TIPS: Record<string, string> = {
-  ratio: 'Uploaded ÷ downloaded. Enter a ratio yourself if this tracker counts it differently.',
-  buffer: 'Uploaded − downloaded. Enter a buffer yourself if this tracker counts it differently.',
+  ratio: 'Uploaded ÷ downloaded. Enter your own if this tracker counts it differently.',
+  buffer: 'Uploaded − downloaded. Enter your own if this tracker counts it differently.',
 };
 
 /** The same two formulas as the server, from what the rows currently hold. */
@@ -880,7 +880,7 @@ function applyManualCredentialsUI(isManual: boolean): void {
   hide('modal-session-cookie-group');
   hide('modal-test-btn');
   const uHint = document.getElementById('modal-username-hint');
-  if (uHint) uHint.textContent = 'Your name on this tracker. Shown on its card — nothing is fetched with it.';
+  if (uHint) uHint.textContent = 'Shown on the card. Nothing is fetched with it.';
 }
 
 /** Show the section for a manual-entry tracker, and for any other tracker
@@ -899,8 +899,8 @@ function setupManualSection(typeKey: string, stats: Record<string, string> | und
   const hint = document.getElementById('modal-manual-hint');
   if (hint) {
     hint.textContent = typeKey === MANUAL_TYPE
-      ? 'Yata never contacts this tracker — these are the numbers it shows. Ratio and buffer are worked out from uploaded and downloaded unless you enter them. Each save is recorded, so history and charts build up over time.'
-      : "Typed-in values for this tracker. They fill only the stats its API and profile page don't report — anything fetched wins over what you enter here.";
+      ? 'Yata never contacts this tracker. Ratio and buffer are worked out unless you enter them. Each save is added to its history.'
+      : "Only used for stats its API and profile page don't report.";
   }
   renderManualRows(_editManualStats);
 }
@@ -1192,7 +1192,7 @@ export function openEditModal(
 
   setVal('modal-session-cookie', t.has_session ? MASKED_KEY : '');
   setPlaceholder('modal-session-cookie',
-    t.has_session ? `${MASKED_KEY} = keep current cookie` : 'Paste cookie string from browser DevTools');
+    t.has_session ? `${MASKED_KEY} = keep current cookie` : 'Paste your cookies');
   // Best-effort default before defs are confirmed loaded: visible unless
   // this is a known API-only tracker. Settled authoritatively below once
   // defs.needs_session_cookie is available — in BOTH directions, so a wrong
@@ -1352,10 +1352,10 @@ function setupScrapeSection(t: Tracker) {
   const apiHint = document.getElementById('modal-api-only-hint');
   if (apiHint) {
     apiHint.textContent = t.scrape_not_approved
-      ? 'This tracker is API-only — its staff haven’t approved scraping.'
+      ? 'Its staff haven’t approved scraping.'
       : _apiOnlyLocked
-      ? 'This tracker is API-only — its definition does not support profile scraping.'
-      : 'Only use the tracker API for this tracker — never scrape the profile page.';
+      ? 'Its definition doesn’t support scraping.'
+      : 'Never scrape this tracker’s profile page.';
   }
   const apiLabel = document.getElementById('modal-api-only-label');
   if (apiLabel) apiLabel.style.opacity = _apiOnlyLocked ? '0.7' : '';
@@ -1377,7 +1377,7 @@ function renderScrapeReq(t: Tracker) {
   if (t.tracker_min_interval) parts.push(`requests ≥ ${t.tracker_min_interval} min between scrapes`);
   if (t.tracker_max_per_day)  parts.push(`max ${t.tracker_max_per_day} scrapes/day`);
   if (!parts.length) { el.style.display = 'none'; return; }
-  el.innerHTML = `<i class="fas fa-circle-info" style="margin-right:6px"></i>This tracker operator ${parts.join(' · ')}. Applied automatically — your values below can only add further limits.`;
+  el.innerHTML = `<i class="fas fa-circle-info" style="margin-right:6px"></i>This tracker operator ${parts.join(' · ')}. Your values below can only be stricter.`;
   el.style.display = '';
 }
 
@@ -1577,7 +1577,7 @@ function markSaved(): void {
 function remaskSecrets(saved: Tracker | undefined, sent: { key: string; cookie: string }): { key: string; cookie: string } {
   const fields: [string, boolean | undefined, string, string][] = [
     ['modal-key', saved?.has_key, 'Your API token', sent.key],
-    ['modal-session-cookie', saved?.has_session, 'Paste cookie string from browser DevTools', sent.cookie],
+    ['modal-session-cookie', saved?.has_session, 'Paste your cookies', sent.cookie],
   ];
   const now: string[] = [];
   for (const [id, stored, emptyPlaceholder, submitted] of fields) {
@@ -1712,7 +1712,7 @@ export async function saveTracker(deps: ModalDeps) {
     return;
   }
   if (!isDemo && _requiredFields.includes('join_date') && !getVal('modal-joindate')) {
-    deps.toast('Join date is required — this tracker doesn\'t report one', 'error');
+    deps.toast('Join date is required', 'error');
     return;
   }
 
@@ -1767,7 +1767,7 @@ export async function saveTracker(deps: ModalDeps) {
       // A move to another host cleared masked secrets; say so, it's easy to miss.
       if (data && ((keyVal === MASKED_KEY && !data.has_key)
         || (cookieVal === MASKED_KEY && !data.has_session))) {
-        deps.toast('The new address is a different host, so the saved key/cookie were cleared — re-enter them', 'warning');
+        deps.toast('New host, so the saved key and cookie were cleared. Enter them again.', 'warning');
       }
       if (samePanel) {
         markSaved();
@@ -1786,7 +1786,7 @@ export async function saveTracker(deps: ModalDeps) {
     }
     else if (status === 409) {
       // Moved elsewhere: what was typed stays in the panel; the list catches up.
-      deps.toast(serverError(data) || 'This tracker changed elsewhere — reopen it', 'error');
+      deps.toast(serverError(data) || 'This tracker changed elsewhere. Reopen it.', 'error');
       await deps.loadTrackers();
     }
     else    { deps.toast(status === 400 && serverError(data) ? serverError(data) : 'Failed to update tracker', 'error'); }
@@ -1851,7 +1851,7 @@ export async function confirmDeletePopup(
   const t = trackers.find(x => x.id === deletedId);
   const { ok, data } = await api.deleteTracker(deletedId);
   if (ok) {
-    if (data.history_pending) deps.toast(`${t?.name ?? 'Tracker'} removed — its history couldn’t be deleted yet; Yata will try again`, 'warning');
+    if (data.history_pending) deps.toast(`${t?.name ?? 'Tracker'} removed. Its history couldn’t be deleted yet; Yata will try again.`, 'warning');
     else deps.toast(`${t?.name ?? 'Tracker'} removed`, 'success');
     delete statsMap[deletedId];
     expandedRows.delete(deletedId);
@@ -1915,7 +1915,7 @@ function resetCustomCredentialLabels(apiKeyHint?: string) {
   const uLbl = document.getElementById('modal-username-label');
   if (lbl)  lbl.textContent = 'API Key / Session Token';
   if (hint) hint.textContent = apiKeyHint || 'Session token or API key as required by this tracker';
-  if (uLbl) uLbl.innerHTML  = 'Username <span class="opt">(optional — auto-filled from API)</span>';
+  if (uLbl) uLbl.innerHTML  = 'Username <span class="opt">(optional, filled in from the API)</span>';
 }
 
 /** Reset to standard Unit3D labels when switching away from custom type. */
@@ -1935,12 +1935,12 @@ function applyCustomCredentialLabels(def: DefInfo, fallbackHint?: string) {
   const lbl  = document.getElementById('modal-key-label');
   const hint = document.getElementById('modal-key-hint');
   const uLbl = document.getElementById('modal-username-label');
-  if (uLbl) uLbl.innerHTML = 'Username <span class="opt">(optional — auto-filled from API)</span>';
+  if (uLbl) uLbl.innerHTML = 'Username <span class="opt">(optional, filled in from the API)</span>';
   if (lbl)  lbl.textContent = 'API Key / Session Token';
   const h = def.api_key_hint || fallbackHint;
   if (hint) hint.textContent = h
     ? `${def.name}: ${h}`
-    : `Session token or API key required by ${def.name} — check tracker preferences/security settings`;
+    : `Session token or API key required by ${def.name}`;
 }
 
 /** Other definitions are in use: read them again when the form next opens. */
@@ -1956,7 +1956,7 @@ export async function reloadDefs(): Promise<boolean> {
   if (btn) btn.disabled = false;
   const success = ok && data.ok;
   if (success) {
-    toast(`Definitions reloaded — ${data.trackers} trackers, ${data.types} types`, 'success');
+    toast(`Definitions reloaded: ${data.trackers} trackers, ${data.types} types`, 'success');
   } else {
     toast('Failed to reload definitions', 'error');
   }

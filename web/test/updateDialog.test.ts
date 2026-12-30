@@ -188,7 +188,7 @@ test('a newer Yata and new definitions: both, and the first stays after the seco
   at.applied = { body: status({ kind: 'docker' }, definitions({}, false)) };
   dialog.whenDefinitionsUpdate(() => {});
   await dialog.openUpdateDialog();
-  assert.match(text(), /How to update.*These you can have now, without updating Yata.*New: Alpha.*What's new/);
+  assert.match(text(), /How to update.*Available now, without updating Yata.*New: Alpha.*What's new/);
   modal().querySelector<HTMLButtonElement>('.modal-body button')!.click();
   await until(() => !/New: Alpha/.test(text()), 'the definitions to go');
   assert.ok(modal().classList.contains('open'));
@@ -212,5 +212,5 @@ test('Settings says what a check found about the definitions', async () => {
   show({ definitions: { update_available: false, changes: {}, error: "it isn't signed with a key this Yata trusts" } });
   assert.match(page.document.getElementById('s-update-status')!.textContent!, /weren't used: it isn't signed/);
   renderUpdateStatus(status({}), true);
-  assert.deepEqual([open.hidden, open.textContent], [false, 'What’s new and how to update']);
+  assert.deepEqual([open.hidden, open.textContent], [false, 'What’s new']);
 });

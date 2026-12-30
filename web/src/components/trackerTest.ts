@@ -15,34 +15,34 @@ export function friendlyDetail(detail?: string): string {
     no_cookie: 'No session cookie set',
     no_username: 'No username set',
     // Not applicable
-    scrape_only: 'This tracker has no API — profile scrape only',
+    scrape_only: 'This tracker has no API',
     no_scrape_support: 'This tracker type can’t be scraped',
-    opted_out: 'The tracker operator opted out — Yata no longer contacts this tracker',
-    retired: 'This tracker has shut down — Yata no longer contacts it',
+    opted_out: 'The tracker operator opted out, so Yata doesn’t contact it',
+    retired: 'This tracker has shut down',
     scrape_disabled: 'The tracker operator disabled scraping',
     not_approved: 'This tracker’s staff haven’t approved scraping, so Yata uses its API only',
     api_only: 'API-only mode is on for this tracker',
     // Blocked (rate limits — no request was sent)
-    cooldown: 'Scrape cooldown active — testing now would exceed the tracker’s rate limit',
-    daily_limit: 'Daily scrape cap reached — try again tomorrow',
-    ledger_error: 'The scrape log can’t be read or written, so no request was sent — scraping resumes once it can',
+    cooldown: 'Too soon after the last scrape for the tracker’s limit',
+    daily_limit: 'Daily scrape cap reached. Try again tomorrow.',
+    ledger_error: 'No request sent: the scrape log can’t be read or written',
     // Not tried
-    save_to_test: 'Not requested until the tracker is added — Test it then, so the request counts toward its scrape limits',
+    save_to_test: 'Not tested until the tracker is added, so it counts toward its scrape limits',
     // Failures
-    session_expired: 'Session cookie expired — log in again and re-copy it',
-    empty_scrape: 'Profile page returned no recognisable stats — likely an anti-bot or maintenance page',
-    forbidden: 'Forbidden (403) — cookie likely invalid or expired',
-    user_not_found: 'Profile page not found — check the username',
+    session_expired: 'Session cookie expired. Log in again and copy it.',
+    empty_scrape: 'No stats on the profile page. It may be an anti-bot or maintenance page.',
+    forbidden: 'Forbidden (403). The cookie is probably invalid or expired.',
+    user_not_found: 'Profile page not found. Check the username.',
     timeout: 'Request timed out',
     connection_error: 'Could not connect to the tracker',
-    parse_error: 'Unexpected response — could not parse',
+    parse_error: 'Could not parse the response',
     api_error: 'The tracker API returned an error',
     read_error: 'Could not read the response',
     no_def: 'No matching tracker definition',
     // With Working: the tracker answered, Yata's own storage failed
-    store_error: 'the tracker answered, but Yata couldn’t store the result — check the disk and the server log',
+    store_error: 'the tracker answered, but Yata couldn’t store the result. Check the disk and the server log.',
     blocked_destination:
-      'Refused — this tracker’s definition points its API at an address that is not on the public internet. That is a bug in the definition, not in your setup; please report it.',
+      'Refused: this tracker’s definition points its API at a private address. That is a bug in the definition, please report it.',
   };
   if (map[detail]) return map[detail];
   const http = detail.match(/^http_(\d+)$/);

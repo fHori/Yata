@@ -394,7 +394,7 @@ func unknownFieldMessage(err error) string {
 		return ""
 	}
 	field := strings.TrimSpace(msg[i+len(marker):])
-	return fmt.Sprintf("ignored unrecognised field %s — check the spelling, "+
+	return fmt.Sprintf("ignored unrecognised field %s, check the spelling, "+
 		"or it belongs to a newer Yata version", field)
 }
 
@@ -773,7 +773,7 @@ func validateDefBaseURL(raw string) error {
 	}
 	if ip := net.ParseIP(host); ip != nil {
 		if err := netguard.CheckIP(ip, netguard.Policy{}); err != nil {
-			return fmt.Errorf("api.base_url points at %s, which is not a public address — "+
+			return fmt.Errorf("api.base_url points at %s, which is not a public address: "+
 				"a tracker API is never inside the user's own network", host)
 		}
 	}

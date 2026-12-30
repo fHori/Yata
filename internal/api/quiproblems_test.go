@@ -143,7 +143,7 @@ func TestDigestReportsStandingQUICounts(t *testing.T) {
 	refreshQUI(d)
 
 	text, _ := buildDigest(d, time.Now())
-	if !strings.HasPrefix(text, "All quiet this week") {
+	if !strings.HasPrefix(text, "No changes this week") {
 		t.Fatalf("expected the quiet form (no history at all), got: %s", text)
 	}
 	if !strings.Contains(text, "Needs attention: 1 unregistered (SpeedApp 1), 2 tracker down (SpeedApp 2).") {

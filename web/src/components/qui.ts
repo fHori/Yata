@@ -183,7 +183,7 @@ interface SeedNeed { total: number; stopped: number; trackers?: (SeedNeed & { na
 
 /** Where the torrents that still need seeding are, for the pill's tooltip. */
 export function seedNeedTitle(n: SeedNeed): string {
-  const about = 'Downloaded, but not seeded for as long as the tracker asks. Only trackers whose rule Yata knows.';
+  const about = 'Not seeded for as long as the tracker asks, where Yata knows its rule.';
   const rows = (n.trackers ?? []).map(t => `${t.name}: ${t.total}${t.stopped ? ` (${t.stopped} stopped)` : ''}`);
   return [about, ...rows].join('\n');
 }

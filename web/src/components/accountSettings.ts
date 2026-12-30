@@ -34,14 +34,14 @@ export function passwordStrength(pw: string): { label: string; color: string; pc
   if (n < _minPwLen) {
     const missing = _minPwLen - n;
     return {
-      label: `Too short — ${missing} more character${missing === 1 ? '' : 's'}`,
+      label: `Too short: ${missing} more character${missing === 1 ? '' : 's'}`,
       color: 'red',
       pct: Math.round((n / _minPwLen) * 33),
     };
   }
   if (n < 16) return { label: 'Acceptable', color: 'amber', pct: 55 };
   if (n < 20) return { label: 'Good',       color: 'green', pct: 78 };
-  return { label: 'Excellent — a passphrase like this is very hard to crack', color: 'green', pct: 100 };
+  return { label: 'Excellent', color: 'green', pct: 100 };
 }
 
 /** Live meter under a new-password field. Wired via oninput. */
@@ -76,7 +76,7 @@ export async function renderAccountSection(): Promise<void> {
 
   if (!data.configured) {
     box.innerHTML = `
-      <div style="font-size:12px;color:var(--text3);margin-bottom:12px">Protect this instance with a username and password. Recommended if Yata is reachable beyond <code>localhost</code> (an open port). Once enabled, signing in is required.</div>
+      <div style="font-size:12px;color:var(--text3);margin-bottom:12px">Recommended if Yata is reachable beyond <code>localhost</code>.</div>
       <div style="display:flex;flex-direction:column;gap:8px;max-width:320px">
         <input class="form-input" type="text" id="s-acct-username" placeholder="Username" autocomplete="username"/>
         ${pwField('s-acct-password', `Password (min ${_minPwLen} characters)`)}
@@ -97,12 +97,12 @@ export async function renderAccountSection(): Promise<void> {
   const weakNote = data.password_weak
     ? `<div class="acct-nudge">
          <i class="fas fa-triangle-exclamation" style="color:var(--amber)"></i>
-         <div>Your password is shorter than the current ${_minPwLen}-character minimum. It still works, but a longer one is worth the minute it takes — especially as Yata holds your tracker API keys.</div>
+         <div>Your password still works, but is shorter than the current ${_minPwLen}-character minimum. A longer one is safer.</div>
        </div>`
     : '';
 
   box.innerHTML = `
-    <div style="font-size:12px;color:var(--text);margin-bottom:4px"><i class="fas fa-lock" style="margin-right:6px;color:var(--green)"></i>Login protection is <strong>on</strong> — signed in as <strong>${esc(data.username ?? '')}</strong>.</div>
+    <div style="font-size:12px;color:var(--text);margin-bottom:4px"><i class="fas fa-lock" style="margin-right:6px;color:var(--green)"></i>Login protection is <strong>on</strong>, signed in as <strong>${esc(data.username ?? '')}</strong>.</div>
     ${weakNote}
     <div style="font-size:13px;font-weight:600;color:var(--text);margin:14px 0 8px">Change password</div>
     <div style="display:flex;flex-direction:column;gap:8px;max-width:320px">
@@ -121,12 +121,12 @@ export async function renderAccountSection(): Promise<void> {
 
     <div class="acct-danger-row">
       <button type="button" class="btn btn-ghost btn-sm acct-danger-btn" data-click="toggleAcctPanel" data-id="s-acct-disable">Disable login protection</button>
-      <span class="form-hint">Removes the account and turns login off.</span>
+      <span class="form-hint">Removes the account.</span>
     </div>
     <div class="acct-panel" id="s-acct-disable" hidden>
       <input class="form-input" type="password" id="s-acct-disablepw" placeholder="Current password" autocomplete="current-password" style="max-width:220px"/>
       ${data.totp_enabled ? codeField('s-acct-disablecode') : ''}
-      <button type="button" class="btn btn-danger btn-sm" data-click="accountDisable">Confirm &mdash; turn login off</button>
+      <button type="button" class="btn btn-danger btn-sm" data-click="accountDisable">Turn login off</button>
       <button type="button" class="btn btn-ghost btn-sm" data-click="toggleAcctPanel" data-id="s-acct-disable">Cancel</button>
     </div>`;
 
@@ -147,7 +147,7 @@ function render2FASection(enabled: boolean, codesLeft?: number): void {
 
   if (!enabled) {
     box.innerHTML = `
-      <div style="font-size:12px;color:var(--text3);margin-bottom:10px">A code from your phone on top of your password. Worth turning on if Yata is reachable from outside your network — a password alone is one leak away from someone else's hands. Works with any authenticator app.</div>
+      <div style="font-size:12px;color:var(--text3);margin-bottom:10px">Asks for a code from your authenticator app at sign-in. Recommended if Yata is reachable from outside your network.</div>
       <button type="button" class="btn btn-primary btn-sm" data-click="toggleAcctPanel" data-id="s-2fa-setup">Set up two-factor</button>
       <div class="acct-panel" id="s-2fa-setup" hidden>
         <input class="form-input" type="password" id="s-2fa-pw" placeholder="Current password" autocomplete="current-password" style="max-width:220px"/>
@@ -163,7 +163,7 @@ function render2FASection(enabled: boolean, codesLeft?: number): void {
   box.innerHTML = `
     <div style="font-size:12px;color:var(--text);margin-bottom:6px"><i class="fas fa-shield-halved" style="margin-right:6px;color:var(--green)"></i>Two-factor authentication is <strong>on</strong>.</div>
     <div style="font-size:11px;color:var(--${low ? 'amber' : 'text3'});margin-bottom:10px">
-      ${codesLeft ?? 0} recovery code${codesLeft === 1 ? '' : 's'} remaining${low ? ' — generate a new set before you run out, or losing your phone locks you out.' : '.'}
+      ${codesLeft ?? 0} recovery code${codesLeft === 1 ? '' : 's'} remaining${low ? '. Generate a new set before you run out.' : '.'}
     </div>
     <div class="acct-danger-row">
       <button type="button" class="btn btn-ghost btn-sm" data-click="toggleAcctPanel" data-id="s-2fa-regen">New recovery codes</button>
@@ -178,7 +178,7 @@ function render2FASection(enabled: boolean, codesLeft?: number): void {
     <div class="acct-panel" id="s-2fa-off" hidden>
       <input class="form-input" type="password" id="s-2fa-offpw" placeholder="Current password" autocomplete="current-password" style="max-width:180px"/>
       ${codeField('s-2fa-code')}
-      <button type="button" class="btn btn-danger btn-sm" data-click="twoFactorDisable">Confirm &mdash; turn off</button>
+      <button type="button" class="btn btn-danger btn-sm" data-click="twoFactorDisable">Turn off</button>
       <button type="button" class="btn btn-ghost btn-sm" data-click="toggleAcctPanel" data-id="s-2fa-off">Cancel</button>
     </div>
     <div id="s-2fa-error" class="login-error" style="display:none;margin-top:10px"></div>
@@ -222,7 +222,7 @@ export async function twoFactorStart(): Promise<void> {
   if (!ok) {
     if (status === 409) { // turned on in another tab: show that
       await renderAccountSection();
-      twoFactorError('Two-factor authentication was already turned on, in another tab or window.');
+      twoFactorError('Two-factor authentication was already turned on in another tab.');
       return;
     }
     twoFactorError(status === 401 ? 'That password is not correct.' : 'Could not start two-factor setup.');
@@ -234,7 +234,7 @@ export async function twoFactorStart(): Promise<void> {
     <div class="totp-enrol">
       <div class="totp-enrol-steps">
         <div style="font-weight:600;color:var(--text);margin-bottom:8px">1. Scan this with your authenticator app</div>
-        <div style="font-size:11px;color:var(--text3);margin-bottom:10px">Google Authenticator, Microsoft Authenticator, Aegis, 1Password — any of them.</div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:10px">Any of them works.</div>
         <div style="font-weight:600;color:var(--text);margin:14px 0 6px">Can't scan it?</div>
         <div style="font-size:11px;color:var(--text3);margin-bottom:6px">Add an account manually and type this key in:</div>
         <code class="totp-secret" id="s-2fa-secret">${esc(data.secret)}</code>
@@ -245,9 +245,9 @@ export async function twoFactorStart(): Promise<void> {
                  autocomplete="one-time-code" maxlength="6" style="max-width:140px"/>
           <button type="button" class="btn btn-primary btn-sm" data-click="twoFactorEnable">Verify &amp; turn on</button>
         </div>
-        <div style="font-size:11px;color:var(--text3);margin-top:8px">Nothing changes until this code checks out — so a mistyped key can't lock you out.</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:8px">Nothing changes until this code is accepted.</div>
       </div>
-      <div class="totp-qr">${data.qr_svg || '<div style="font-size:11px;color:var(--text3)">QR unavailable — use the key on the left.</div>'}</div>
+      <div class="totp-qr">${data.qr_svg || '<div style="font-size:11px;color:var(--text3)">No QR code. Use the key on the left.</div>'}</div>
     </div>`;
   _pendingSecret = data.secret_compact;
   (document.getElementById('s-2fa-verify') as HTMLInputElement | null)?.focus();
@@ -263,7 +263,7 @@ export async function copyTOTPSecret(): Promise<void> {
     await navigator.clipboard.writeText(_pendingSecret);
     toast('Setup key copied', 'success');
   } catch {
-    toast('Could not copy — select the key and copy it manually', 'error');
+    toast('Couldn’t copy. Select the key and copy it.', 'error');
   }
 }
 
@@ -280,12 +280,12 @@ export async function twoFactorEnable(): Promise<void> {
     if (data.error === 'totp_already_enabled' || data.error === 'totp_setup_changed') {
       await renderAccountSection();
       twoFactorError(data.error === 'totp_already_enabled'
-        ? 'Two-factor authentication was already turned on, in another tab or window.'
-        : 'Setup was restarted or cancelled in another tab, so this key no longer applies. Two-factor authentication is still off.');
+        ? 'Two-factor authentication is already on.'
+        : 'Setup changed in another tab, so this key no longer works. Two-factor authentication is still off.');
       return;
     }
     twoFactorError(data.error === 'totp_invalid'
-      ? 'That code did not match. Codes change every 30 seconds — try the one showing now.'
+      ? 'That code did not match. Try the one showing now.'
       : 'Could not enable two-factor authentication.');
     return;
   }
@@ -300,7 +300,7 @@ export async function twoFactorDisable(): Promise<void> {
   const pw = acctVal('s-2fa-offpw');
   const code = acctVal('s-2fa-code').trim();
   if (!pw || !code) { twoFactorError('Enter your password and a current code.'); return; }
-  if (!confirm('Turn off two-factor authentication?\n\nYour account will be protected by its password alone, and your recovery codes will stop working.')) return;
+  if (!confirm('Turn off two-factor authentication?\n\nYour recovery codes will stop working.')) return;
   const { ok, data, status } = await api.authTOTPDisable(pw, code);
   if (!ok || !data.ok) {
     twoFactorError(status === 401 && data.error === 'totp_invalid'
@@ -320,7 +320,7 @@ export async function twoFactorRegenerate(): Promise<void> {
   const pw = acctVal('s-2fa-pw');
   const code = acctVal('s-2fa-regencode').trim();
   if (!pw || !code) { twoFactorError('Enter your password and a current code.'); return; }
-  if (!confirm('Generate new recovery codes?\n\nYour existing codes will stop working immediately.')) return;
+  if (!confirm('Generate new recovery codes?\n\nThe old ones stop working at once.')) return;
   const { ok, data, status } = await api.authTOTPRegenerateRecovery(pw, code);
   if (!ok || !data.ok) {
     twoFactorError(status === 401 && data.error === 'totp_invalid' ? 'That code is not valid.'
@@ -341,7 +341,7 @@ function showRecoveryCodes(codes: string[]): void {
   panel.innerHTML = `
     <div class="recovery-codes">
       <div style="font-weight:600;color:var(--text);margin-bottom:4px"><i class="fas fa-key" style="margin-right:6px;color:var(--amber)"></i>Save your recovery codes</div>
-      <div style="font-size:11px;color:var(--text3);margin-bottom:10px">Each works once, in place of a code from your app — this is how you get back in if you lose your phone. They are shown now and never again.</div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:10px">Each works once in place of a code from your app, for when you lose your phone. They won't be shown again.</div>
       <div class="recovery-code-grid">${codes.map(c => `<code>${esc(c)}</code>`).join('')}</div>
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
         <button type="button" class="btn btn-ghost btn-sm" data-click="copyRecoveryCodes">Copy all</button>
@@ -359,7 +359,7 @@ export async function copyRecoveryCodes(): Promise<void> {
     await navigator.clipboard.writeText(_recoveryCodes.join('\n'));
     toast('Recovery codes copied', 'success');
   } catch {
-    toast('Could not copy — select the codes and copy them manually', 'error');
+    toast('Couldn’t copy. Select the codes and copy them.', 'error');
   }
 }
 
@@ -407,7 +407,7 @@ function pwErrorText(err?: string): string | null {
   if (err === 'password_too_short') return `Password must be at least ${_minPwLen} characters.`;
   // bcrypt ignores anything past 72 bytes, so a longer one is refused rather
   // than silently half-checked.
-  if (err === 'password_too_long') return 'Password is too long — 72 characters maximum.';
+  if (err === 'password_too_long') return 'Password is too long (72 characters at most).';
   return null;
 }
 

@@ -148,7 +148,7 @@ function optedOutRow(t: Tracker, actions: string): string {
       <td class="trk-td-toggle"></td>
       <td class="trk-td-name" colspan="5">
         <span class="trk-name">${esc(t.name)}</span> <span class="trk-optout-badge">⛔ opted out</span>
-        <div class="trk-optout-why">Its operator asked not to be supported by Yata, so Yata no longer contacts it or shows anything from it.${esc(note)} Delete removes it and its history.</div>
+        <div class="trk-optout-why">Its operator asked not to be supported, so Yata no longer contacts it or shows its stats.${esc(note)} Delete removes it and its history.</div>
       </td>
       <td class="trk-td-actions">${actions}</td>
     </tr>`;
@@ -163,7 +163,7 @@ export function renderTrackersTable(trackers: Tracker[], deps: TabDeps): void {
   paintSortHeaders();
 
   if (!trackers.length) {
-    tbody.innerHTML = `<tr><td colspan="7" class="trk-empty"><div class="table-note">No trackers configured yet — click “Add Tracker” above or import from Prowlarr below.</div></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="trk-empty"><div class="table-note">No trackers yet.</div></td></tr>`;
     return;
   }
 
@@ -177,7 +177,7 @@ export function renderTrackersTable(trackers: Tracker[], deps: TabDeps): void {
     // returns stats. Say so where the user is already looking.
     const needsType = !t.def_key && (!t.type || t.type === UNKNOWN_TYPE);
     const typeBadge = needsType
-      ? ` <span class="trk-def-badge needs-type" title="Yata has no definition for this tracker and no type is set, so nothing is being collected. Open Edit to pick a type or run Detect.">needs type</span>`
+      ? ` <span class="trk-def-badge needs-type" title="Nothing is collected until a type is set. Open Edit to pick one or run Detect.">needs type</span>`
       : '';
     // Capabilities moved out of this cell into a column of their own: def keys
     // are all different lengths, so icons trailing them never lined up down
@@ -202,7 +202,7 @@ export function renderTrackersTable(trackers: Tracker[], deps: TabDeps): void {
     // noise. Delete is separated and red, so the destructive one is neither
     // adjacent to Edit nor the same colour as it.
     const del = `<button class="trk-act trk-act-danger" data-click="trkAskDelete" data-id="${esc(t.id)}"
-           title="Delete — remove this tracker and its history" aria-label="Delete ${esc(t.name)}"
+           title="Delete this tracker and its history" aria-label="Delete ${esc(t.name)}"
            data-focus-key="trk-del:${esc(t.id)}" data-focus-then="trk-del-no:${esc(t.id)}">
            <i class="fas fa-trash"></i>
          </button>`;
@@ -217,11 +217,11 @@ export function renderTrackersTable(trackers: Tracker[], deps: TabDeps): void {
       // ignores a second press.
       : t.opted_out ? del
       : `<button class="trk-act" data-click="trkTest" data-id="${esc(t.id)}" ${_testing.has(t.id) ? 'aria-disabled="true"' : ''}
-           title="Test — check the API and scrape connection" aria-label="Test ${esc(t.name)}" data-focus-key="trk-test:${esc(t.id)}">
+           title="Test the API and profile scrape" aria-label="Test ${esc(t.name)}" data-focus-key="trk-test:${esc(t.id)}">
            <i class="fas fa-vial"></i>
          </button>
          <button class="trk-act" data-click="openEditModal" data-id="${esc(t.id)}"
-           title="Edit — name, URL, credentials and overrides" aria-label="Edit ${esc(t.name)}" data-focus-key="trk-edit:${esc(t.id)}">
+           title="Edit" aria-label="Edit ${esc(t.name)}" data-focus-key="trk-edit:${esc(t.id)}">
            <i class="fas fa-pen-to-square"></i>
          </button>
          ${del}`;
@@ -229,7 +229,7 @@ export function renderTrackersTable(trackers: Tracker[], deps: TabDeps): void {
     return `<tr class="trk-row${t.enabled === false ? ' trk-row-disabled' : ''}" id="trk-row-${esc(t.id)}">
       <td class="trk-td-toggle">
         <button type="button" class="toggle-track trk-toggle ${t.enabled !== false ? 'on' : ''}" role="switch" aria-checked="${t.enabled !== false}"
-          title="${t.enabled !== false ? 'Enabled — click to disable' : 'Disabled — click to enable'}"
+          title="${t.enabled !== false ? 'Disable' : 'Enable'}"
           aria-label="${esc(t.name)} enabled" data-focus-key="trk-on:${esc(t.id)}"
           data-click="trkToggleEnabled" data-id="${esc(t.id)}"><span class="toggle-thumb"></span></button>
       </td>
@@ -331,7 +331,7 @@ export async function trkConfirmDelete(id: string): Promise<void> {
   _pendingRowDelete = null;
   const { ok, data } = await api.deleteTracker(id);
   if (ok) {
-    if (data.history_pending) _deps.toast(`${t?.name ?? 'Tracker'} removed — its history couldn’t be deleted yet; Yata will try again`, 'warning');
+    if (data.history_pending) _deps.toast(`${t?.name ?? 'Tracker'} removed. Its history couldn’t be deleted yet; Yata will try again.`, 'warning');
     else _deps.toast(`${t?.name ?? 'Tracker'} removed`, 'success');
     await _deps.loadTrackers();
     await _deps.loadScrapeStatus();
@@ -524,7 +524,7 @@ export async function fetchImportIndexers(key: ImportKey): Promise<void> {
 
   if (!ok || !Array.isArray(data)) {
     const err = (data as unknown as { error?: string })?.error ?? 'connection_error';
-    results.innerHTML = `<span style="font-size:12px;color:var(--red)">Could not fetch indexers — ${esc(err)}</span>`;
+    results.innerHTML = `<span style="font-size:12px;color:var(--red)">Could not fetch indexers: ${esc(err)}</span>`;
     _deps.toast(`${src.label}: ${err}`, 'error');
     return;
   }

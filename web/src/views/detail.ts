@@ -63,7 +63,7 @@ const RATE_OF: Record<string, string> = { buffer_rate: 'buffer', ratio_rate: 'ra
  *  buffer or ratio measure it, except on the 7d range. History's Rate/day goes
  *  day by day, so the two differ on longer ranges; the chart says which it is. */
 const rateWindow = () => range === '7d' ? 1 : 7;
-const RATE_TIP = 'Each point is the change per day over the 7 days before it, as the alerts on a falling buffer or ratio measure it. '
+const RATE_TIP = 'Change per day, averaged over the 7 days before each point. '
   + 'On the 7d range, and in History, it goes day by day.';
 
 /** Everything the Charts menu offers: the metrics, then what only this page draws. */
@@ -271,9 +271,9 @@ function render(): void {
     `<button type="button" class="history-range-btn${r.key === range ? ' active' : ''}" data-range="${r.key}">${r.label}</button>`).join('');
   const metricsMenu = `<div class="detail-controls-right">
     <button type="button" class="history-range-btn${deltas ? ' active' : ''}" id="detail-deltas-btn"
-      title="Show each stat's change over the selected range">Changes</button>
+      title="Show the change over this range">Changes</button>
     <button type="button" class="history-range-btn${projection ? ' active' : ''}" id="detail-projection-btn"
-      title="Extend each line at its recent rate — dashed, turning green where it reaches a target">Projection</button>
+      title="Extend each line at its recent rate">Projection</button>
     <div class="history-menu-wrap">
       <button type="button" class="history-menu-btn" id="detail-metrics-btn">Charts <span style="opacity:.6">▾</span></button>
       <div class="history-menu" id="detail-metrics-menu" hidden>
@@ -490,7 +490,7 @@ function lastLoginChip(stats: TrackerStatsResponse | undefined): string {
   if (!raw) return '';
   const src = stats?.fields?.['last_login']?.source;
   const tip = src === 'manual'
-    ? 'You recorded this login — Yata never observes one'
+    ? 'You recorded this login'
     : src === 'scrape'
       ? "Read from the tracker's profile page"
       : "Reported by the tracker's API";
@@ -507,7 +507,7 @@ function keyExpiryChip(stats: TrackerStatsResponse | undefined): string {
   const days = Number(stats?.fields?.['api_key_expiry_days']?.value);
   const urgent = Number.isFinite(days) && days <= 30;
   const style = urgent ? ' style="color:var(--amber)"' : '';
-  return `<span${style} title="API key expires on ${esc(statDate(raw))} — stats stop arriving when it does">key ${esc(fmtKeyExpiry(raw).split(' · ')[1] ?? fmtKeyExpiry(raw))}</span>`;
+  return `<span${style} title="API key expires on ${esc(statDate(raw))}">key ${esc(fmtKeyExpiry(raw).split(' · ')[1] ?? fmtKeyExpiry(raw))}</span>`;
 }
 
 /**
@@ -539,13 +539,13 @@ function loginActions(t: Tracker, stats: TrackerStatsResponse | undefined): stri
   const trackerReports = src === 'api' || src === 'scrape';
 
   const clear = recorded
-    ? `<button type="button" class="btn btn-ghost btn-sm" data-click="recordTrackerLogin" data-id="${esc(t.id)}" data-clear title="Clear the login you recorded${trackerReports ? ' — this tracker reports its own, so the record is unused' : ' — the countdown falls back to whatever the tracker itself reports, if anything'}">
+    ? `<button type="button" class="btn btn-ghost btn-sm" data-click="recordTrackerLogin" data-id="${esc(t.id)}" data-clear title="Clear the login you recorded${trackerReports ? ' (unused: this tracker reports its own)' : ''}">
         <i class="fas fa-xmark"></i></button>`
     : '';
   if (trackerReports) return clear;
 
   const tip = recorded
-    ? `You recorded a login on ${esc(statDate(recorded))} — click to record one now`
+    ? `You recorded a login on ${esc(statDate(recorded))}. Click to record one now.`
     : t.max_login_gap_days
       ? `Record that you logged in just now (this tracker asks for one every ${t.max_login_gap_days} days)`
       : 'Record that you logged in just now';
@@ -569,7 +569,7 @@ function renderTargetsCol(t: Tracker): void {
   // the entire answer to "how often do I need to visit?".
   const loginRule = loginRuleText(t, statsCache[t.id]);
   if (loginRule) {
-    rules.push(`<div class="exp-stat"><span class="exp-stat-label" title="Log in at least this often or the tracker disables or prunes the account — unless your rank grants inactivity immunity">Login Required</span><span class="exp-stat-value">${esc(loginRule)}</span></div>`);
+    rules.push(`<div class="exp-stat"><span class="exp-stat-label" title="Log in at least this often to keep the account, unless your rank exempts you">Login Required</span><span class="exp-stat-value">${esc(loginRule)}</span></div>`);
     // Where you actually stand against that policy, directly beneath it. Only
     // the elapsed time is shown: next to "every 90 days", the exact calendar
     // date answers a question nobody is asking. Muted and smaller because it
@@ -583,9 +583,9 @@ function renderTargetsCol(t: Tracker): void {
     }
   }
   if (t.rule_note) rules.push(`<div class="exp-stat"><span class="exp-stat-label">Details</span><span class="exp-stat-value">${esc(t.rule_note)}</span></div>`);
-  el.innerHTML = (targetsHtml || '<div class="exp-section-title">Targets</div><div class="detail-empty">No targets set — add some from the edit screen.</div>')
+  el.innerHTML = (targetsHtml || '<div class="exp-section-title">Targets</div><div class="detail-empty">No targets set.</div>')
     + (rules.length ? `<div style="margin-top:14px">
-        <div class="exp-section-title" title="Reference from the tracker's rules page — full details stay on the tracker">Rules</div>
+        <div class="exp-section-title" title="From the tracker's rules page">Rules</div>
         <div class="exp-stat-list">${rules.join('')}</div>
       </div>` : '')
     // What this tracker can report, right beneath the targets it feeds — the
@@ -628,7 +628,7 @@ function renderPathwaysCol(): void {
   const rows = routes.slice(0, MAX_ROUTES).map(s => {
     const met = s.eta_days === 0 && !s.has_unknown;
     const chip = met
-      ? '<span class="pw-met-dot" title="Meets the listed requirements — community data, not a guarantee of an invite">✓ reqs met</span>'
+      ? '<span class="pw-met-dot" title="Meets the listed requirements. Not a guarantee of an invite.">✓ reqs met</span>'
       : (showEtas ? routeEtaChip(s) : '');
     const star = favs.has(s.to) ? '<span class="detail-route-fav" title="Pathways favourite">★</span>' : '';
     // A direct route is a one-hop chain, so it can be pinned from here —
@@ -641,7 +641,7 @@ function renderPathwaysCol(): void {
       ${s.reqs_raw ? `<div class="detail-route-reqs">${esc(s.reqs_raw)}</div>` : ''}
     </div>`;
   }).join('');
-  el.innerHTML = `<div class="exp-section-title" title="Active direct invite routes in the community pathways dataset — reference only">Pathways from here</div>
+  el.innerHTML = `<div class="exp-section-title" title="Direct invite routes, from community data">Pathways from here</div>
     <div class="detail-routes">${rows}</div>
     ${routes.length > MAX_ROUTES ? `<div class="detail-empty">+ ${routes.length - MAX_ROUTES} more in the Pathways view.</div>` : ''}`;
   if (!el.dataset['pinWired']) {
@@ -689,17 +689,17 @@ function renderTimelinesCol(t: Tracker): void {
   }).join('');
 
   el.innerHTML = `
-    <div class="exp-section-title" title="Recorded promotions and demotions within the selected range">Group timeline</div>
+    <div class="exp-section-title" title="Promotions and demotions in this range">Group timeline</div>
     ${groupRows ? `<div class="detail-events">${groupRows}</div>`
       : '<div class="detail-empty">No group changes in this range</div>'}
     ${moreLine(groups.length - gShow)}
     <div class="exp-section-title" style="margin-top:14px"
-      title="Recorded outages and recoveries within the selected range — whether Yata could reach the tracker, not how the account is doing">Connection timeline</div>
+      title="When Yata could and couldn't reach the tracker in this range">Connection timeline</div>
     ${connRows ? `<div class="detail-events">${connRows}</div>`
       // Recorded only on a CHANGE of state (internal/api/stats.go), so nothing
       // here is the good outcome, not missing data — say that rather than
       // nudging for a longer range the way the group timeline does.
-      : '<div class="detail-empty">No connection changes in this range — nothing went down or came back.</div>'}
+      : '<div class="detail-empty">No connection changes in this range</div>'}
     ${moreLine(conns.length - cShow)}`;
 }
 
@@ -707,7 +707,7 @@ function renderTimelinesCol(t: Tracker): void {
  *  seen — History draws every event in the range as a chart marker. */
 function moreLine(hidden: number): string {
   if (hidden <= 0) return '';
-  return `<div class="detail-empty" style="margin-top:6px">+ ${hidden} earlier — all of them are marked on the History chart.</div>`;
+  return `<div class="detail-empty" style="margin-top:6px">+ ${hidden} earlier, all marked on the History chart.</div>`;
 }
 
 /** One timeline row — shared by the group and connection timelines so the two

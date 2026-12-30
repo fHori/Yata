@@ -127,10 +127,10 @@ export function renderGrid(
         <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
       </svg>
       <p style="font-size:16px;font-weight:600;color:var(--text)">Welcome to Yata</p>
-      <p style="font-size:13px;margin:6px auto 18px;max-width:420px">Track your ratio, buffer, seed size and promotion paths across all your private trackers — with alerts when something needs attention.</p>
+      <p style="font-size:13px;margin:6px auto 18px;max-width:420px">Your stats, promotions and alerts across all your private trackers.</p>
       <button class="btn btn-primary" data-click="openAddModal" data-focus-key="add-first">+ Add your first tracker</button>
       <p style="font-size:12px;margin-top:14px">…or import everything at once from <strong>Prowlarr / Jackett</strong> in <a class="link-accent" href="#/settings/trackers" data-focus-key="add-import">Settings → Trackers</a>.<br>
-      Just exploring? Add the credential-free <strong>Test Tracker</strong> to see the whole UI with demo data.</p>
+      To look around first, add the <strong>Test Tracker</strong>: demo data, no login.</p>
     </div>`;
     return;
   }
@@ -158,8 +158,7 @@ export function renderGrid(
 
   if (!shown.length) {
     grid.innerHTML = `<div class="grid-empty">
-      Every tracker is hidden from this view — use the Show menu above to bring some back.
-      <br>They're all still tracked, and still in the table and detail pages.</div>`;
+      Every tracker is hidden from this view. Use the Show menu above to bring some back.</div>`;
     return;
   }
 
@@ -195,7 +194,7 @@ function renderGridControls(enabled: Tracker[], statsCache: Record<string, Track
       ${sortOpts.map(o => `<option value="${esc(o.key)}"${o.key === gridUI.sort ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}
     </select>
     <button type="button" class="history-range-btn" id="grid-dir" data-focus-key="grid-dir" data-focus-then="grid-sort"
-      title="${gridUI.dir === 'asc' ? 'Ascending — click for descending' : 'Descending — click for ascending'}"
+      title="${gridUI.dir === 'asc' ? 'Ascending' : 'Descending'}"
       ${customOrderActive() ? 'disabled' : ''}>${gridUI.dir === 'asc' ? '↑ Asc' : '↓ Desc'}</button>
     <div class="history-menu-wrap">
       <button type="button" class="history-menu-btn" id="grid-filter-btn" data-focus-key="grid-filter-btn"
@@ -207,10 +206,10 @@ function renderGridControls(enabled: Tracker[], statsCache: Record<string, Track
       </div>
     </div>
     <button type="button" class="history-range-btn${gridUI.evenHeights ? ' active' : ''}" id="grid-even" data-focus-key="grid-even"
-      title="Line the cards up by collapsing each one's Targets and More Stats — expand any card individually">Even heights</button>
+      title="Line the cards up by collapsing Targets and More Stats">Even heights</button>
     <span class="grid-ctl-hint" id="grid-ctl-hint">${customOrderActive()
-      ? 'Drag a card by its handle to reorder'
-      : 'Sorted — switch to <b>My order</b> to drag'}</span>`;
+      ? 'Drag to reorder'
+      : 'Sorted. Switch to <b>My order</b> to drag'}</span>`;
 
   (document.getElementById('grid-sort') as HTMLSelectElement).onchange = e => {
     gridUI.sort = (e.target as HTMLSelectElement).value;
@@ -394,7 +393,7 @@ export function renderCard(
     const footerText = stats.manual_entry ? 'Entered by hand'
       : tracker.no_api ? 'No API'
       : `API ${fmtDateTime(stats.api_updated_at)}`;
-    const footerTip = stats.manual_entry ? 'Yata never contacts this tracker — these are the numbers you typed in'
+    const footerTip = stats.manual_entry ? 'You typed these numbers in'
       : tracker.no_api ? 'This tracker type has no API to update from'
       : stats.fetched_at ? `Last attempt: ${fmtDateTime(stats.fetched_at)}` : '';
     const ast      = parseSeedTime(strOf(stats, 'avg_seed_time'));
@@ -416,7 +415,7 @@ export function renderCard(
       ? `<div class="card-disabled-msg">${offMessage(tracker, true)}</div>`
       : !stats.ok
       ? `<div class="card-error-msg" style="padding:6px 10px;font-size:11px">
-          ${esc(errLabel(stats.error_kind || stats.error || 'error'))} — showing last known stats
+          ${esc(errLabel(stats.error_kind || stats.error || 'error'))}. Showing the last known stats.
           <button class="btn btn-ghost btn-sm" style="margin-left:auto" data-focus-key="card-retry:${esc(tracker.id)}" data-focus-then="card-name:${esc(tracker.id)}" data-click="refreshSingle" data-id="${esc(tracker.id)}" data-stop>Retry</button>
         </div>`
       : '';
@@ -469,7 +468,7 @@ export function renderCard(
         // A manual tracker is never scraped BECAUSE it is never contacted at
         // all. "API only" would be doubly wrong there — there is no API either.
         if (stats?.manual_entry) {
-          return `<span class="scrape-limit-badge setup" title="Yata never contacts this tracker — its stats are the ones you typed in">Manual</span>`;
+          return `<span class="scrape-limit-badge setup" title="You typed these stats in">Manual</span>`;
         }
         if (disabled) return ''; // nothing is scraped, so no scrape policy to show
         const ss = scrapeStatus[tracker.id];
@@ -478,7 +477,7 @@ export function renderCard(
         // allowed=true (the next attempt is permitted, it'll just fail too).
         if (ss.cookie_expired) {
           const n = ss.consecutive_failures ?? 0;
-          const tip = `Session cookie expired${n > 1 ? ` — ${n} failed scrapes` : ''} — re-copy your session cookie (Settings → Trackers)`;
+          const tip = `Session cookie expired${n > 1 ? `, ${n} failed scrapes` : ''}. Copy it again in Settings → Trackers.`;
           return `<span class="scrape-limit-badge" title="${esc(tip)}">Cookie expired</span>`;
         }
         if (ss.allowed) return '';
@@ -491,9 +490,9 @@ export function renderCard(
         // connectivity-test detail.
         if (ss.reason === 'api_only' || ss.reason === 'no_scrape_support' || ss.reason === 'scrape_disabled')
           tip = 'API only';
-        else if (ss.reason === 'no_cookie')   { tip = 'Profile scraping off — add your session cookie (Settings → Trackers)'; setup = true; }
-        else if (ss.reason === 'no_username') { tip = 'Profile scraping off — add your username (Settings → Trackers)'; setup = true; }
-        else if (ss.reason === 'ledger_error')      tip = 'Scrape log unavailable — scraping paused';
+        else if (ss.reason === 'no_cookie')   { tip = 'Profile scraping off: add your session cookie in Settings → Trackers'; setup = true; }
+        else if (ss.reason === 'no_username') { tip = 'Profile scraping off: add your username in Settings → Trackers'; setup = true; }
+        else if (ss.reason === 'ledger_error')      tip = 'Scraping paused: scrape log unavailable';
         else if (ss.reason === 'daily_limit')       tip = 'Daily limit reached';
         else if (ss.reason === 'cooldown' && ss.next_allowed_at) {
           const d = new Date(ss.next_allowed_at * 1000);
@@ -563,7 +562,7 @@ function buildRulesLine(tracker: Tracker, stats: TrackerStatsResponse | undefine
   if (loginRule) parts.push(`Login ${loginRule}`);
   if (tracker.rule_note) parts.push(tracker.rule_note);
   if (!parts.length) return '';
-  return `<div class="card-rules" title="Tracker rules (reference) — full details on the tracker's rules page">
+  return `<div class="card-rules" title="From the tracker's rules page">
     <i class="fas fa-scale-balanced"></i><span>${parts.map(esc).join(' · ')}</span>
   </div>`;
 }
@@ -827,16 +826,16 @@ function targetEtaChip(r: TgtRow): string {
   if (appSettings.show_target_etas === false) return '';
   if (r.etaDays == null || !(r.etaDays > 0)) return '';
   const prefix = r.etaExact ? 'in' : '≈';
-  const title = r.etaApprox ? ' title="Approximate — assumes continuous seeding"' : '';
+  const title = r.etaApprox ? ' title="Assumes continuous seeding"' : '';
   return ` <span class="target-eta"${title}>${prefix} ${esc(fmtEtaDays(r.etaDays))}</span>`;
 }
 
 /** Eye-with-a-slash mark for a requirement this tracker's API can't report. */
 const UNAVAIL_ICON = unavailEyeSvg('target-unavail-icon');
 
-const UNAVAIL_TIP = 'This tracker’s API doesn’t report this stat, so progress can’t be tracked — the requirement still applies.';
+const UNAVAIL_TIP = 'Not reported by this tracker’s API. The requirement still applies.';
 
-const ESTIMATE_TIP = 'Estimated from your torrent client, and likely higher than the tracker’s own figure: check there before counting on it.';
+const ESTIMATE_TIP = 'Estimated from your torrent client, usually too high. Check the tracker.';
 
 /** Compact on-track/behind/overdue/neutral chip after a dated row's ETA
  *  chip — gated by show_goal_chips (default on). "done" rows render nothing
@@ -871,8 +870,8 @@ function goalChip(r: TgtRow, settings: AppSettings): string {
 
 /** Detail view's full pacing line under a dated row — gated by
  *  show_goal_pacing (default on). Spells out the same states as the compact
- *  chip: "needs X/day · doing Y/day · on track (≈ date)", "behind — needs
- *  X/day, doing Y/day", "overdue — was due date", or the ratio row's "needs
+ *  chip: "needs X/day · doing Y/day · on track (≈ date)", "behind: needs
+ *  X/day, doing Y/day", "overdue, was due date", or the ratio row's "needs
  *  +N GiB upload · by date". */
 function goalPacingLine(r: TgtRow, settings: AppSettings): string {
   if (settings.show_goal_pacing === false) return '';
@@ -885,10 +884,10 @@ function goalPacingLine(r: TgtRow, settings: AppSettings): string {
       text = `needs ${fmtGoalRate(r.key ?? '', p.required)} · doing ${fmtGoalRate(r.key ?? '', p.rate)} · on track${due ? ` (≈ ${due})` : ''}`;
       break;
     case 'behind':
-      text = `behind — needs ${fmtGoalRate(r.key ?? '', p.required)}, doing ${fmtGoalRate(r.key ?? '', p.rate)}`;
+      text = `behind: needs ${fmtGoalRate(r.key ?? '', p.required)}, doing ${fmtGoalRate(r.key ?? '', p.rate)}`;
       break;
     case 'overdue':
-      text = due ? `overdue — was due ${due}` : 'overdue';
+      text = due ? `overdue, was due ${due}` : 'overdue';
       break;
     case 'no_rate':
       text = `needs ${fmtGoalRate(r.key ?? '', p.required)}${due ? ` · by ${due}` : ''}`;
@@ -1091,7 +1090,7 @@ export function makeSdot(tracker: Tracker, stats: TrackerStatsResponse | undefin
   if (tracker.type === MANUAL_TYPE) {
     const hasFields = Object.keys(stats?.fields ?? {}).length > 0;
     return hasFields
-      ? `<div class="sdot green" title="Entered by hand — Yata never contacts this tracker"></div>`
+      ? `<div class="sdot green" title="Entered by hand"></div>`
       : `<div class="sdot amber" title="No stats entered yet"></div>`;
   }
   if (!tracker.has_key && usesAPIKey(tracker)) return `<div class="sdot amber"></div>`;
@@ -1160,7 +1159,7 @@ function wireDragHandle(el: HTMLElement): void {
   // see. The handle stays visible but says why it's inert.
   if (!customOrderActive()) {
     handle.classList.add('is-disabled');
-    handle.title = 'Sorted by a column — switch Order to “My order” to drag';
+    handle.title = 'Switch Order to “My order” to drag';
     return;
   }
   handle.classList.remove('is-disabled');

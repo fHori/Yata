@@ -117,7 +117,7 @@ export function openTargetsPopover(trackerId: string, anchor: HTMLElement): void
     <div class="targets-popover-title">Edit targets</div>
     <label class="form-label" style="font-size:11px" for="targets-popover-select">Load from group</label>
     <select class="form-input" id="targets-popover-select" style="margin:4px 0 10px">
-      <option value="">&#8212; manual &#8212;</option>
+      <option value="">Manual</option>
       ${groups.map(g => {
         const isCurrent = !!liveGroup && g.name === liveGroup;
         const style = isCurrent ? ' style="color:var(--amber)"' : '';

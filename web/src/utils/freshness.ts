@@ -17,7 +17,7 @@ function fmtSpanAgo(ms: number): string {
 export function refreshStamp(okAt: number, failedAt: number, now: number): { text: string; failed: boolean } | null {
   const failed = failedAt > okAt;
   if (!okAt) return failed ? { text: 'Refresh failed', failed } : null;
-  return { text: `Updated ${fmtSpanAgo(now - okAt)}${failed ? ' — last refresh failed' : ''}`, failed };
+  return { text: `Updated ${fmtSpanAgo(now - okAt)}${failed ? ' (last refresh failed)' : ''}`, failed };
 }
 
 /** When Yata last contacted a tracker (ms), from a stats answer read at

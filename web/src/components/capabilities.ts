@@ -27,9 +27,9 @@ const NOTABLE_ICONS: { field: string; icon: string; label: string }[] = [
  *  the same thing. */
 function sourceText(source: string, label: string): string {
   switch (source) {
-    case 'api':    return `${label} — from API`;
-    case 'scrape': return `${label} — from scraping`;
-    default:       return `${label} — not reported`;
+    case 'api':    return `${label}: from the API`;
+    case 'scrape': return `${label}: from scraping`;
+    default:       return `${label}: not reported`;
   }
 }
 
@@ -79,8 +79,8 @@ export function capabilityRow(
   // the effect on what Yata collects is identical; the tooltip says which.
   if (!caps.scrape_possible) {
     const tip = opts?.unsanctioned
-      ? 'API only — scraping not approved by this tracker'
-      : 'API only — scraping not allowed';
+      ? 'API only, scraping not approved by this tracker'
+      : 'API only, scraping not allowed';
     parts.push(`<span class="cap-icon cap-apionly" title="${esc(tip)}">
       <i class="fas fa-plug"></i></span>`);
   } else if (opts?.userApiOnly) {
@@ -116,7 +116,7 @@ export function capabilityCard(caps: TrackerCapabilities | undefined): string {
           ? `<span class="cap-plus">+${caps.met_scrape - caps.met_api}</span>` : ''}</span>`
     : '';
   return `<details class="cap-card"${capsOpen() ? ' open' : ''} data-toggle="capsToggled">
-    <summary class="cap-card-summary" title="What this tracker's definition says it can report — why some requirements above can't be tracked">
+    <summary class="cap-card-summary" title="From this tracker's definition">
       <span>What this tracker reports</span>${chip}
     </summary>
     ${capabilityPanel(caps)}
@@ -130,8 +130,7 @@ export function capabilityCard(caps: TrackerCapabilities | undefined): string {
  */
 export function capabilityPanel(caps: TrackerCapabilities | undefined): string {
   if (!caps || !caps.known) {
-    return `<div class="cap-panel-empty">No capability record for this tracker yet —
-      what its API reports hasn't been declared in its definition.</div>`;
+    return `<div class="cap-panel-empty">This tracker's definition doesn't say what its API reports.</div>`;
   }
   const rows: string[] = [];
 
@@ -147,8 +146,7 @@ export function capabilityPanel(caps: TrackerCapabilities | undefined): string {
   }
   if (caps.missing?.length) {
     rows.push(`<div class="cap-panel-note">
-      <strong>Not reported by this tracker:</strong> ${esc(caps.missing.map(fieldLabel).join(', '))}.
-      Those requirements still apply — Yata just can't measure your progress toward them.
+      <strong>Not reported by this tracker:</strong> ${esc(caps.missing.map(fieldLabel).join(', '))}. Those requirements still apply, but Yata can't track them.
     </div>`);
   }
   for (const n of NOTABLE_ICONS) {

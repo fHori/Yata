@@ -26,6 +26,7 @@ import { loadColPrefs, resetColPrefs, setScrapeStatus, scrapeStatus } from './st
 import { errLabel } from './utils/format';
 import { importOptOutMessage } from './utils/optout';
 import * as trackersTab from './components/trackersTab';
+import { initHelp } from './components/help';
 import * as logsTab from './components/logs';
 import * as alertsTab from './components/alertsTab';
 import * as tokensTab from './components/tokensTab';
@@ -61,6 +62,7 @@ let quiTimer:     ReturnType<typeof setInterval> | null = null;
 
 // ── Boot ──────────────────────────────────────────────────────────────────
 window.addEventListener('DOMContentLoaded', async () => {
+  initHelp();
   startNav({ resolve: resolveRoute, show: showRoute });
   await boot();
 });
@@ -243,15 +245,15 @@ async function submitLogin(e: Event) {
     const mins = Math.max(1, Math.ceil((data.retry_after ?? 0) / 60));
     const locked = document.getElementById('login-locked');
     const msg = document.getElementById('login-locked-msg');
-    if (msg) msg.textContent = `Too many failed attempts — temporarily locked out. Try again in about ${mins} minute${mins === 1 ? '' : 's'}.`;
+    if (msg) msg.textContent = `Too many failed attempts. Try again in about ${mins} minute${mins === 1 ? '' : 's'}.`;
     if (locked) locked.style.display = 'block';
     return;
   }
   if (errEl) {
     errEl.textContent = data.error === 'totp_invalid'
-      ? 'That code is not valid. Codes change every 30 seconds — try the current one, or use a recovery code.'
+      ? 'That code is not valid. Try the one showing now, or a recovery code.'
       : status === 401 ? 'Invalid username or password.'
-      : 'Sign in failed — please try again.';
+      : 'Sign in failed. Try again.';
     errEl.style.display = 'block';
     if (data.error === 'totp_invalid' && codeEl) {
       // Typed on since: a recovery code without its dash can start with six digits.
@@ -346,17 +348,17 @@ function renderIconSetStatus(selfHosted: boolean, dead: { label: string }[]) {
   if (!el) return;
   el.style.display = '';
   if (!selfHosted) {
-    el.innerHTML = `<i class="fas fa-circle-info" style="margin-right:5px"></i>Using the bundled free icon set — Pro-only tracker icons show their free version, or a free icon like it.`;
+    el.innerHTML = `<i class="fas fa-circle-info" style="margin-right:5px"></i>Using the free icon set. Pro icons show a similar free one.`;
     el.style.color = 'var(--text3)';
   } else if (!dead.length) {
-    el.innerHTML = `<i class="fas fa-circle-check" style="margin-right:5px"></i>Self-hosted Font Awesome loaded — all icon styles available.`;
+    el.innerHTML = `<i class="fas fa-circle-check" style="margin-right:5px"></i>Your Font Awesome is loaded.`;
     el.style.color = 'var(--green)';
   } else {
     el.innerHTML = `<i class="fas fa-triangle-exclamation" style="margin-right:5px"></i>` +
-      `Self-hosted Font Awesome found, but these styles failed to load: <strong>${
+      `Your Font Awesome is missing these styles: <strong>${
         dead.map(d => d.label).join(', ')}</strong>. ` +
       `Copy the missing <code>.woff2</code> files from your Font Awesome download into ` +
-      `<code>static/fontawesome/webfonts/</code> (next to <code>css/</code>) — affected icons show another style or a star until then.`;
+      `<code>static/fontawesome/webfonts/</code> (next to <code>css/</code>) `;
     el.style.color = 'var(--amber)';
   }
 }
@@ -421,7 +423,7 @@ function updateScrapeAlert() {
   // webhook as well.
   const apiOnly = state.appSettings.api_only_mode ?? false;
   if (apiOnly) {
-    bar.innerHTML = '<span style="color:var(--text3);font-size:12px"><i class="fas fa-ban" style="margin-right:5px;opacity:.7"></i>API only mode — profile scraping is disabled</span>';
+    bar.innerHTML = '<span style="color:var(--text3);font-size:12px"><i class="fas fa-ban" style="margin-right:5px;opacity:.7"></i>API only mode: profile scraping is off</span>';
     bar.style.display = 'flex';
   } else {
     bar.style.display = 'none';
@@ -753,7 +755,7 @@ async function scrapeProfile(id: string, silent = false): Promise<void> {
       daily_limit:       'daily scrape limit reached',
       cooldown:          'scrape cooldown active',
     };
-    if (!silent) toast(`Scrape blocked — ${reasons[blocked?.error ?? ''] ?? blocked?.error ?? 'rate limited'}`, 'error');
+    if (!silent) toast(`Scrape blocked: ${reasons[blocked?.error ?? ''] ?? blocked?.error ?? 'rate limited'}`, 'error');
   } else if (res.status !== 0) {
     if (!silent) toast(`Scrape failed: ${errLabel((res.data as any)?.error ?? 'error')}`, 'error');
   }
@@ -902,13 +904,13 @@ async function initSettingsPage() {
  *  user would otherwise have to infer, e.g. that alerts work with no webhook
  *  configured at all. */
 const SETTINGS_TAB_INFO: Record<string, { title: string; lede: string }> = {
-  general:  { title: 'General',      lede: 'Signing in to Yata, the names it answers to, and backups of your setup. Changes save automatically.' },
-  display:  { title: 'Display',      lede: 'What the dashboard shows and how it is arranged. Changes save automatically.' },
-  scraping: { title: 'Data sources',  lede: 'Where Yata’s numbers come from: each tracker’s API, its profile page when the API falls short, and what you tell Yata yourself. Everything here stays within each tracker’s own limits.' },
-  trackers: { title: 'Trackers',     lede: 'The accounts Yata watches, their credentials, and their per-tracker overrides.' },
-  qui:      { title: 'Integrations', lede: 'Other apps in your setup: what Yata reads from them, and tokens that let them read Yata.' },
-  alerts:   { title: 'Alerts',       lede: 'Rules that watch your trackers, and where the results go. Alerts appear in the notification centre whether or not you set up a webhook.' },
-  logs:     { title: 'Logs',         lede: 'What Yata has been doing. Useful when a tracker stops reporting and it is not obvious why.' },
+  general:  { title: 'General',      lede: 'Changes save automatically.' },
+  display:  { title: 'Display',      lede: 'Changes save automatically.' },
+  scraping: { title: 'Data sources',  lede: 'Each tracker’s own limits always apply.' },
+  trackers: { title: 'Trackers',     lede: '' },
+  qui:      { title: 'Integrations', lede: '' },
+  alerts:   { title: 'Alerts',       lede: '' },
+  logs:     { title: 'Logs',         lede: '' },
 };
 
 /** Switch the active settings tab (sidebar) and panel. */
@@ -924,8 +926,7 @@ function switchSettingsTab(tab: string) {
   const titleEl = document.getElementById('settings-title');
   const ledeEl = document.getElementById('settings-lede');
   if (info && titleEl && ledeEl) {
-    titleEl.textContent = info.title;
-    ledeEl.textContent = info.lede;
+    titleEl.textContent = info.title;    ledeEl.textContent = info.lede; // empty hides it
   }
   document.querySelectorAll<HTMLElement>('.settings-panel').forEach(p => {
     p.style.display = p.id === `settings-tab-${tab}` ? '' : 'none';
@@ -948,10 +949,10 @@ async function importConfigFile(input: HTMLInputElement) {
   if (!file) return;
   const text = await file.text();
   input.value = ''; // allow re-picking the same file later
-  if (!confirm('Import this config?\n\nThis OVERWRITES your current trackers and settings — that data will be lost. A backup of your current config is saved automatically first.')) return;
+  if (!confirm('Import this config?\n\nThis OVERWRITES your trackers and settings. The current config is backed up first.')) return;
   const { ok, data } = await api.importConfig(text);
   if (ok && data.ok) {
-    toast('Config imported — previous config backed up', 'success');
+    toast('Config imported. The previous one is backed up.', 'success');
     await loadSettings();
     await loadTrackers();
     // The whole cycle: a superseded poll skips its follow-ups, so this one must do them.

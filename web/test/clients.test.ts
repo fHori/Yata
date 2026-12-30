@@ -247,7 +247,7 @@ test('a new client is saved by connecting to it', async () => {
 test('a new qui shows its instances', async () => {
   await open();
   document.getElementById('s-clients-add')!.click();
-  assert.match(card('+')!.textContent!, /Settings → API keys.*Instances and Torrents at read/);
+  assert.match(card('+')!.textContent!, /Settings → API keys.*read access to Instances and Torrents/);
   field('+', 'url').value = 'http://192.0.2.1:7476';
   field('+', 'password').value = 'made up';
   press('+', 'connectClient');
@@ -289,7 +289,7 @@ test('Connect sends one login, however often it is pressed', async () => {
 test('a refusal says what to do, and keeps what was typed', async () => {
   for (const [kind, error, says] of [
     ['qbittorrent', 'login_refused', /didn’t accept this username and password.*blocks Yata/],
-    ['qbittorrent', 'login_blocked', /blocked Yata’s address/],
+    ['qbittorrent', 'login_blocked', /blocked Yata after/],
     ['qbittorrent', 'key_refused', /API key.*5\.2/],
     ['qbittorrent', 'address_refused', /Server domains/],
     ['qbittorrent', 'proxy_login', /direct address/],
@@ -299,7 +299,7 @@ test('a refusal says what to do, and keeps what was typed', async () => {
     ['deluge', 'login_refused', /Deluge didn’t accept this password/],
     ['deluge', 'daemon_offline', /daemon.*Is deluged running/],
     ['deluge', 'daemon_not_chosen', /Connection Manager/],
-    ['deluge', 'redirected', /another one/],
+    ['deluge', 'redirected', /redirects/],
     // qui answers 401 to a key it doesn't know, 403 to one without a permission.
     ['qui', 'http_401', /didn’t accept this API key/],
     ['qui', 'http_403', /Instances and Torrents at read/],

@@ -33,8 +33,8 @@ func TestProwlarrStoppedUsingATracker(t *testing.T) {
 		}
 	}
 	for i, want := range []string{
-		"Alpha — Prowlarr has stopped using it, after errors for 6 hours; it tries again in 5 hours",
-		"Alpha — Prowlarr has stopped using it, after errors for 2 days; it tries again in 24 hours",
+		"Alpha: Prowlarr has stopped using it, after errors for 6 hours; it tries again in 5 hours",
+		"Alpha: Prowlarr has stopped using it, after errors for 2 days; it tries again in 24 hours",
 	} {
 		if rec.got[i].body != want {
 			t.Errorf("alert %d says %q, want %q", i, rec.got[i].body, want)

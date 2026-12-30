@@ -231,7 +231,7 @@ export function renderThemePreview(): void {
           <span class="target-vals">${displaySize('1.8 TB', s)} <span class="tgt">/ ${displaySize('10 TB', s)}</span>${eta(852)}${chip('behind', 'behind')}</span>
         </div>
         <div class="progress-track"><div class="progress-fill red" style="width:18%"></div></div>
-        ${pacing(`behind — needs ${esc(displaySize('96.4 GB', s))}/day, doing ${esc(displaySize('24.6 GB', s))}/day`)}
+        ${pacing(`behind: needs ${esc(displaySize('96.4 GB', s))}/day, doing ${esc(displaySize('24.6 GB', s))}/day`)}
       </div>
     </div>
     ${rulesLine}
@@ -316,7 +316,7 @@ export async function confirmExportConfig(): Promise<void> {
   URL.revokeObjectURL(url);
 
   cancelExportConfirm();
-  _sd?.toast('Backup downloaded — keep it private', 'success');
+  _sd?.toast('Backup downloaded. Keep it private.', 'success');
 }
 
 function exportErrorText(res: Extract<api.ConfigExportResult, { ok: false }>): string {
@@ -388,7 +388,7 @@ export function renderUpdateStatus(s: UpdateStatus, checked: boolean): void {
   const open = document.getElementById('s-update-open');
   if (open) {
     open.hidden = !s.app.update_available && !s.definitions?.update_available;
-    open.textContent = s.app.update_available ? 'What’s new and how to update' : 'See the new definitions';
+    open.textContent = s.app.update_available ? 'What’s new' : 'See the new definitions';
   }
   // Build identity. Both rows stay hidden on an unstamped build rather than
   // showing an empty value, which reads as a fault rather than as "not
@@ -445,7 +445,7 @@ export async function checkForUpdates(): Promise<void> {
   if (ok) {
     renderUpdateStatus(data, true);
     const any = data.app.update_available || data.defs.update_available || data.pathways.update_available;
-    _sd?.toast(any ? 'Updates available — see About' : 'Everything is up to date', any ? 'success' : 'success');
+    _sd?.toast(any ? 'Updates available' : 'Everything is up to date', any ? 'success' : 'success');
   } else {
     _sd?.toast('Update check failed', 'error');
   }
@@ -468,7 +468,7 @@ export async function toggleAutoUpdate(): Promise<void> {
   } else {
     appSettings.update_check_auto = !on;
     if (cb) cb.checked = !on;
-    _sd.toast('Failed to save — daily update check unchanged', 'error');
+    _sd.toast('Failed to save the daily update check', 'error');
   }
 }
 
@@ -483,7 +483,7 @@ export function renderAllowedHosts(): void {
         <span class="host-chip-name">${esc(h)}</span>
         <button type="button" class="host-chip-x" data-host-remove title="Stop answering to this name" aria-label="Remove ${esc(h)}">&times;</button>
       </span>`).join('')
-    : `<span class="host-empty">No names set &mdash; IP and localhost still work.</span>`;
+    : `<span class="host-empty">None. IPs and localhost still work.</span>`;
   wireHostList(list);
 }
 
@@ -534,7 +534,7 @@ async function commitAllowedHosts(edit: HostEdits): Promise<boolean> {
     renderAllowedHosts();
     _sd.toast(hosts.length
       ? `Yata will answer to ${hosts.join(', ')}`
-      : 'Hostnames cleared — IP and localhost access still work', 'success');
+      : 'Hostnames cleared', 'success');
     return true;
   }
   renderAllowedHosts();
@@ -558,7 +558,7 @@ export async function toggleTrustProxy(): Promise<void> {
   } else {
     appSettings.trust_proxy_headers = !on;
     if (cb) cb.checked = !on;
-    _sd.toast('Failed to save — proxy header trust unchanged', 'error');
+    _sd.toast('Failed to save proxy header trust', 'error');
   }
 }
 

@@ -332,7 +332,7 @@ func (e *Engine) Announce(rules []models.AlertRule, trackers []models.Tracker, m
 // there is no "currently true" state to poll later.
 type EventContext struct {
 	Kind   string // "promoted" | "demoted" | "target_met" | "pathway_ready"
-	Detail string // human text, e.g. "promoted: User → Power User" or "met target 3/5 — Ratio"
+	Detail string // human text, e.g. "promoted from User to Power User" or "met target 3/5 (Ratio)"
 }
 
 // EvaluateEvent fires every rule matching a one-shot tracker event. A
@@ -458,7 +458,7 @@ func (e *Engine) EvaluatePins(t models.Tracker, merged models.MergedStats, rows 
 			continue
 		}
 		if !was && row.Ready {
-			ev := EventContext{Kind: "pathway_ready", Detail: "path requirements met — " + row.Label}
+			ev := EventContext{Kind: "pathway_ready", Detail: "path requirements met (" + row.Label + ")"}
 			e.evaluateEventLocked(t, merged, ev, trends)
 		}
 	}
@@ -495,7 +495,7 @@ func (e *Engine) EvaluateTargets(t models.Tracker, merged models.MergedStats, ro
 			continue // new tracker or new row key — prime silently
 		}
 		if !wasMet && row.Met {
-			ev := EventContext{Kind: "target_met", Detail: fmt.Sprintf("met target %d/%d — %s", logicalMet, logicalTotal, row.Label)}
+			ev := EventContext{Kind: "target_met", Detail: fmt.Sprintf("met target %d/%d (%s)", logicalMet, logicalTotal, row.Label)}
 			e.evaluateEventLocked(t, merged, ev, trends)
 		}
 	}
@@ -574,7 +574,7 @@ func (e *Engine) recordOnly(cfg models.NotificationConfig, rule models.AlertRule
 	}
 	e.rec.RecordAlert(rule.ID, rule.Name, t.ID, t.Name,
 		fmt.Sprintf("Yata alert: %s", rule.Name),
-		fmt.Sprintf("%s — %s", t.Name, detail))
+		fmt.Sprintf("%s: %s", t.Name, detail))
 }
 
 // send delivers a rule's message to its destinations, respecting cooldown.
@@ -590,7 +590,7 @@ func (e *Engine) send(cfg models.NotificationConfig, rule models.AlertRule, t mo
 		}
 	}
 	title := fmt.Sprintf("Yata alert: %s", rule.Name)
-	msg := fmt.Sprintf("%s — %s", t.Name, detail)
+	msg := fmt.Sprintf("%s: %s", t.Name, detail)
 
 	// Stamped before anything is delivered. Cooldown was only ever tracked for
 	// users who had somewhere to send to, so a destination-less user had none at
@@ -929,7 +929,7 @@ func describeCondition(c models.Condition, merged models.MergedStats, cur, prev 
 		if !hnrRose(cur, prev) {
 			return "no new hit and run"
 		}
-		return fmt.Sprintf("new hit and run: %s → %s", prev["hit_and_runs"], cur["hit_and_runs"])
+		return fmt.Sprintf("new hit and run (%s → %s)", prev["hit_and_runs"], cur["hit_and_runs"])
 	case "pathway_ready":
 		return "pinned path ready (fires when every requirement for the next hop is met)"
 	case "ratio_min_eta_days":
@@ -961,7 +961,7 @@ func describeCondition(c models.Condition, merged models.MergedStats, cur, prev 
 		if !trends.CookieExpired() {
 			return "session cookie working"
 		}
-		return "session cookie expired (" + trends.CookieExpiredKind + ") — re-copy it in Settings → Trackers"
+		return "session cookie expired (" + trends.CookieExpiredKind + "), copy it again in Settings → Trackers"
 	case FieldProwlarrFailing:
 		if trends.ProwlarrFailingHours == nil {
 			return "not known to be blocked in Prowlarr"

@@ -106,7 +106,7 @@ func deliverDigest(d *Deps, now time.Time) (sentTo int, err error) {
 }
 
 // errDigestInProgress means another delivery holds digestMu.
-var errDigestInProgress = errors.New("a digest is already being sent — try again in a moment")
+var errDigestInProgress = errors.New("a digest is already being sent, try again in a moment")
 
 // deliverDigestLocked is deliverDigest for a caller already holding digestMu.
 func deliverDigestLocked(d *Deps, now time.Time) (sentTo int, err error) {
@@ -196,7 +196,7 @@ func buildDigest(d *Deps, now time.Time) (text string, readyNow []string) {
 	}
 
 	if !anyMovement && len(events) == 0 && len(newlyMet) == 0 {
-		text = fmt.Sprintf("All quiet this week — no stat movement, no group changes. %d tracker%s watched.",
+		text = fmt.Sprintf("No changes this week. %d tracker%s watched.",
 			watched, plural(watched))
 		// Outstanding work beats the heartbeat: "all quiet" with torrents
 		// sitting unregistered would be wrong. The week stays one line; it
@@ -208,7 +208,7 @@ func buildDigest(d *Deps, now time.Time) (text string, readyNow []string) {
 	}
 
 	var b strings.Builder
-	fmt.Fprintf(&b, "Yata weekly digest — %s → %s\n", since.Format("Jan 2"), now.Format("Jan 2"))
+	fmt.Fprintf(&b, "Yata weekly digest, %s to %s\n", since.Format("Jan 2"), now.Format("Jan 2"))
 	for _, line := range trackerLines {
 		b.WriteString(line)
 		b.WriteString("\n")

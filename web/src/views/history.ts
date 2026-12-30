@@ -99,7 +99,7 @@ export function renderHistory(trackers: Tracker[]): void {
       <div class="page-header">
         <div>
           <div class="page-title">History</div>
-          <div class="page-sub">Long-range growth from your recorded stats · hover to read, click to pin two points</div>
+          <div class="page-sub">Click two points to compare them</div>
         </div>
       </div>
       <div class="history-controls">
@@ -113,7 +113,7 @@ export function renderHistory(trackers: Tracker[]): void {
             <label><input type="checkbox" data-ov="targets"> Targets</label>
             <label><input type="checkbox" data-ov="milestones"> Milestones</label>
             <label><input type="checkbox" data-ov="groupChanges"> Group changes</label>
-            <label title="When Yata stopped being able to reach the tracker, and when it could again; shaded while it couldn't"><input type="checkbox" data-ov="connections"> Connection changes</label>
+            <label title="When Yata couldn't reach the tracker"><input type="checkbox" data-ov="connections"> Connection changes</label>
             <div class="history-menu-label">Series</div>
             <label><input type="checkbox" data-ov="portfolio"> Σ Portfolio</label>
             <label><input type="checkbox" data-ov="projection"> Projection</label>
@@ -526,15 +526,15 @@ function drawChart() {
   if (chartEl && none) {
     // Whatever the last load did, there is nothing to draw for no trackers.
     chartEl.innerHTML = `<div class="history-empty">${allTrackers.length
-      ? 'No trackers selected — pick one or more above, or hit “All”.'
-      : 'Nothing here yet: your history starts the day you add a tracker.'}</div>`;
+      ? 'No trackers selected.'
+      : 'Your history starts the day you add a tracker.'}</div>`;
     const out = document.getElementById('hist-readout');
     if (out) out.innerHTML = '';
     return;
   }
   if (chartEl && !lastResp && seriesState.failed) {
     // Not "Loading…" for ever, and not the chart of another selection.
-    chartEl.innerHTML = '<div class="history-empty">Couldn’t load the history. Change the selection, or come back to this view, to try again.</div>';
+    chartEl.innerHTML = '<div class="history-empty">Couldn’t load the history. Change the selection to try again.</div>';
     const out = document.getElementById('hist-readout');
     if (out) out.innerHTML = '';
     return;
@@ -543,7 +543,7 @@ function drawChart() {
   const series = chartSeries();
   const total = series.reduce((n, s) => n + s.points.length, 0);
   if (total === 0) {
-    chartEl.innerHTML = `<div class="history-empty">No ${esc(metricLabel(ui.metric).toLowerCase())} history recorded for this selection yet — check back in a day or two.</div>`;
+    chartEl.innerHTML = `<div class="history-empty">No ${esc(metricLabel(ui.metric).toLowerCase())} history recorded for this selection yet.</div>`;
     renderReadout();
     return;
   }
@@ -604,9 +604,9 @@ function renderReadout() {
   } else if (hoverT != null) {
     head = `${esc(metricName)} · ${esc(fmtPointTime(hoverT, span))}`;
   } else if (pins.length === 1) {
-    head = `${esc(metricName)} · pinned ${esc(fmtPointTime(pins[0], span))} — click another point for the delta`;
+    head = `${esc(metricName)} · pinned ${esc(fmtPointTime(pins[0], span))}, click another point to compare`;
   } else {
-    head = `${esc(metricName)} · latest — hover the chart to inspect, click to pin`;
+    head = `${esc(metricName)} · latest`;
   }
 
   // In rate mode every value is already a per-day figure.

@@ -60,10 +60,10 @@ func shapeError(what, key, value, shape string) error {
 }
 
 const (
-	sizeShape     = "a size — enter one like 1.5 TiB or 200 GB"
-	durationShape = "a duration — enter one like 3M 6D (Y M W D h m s)"
+	sizeShape     = "a size, such as 1.5 TiB or 200 GB"
+	durationShape = "a duration, such as 3M 6D (Y M W D h m s)"
 	numberShape   = "a number"
-	ageShape      = "an account age — enter days, or one like 1Y 6M"
+	ageShape      = "an account age, in days or such as 1Y 6M"
 )
 
 // manualStatsMaxFields caps how many values one tracker can carry. Well past

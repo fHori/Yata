@@ -104,8 +104,8 @@ function accountWarnings(resp: TrackerStatsResponse | undefined): AccountWarning
       level: key < 0 ? 'red' : 'amber',
       label: key < 0 ? 'Key expired' : `Key ${fmtDays(key)}`,
       title: key < 0
-        ? `API key expired${on ? ` on ${on}` : ''} — stats stop until you issue a new one`
-        : `API key expires${on ? ` on ${on}` : ''} — ${key} days left`,
+        ? `API key expired${on ? ` on ${on}` : ''}. Stats stop until you issue a new one.`
+        : `API key expires${on ? ` on ${on}` : ''}: ${key} days left`,
     });
   }
 

@@ -75,7 +75,7 @@ for (const [name, ed] of Object.entries(editors)) {
     assert.equal(date('days'), null, 'account age has no goal date');
     assert.ok(!offered().includes('ratio') && !offered().includes('days'));
     assert.ok(offered().includes('bonus_points'));
-    assert.equal($<HTMLSelectElement>(ed.picker)!.options[0].textContent, '— choose a stat —');
+    assert.equal($<HTMLSelectElement>(ed.picker)!.options[0].textContent, 'Choose a stat');
   });
 
   test(`${name}: an added stat leaves the picker, and is sent with its goal date`, async () => {

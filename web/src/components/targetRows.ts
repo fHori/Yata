@@ -20,7 +20,7 @@ export function targetKeys(wrap: ParentNode): Set<string> {
 
 /** Fill a "+ Add" picker with the stats that are not added yet. */
 export function fillStatPicker(sel: HTMLSelectElement, specs: { key: string; label: string }[], added: Set<string>): void {
-  sel.innerHTML = `<option value="">&#8212; choose a stat &#8212;</option>` +
+  sel.innerHTML = `<option value="">Choose a stat</option>` +
     specs.filter(s => !added.has(s.key))
       .map(s => `<option value="${esc(s.key)}">${esc(s.label)}</option>`).join('');
 }

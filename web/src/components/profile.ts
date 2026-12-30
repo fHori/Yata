@@ -170,17 +170,17 @@ export function buildScrapeRefreshBtn(tracker: Tracker): string {
     // Missing-credential reasons are setup states, not errors — muted hint.
     if (ss.reason === 'no_cookie' || ss.reason === 'no_username') {
       const tip = ss.reason === 'no_cookie'
-        ? 'Profile scraping off — add your session cookie (Settings → Trackers)'
-        : 'Profile scraping off — add your username (Settings → Trackers)';
+        ? 'Profile scraping off: add your session cookie in Settings → Trackers'
+        : 'Profile scraping off: add your username in Settings → Trackers';
       return `<button class="btn btn-ghost btn-sm prof-refresh prof-refresh--setup" disabled data-focus-key="scrape:${esc(tracker.id)}" title="${esc(tip)}" style="opacity:.55;cursor:help">↻ Profile scraping off</button>`;
     }
     let tip: string;
     switch (ss.reason) {
-      case 'retired':           tip = 'Tracker has shut down — your history is kept'; break;
+      case 'retired':           tip = 'Tracker has shut down. Your history is kept.'; break;
       case 'not_approved':      tip = 'Scraping not approved by this tracker’s staff'; break;
-      case 'api_only':          tip = 'API only mode — scraping disabled'; break;
+      case 'api_only':          tip = 'API only mode'; break;
       case 'scrape_disabled':   tip = 'Scrape disabled by tracker operator'; break;
-      case 'ledger_error':      tip = 'Scrape log can’t be read or written — scraping paused until it can'; break;
+      case 'ledger_error':      tip = 'Scraping paused: the scrape log can’t be read or written'; break;
       case 'daily_limit':       tip = 'Daily scrape limit reached'; break;
       case 'cooldown': {
         if (ss.next_allowed_at) {

@@ -22,7 +22,7 @@ const CORE_TARGET_SPECS: TargetSpec[] = [
   { key: 'total_uploads', label: 'Total Uploads', placeholder: 'e.g. 50' },
   { key: 'avg_seed',      label: 'Avg Seed Time', placeholder: 'e.g. 3M or 90D' },
   { key: 'total_seedtime', label: 'Total Seed Time', placeholder: 'e.g. 2Y or 700D', hint: 'Every torrent’s seed time added together' },
-  { key: 'days',          label: 'Account Age',   placeholder: 'e.g. 1Y 6M or 365', hint: 'Y M W D or plain days — needs a join date' },
+  { key: 'days',          label: 'Account Age',   placeholder: 'e.g. 1Y 6M or 365', hint: 'Y M W D or days. Needs a join date.' },
   { key: 'bonus_points',  label: 'Bonus Points',  placeholder: 'e.g. 25000' },
   { key: 'snatched',      label: 'Snatched',      placeholder: 'e.g. 100' },
   { key: 'adoptions',     label: 'Adoptions',     placeholder: 'e.g. 10' },

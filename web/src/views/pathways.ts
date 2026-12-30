@@ -60,7 +60,7 @@ function togglePathwayList(name: string, which: 'fav' | 'hide') {
     pathway_favorites: appSettings.pathway_favorites,
     pathway_not_interested: appSettings.pathway_not_interested,
   }).then(({ ok }) => {
-    if (!ok) toast('Could not save your pathway lists — reload to see what is stored', 'error');
+    if (!ok) toast('Could not save your pathway lists. Reload to see what is stored.', 'error');
   });
   renderComboList(lastComboFilter); // reflect immediately, list stays open
 }
@@ -103,7 +103,6 @@ function renderPinned() {
   el.style.display = '';
   el.innerHTML = `<div class="pw-pinned-head">
       <span class="pw-pinned-title"><i class="fas fa-thumbtack"></i> Pinned paths</span>
-      <span class="pw-pinned-sub">Your chosen routes, measured from wherever you have got to.</span>
     </div>
     ${lastPinned.map((r, i) => renderPinCard(r, i)).join('')}`;
 }
@@ -112,10 +111,10 @@ function renderPinned() {
 function pinStateNote(r: PinResult): string {
   const broken = r.broken_hop >= 0 ? `${esc(r.hops[r.broken_hop - 1] ?? '')} → ${esc(r.hops[r.broken_hop] ?? '')}` : '';
   switch (r.state) {
-    case 'missing':  return `The route ${broken} is no longer in the community data. It may have been removed or renamed — check the tracker.`;
+    case 'missing':  return `The route ${broken} is no longer in the community data. Check the tracker.`;
     case 'inactive': return `The route ${broken} is marked inactive in the community data.`;
-    case 'no_start': return 'None of the trackers on this path are in Yata any more, so there is nothing to measure it from.';
-    case 'reached':  return `You have ${esc(r.destination)} — this path is complete.`;
+    case 'no_start': return 'None of the trackers on this path are in Yata any more.';
+    case 'reached':  return `You have ${esc(r.destination)}. This path is complete.`;
     default:         return '';
   }
 }
@@ -134,10 +133,10 @@ function renderPinCard(r: PinResult, idx: number): string {
     if (hi > 0) chips.push('<span class="pw-arrow">→</span>');
     const isLast = hi === r.hops.length - 1;
     if (hi < r.start_index) {
-      chips.push(`<span class="pw-chip pw-chip-done" title="Behind you — progress is measured from further along the path">✓ ${esc(name)}</span>`);
+      chips.push(`<span class="pw-chip pw-chip-done" title="Behind you">✓ ${esc(name)}</span>`);
     } else if (hi === r.start_index && !isLast) {
       const favUrl = start?.url ? getFaviconUrl(start.url) : '';
-      chips.push(`<span class="pw-chip pw-chip-start${r.start_disabled ? ' pw-chip-start--disabled' : ''}" title="Your tracker — progress is measured from here">
+      chips.push(`<span class="pw-chip pw-chip-start${r.start_disabled ? ' pw-chip-start--disabled' : ''}" title="Progress is measured from here">
         ${favUrl ? `<img class="pw-chip-favicon" src="${esc(favUrl)}" alt="" data-error="hide">` : ''}
         ${esc(start?.name || name)}${r.start_disabled ? '<span class="pw-chip-disabled-tag">Disabled</span>' : ''}
       </span>`);
@@ -149,7 +148,7 @@ function renderPinCard(r: PinResult, idx: number): string {
       const s = r.steps[si];
       chips.push(`<span class="pw-chip pw-chip-step${isLast ? ' pw-chip-target' : ''}${expandedSteps.has(key) ? ' expanded' : ''}"
             data-step-key="${key}" title="Click for route details" role="button" tabindex="0" aria-expanded="${expandedSteps.has(key)}">
-        ${esc(name)}${s?.estimated ? '<span class="pw-chip-est" title="Estimate — no live stats beyond the first hop">≈</span>' : ''}
+        ${esc(name)}${s?.estimated ? '<span class="pw-chip-est" title="Estimate: no live stats beyond the first hop">≈</span>' : ''}
         <svg class="pw-chip-chev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
       </span>`);
     } else {
@@ -179,7 +178,7 @@ function renderPinCard(r: PinResult, idx: number): string {
   }
   const barLabel = r.state === 'reached' ? 'Complete'
     : !measurable ? (r.state === 'ok' ? 'Not measurable' : '')
-    : r.total === 0 ? 'No requirements listed — check the tracker'
+    : r.total === 0 ? 'No requirements listed. Check the tracker.'
     : ready ? `Path requirements met for ${esc(r.hops[r.start_index])} → ${esc(r.hops[r.start_index + 1])}`
     : `${r.met} of ${r.total} requirement${r.total === 1 ? '' : 's'} met on the next hop`;
 
@@ -391,7 +390,7 @@ function renderComboList(filter: string) {
   const mine   = listFilter === 'all' ? targets.filter(t => t.is_mine && match(t)).sort(byName) : [];
 
   const metDot = (t: PathwayTarget) => t.reqs_met
-    ? '<span class="pw-met-dot" title="Meets the listed requirements on a direct route — community data, not a guarantee of an invite">✓ reqs met</span>'
+    ? '<span class="pw-met-dot" title="Meets the listed requirements. Not a guarantee of an invite.">✓ reqs met</span>'
     : '';
   const item = (t: PathwayTarget, dimmed = false) => `
     <div class="pw-combo-item${t.is_mine ? ' disabled' : ''}${t.name === selected ? ' selected' : ''}${dimmed ? ' pw-item-muted' : ''}" data-name="${esc(t.name)}">
@@ -401,9 +400,9 @@ function renderComboList(filter: string) {
       ${t.is_mine ? '<span class="pw-combo-note">(already joined)</span>' : `
       <span class="pw-item-actions">
         <button type="button" class="pw-act pw-act-fav${isFav(t.name) ? ' on' : ''}" data-act="fav" data-name="${esc(t.name)}"
-                title="${isFav(t.name) ? 'Remove from favourites' : 'Favourite — keep at the top of the list'}">${isFav(t.name) ? '★' : '☆'}</button>
+                title="${isFav(t.name) ? 'Remove from favourites' : 'Add to favourites'}">${isFav(t.name) ? '★' : '☆'}</button>
         <button type="button" class="pw-act pw-act-hide${dimmed ? ' on' : ''}" data-act="hide" data-name="${esc(t.name)}"
-                title="${dimmed ? 'Restore to the main list' : 'Not interested — move to the bottom'}"><i class="fas ${dimmed ? 'fa-rotate-left' : 'fa-eye-slash'}"></i></button>
+                title="${dimmed ? 'Restore to the main list' : 'Not interested'}"><i class="fas ${dimmed ? 'fa-rotate-left' : 'fa-eye-slash'}"></i></button>
       </span>`}
     </div>`;
 
@@ -545,11 +544,7 @@ export function pathEtaTitle(p: PathwayPath): string {
  *  estimate toggle is on and there are paths. */
 function etaExplainHtml(): string {
   if (!showEtas() && !showTrends()) return '';
-  return `<b>How estimates work:</b> account age (from your join date) is exact. Upload, seed size and bonus points
-    are projected from your last 7 days of growth, and average seed time as if everything keeps seeding: a time
-    marked <b>"at your pace"</b> is set by them, so more effort makes it sooner. Nothing past two years is projected. A trailing <b>"+"</b> means something
-    left can't be projected (a ratio, an upload count, a stat that hasn't grown lately), so it may take longer.
-    Later hops use community averages. Not guarantees — turn off in Settings → Display.`;
+  return `<b>How estimates work:</b> account age is exact. Times marked <b>"at your pace"</b> use your last 7 days of growth, up to two years ahead, and assume everything keeps seeding. <b>"+"</b> means part of it can't be projected, so it may take longer. Later hops use community averages. Turn off in Settings → Display.`;
 }
 
 function renderPathCard(p: PathwayPath, idx: number): string {
@@ -562,7 +557,7 @@ function renderPathCard(p: PathwayPath, idx: number): string {
   const chips: string[] = [`
     <span class="pw-chip pw-chip-start${disabled ? ' pw-chip-start--disabled' : ''}"
           title="${disabled
-            ? 'This tracker is disabled — its routes are still listed, but no stats are available so progress and timing can\'t be estimated'
+            ? 'This tracker is disabled, so there are no stats to estimate from'
             : 'Your tracker'}">
       ${favUrl ? `<img class="pw-chip-favicon" src="${esc(favUrl)}" alt="" data-error="hide">` : ''}
       ${esc(startLabel)}
@@ -575,7 +570,7 @@ function renderPathCard(p: PathwayPath, idx: number): string {
     chips.push(`<span class="pw-arrow">→</span>
       <span class="pw-chip pw-chip-step${isTarget ? ' pw-chip-target' : ''}${expandedSteps.has(key) ? ' expanded' : ''}"
             data-step-key="${key}" title="Click for route details" role="button" tabindex="0" aria-expanded="${expandedSteps.has(key)}">
-        ${esc(s.to)}${s.estimated ? '<span class="pw-chip-est" title="Estimate — no live stats beyond the first hop">≈</span>' : ''}
+        ${esc(s.to)}${s.estimated ? '<span class="pw-chip-est" title="Estimate: no live stats beyond the first hop">≈</span>' : ''}
         <svg class="pw-chip-chev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
       </span>`);
   });
@@ -610,7 +605,7 @@ function renderStepDetail(s: PathwayStep): string {
   return `<div class="pw-step-detail">
     <div class="pw-step-detail-head">
       <span class="pw-step-route">${esc(s.from)} → ${esc(s.to)}</span>
-      ${est ? '<span class="pw-est-badge" title="No live stats beyond the first hop — based on community data only">estimate</span>' : ''}
+      ${est ? '<span class="pw-est-badge" title="From community data: no live stats beyond the first hop">estimate</span>' : ''}
       ${s.updated ? `<span class="pw-updated">data from ${esc(s.updated)}</span>` : ''}
     </div>
     ${s.reqs_raw
@@ -674,9 +669,9 @@ const UNAVAIL_TEXT: Record<NonNullable<PathwayReqProgress['unavail']>, string> =
 };
 
 const UNAVAIL_FALLBACK_TIP: Record<NonNullable<PathwayReqProgress['unavail']>, string> = {
-  stat: 'This tracker doesn’t report this stat, so progress can’t be tracked — the requirement still applies.',
-  text: 'Not a stat Yata can measure — check this one on the tracker.',
-  class: 'Yata has no group requirements for this tracker, so class progress can’t be shown.',
+  stat: 'Not reported by this tracker. The requirement still applies.',
+  text: 'Yata can’t measure this. Check the tracker.',
+  class: 'Yata has no group requirements for this tracker.',
 };
 
 /** A single requirement — quantitative bar when have/need are known,
@@ -732,7 +727,7 @@ export function classSection(ce: PathwayClassEval, estimated: boolean): string {
     ${ce.fastest ? '<span class="pw-fastest-badge" title="Fastest estimable alternative">fastest</span>' : ''}
     ${ce.held ? '<span class="pw-req-icon pw-req-icon--met" title="You hold this rank or a higher one">✓ held</span>'
       : ce.met ? '<span class="pw-req-icon pw-req-icon--met">✓ met</span>'
-      : ce.buy ? '<span class="pw-req-eta" title="You reach every target, and this rank has to be bought on the tracker">ready to buy</span>'
+      : ce.buy ? '<span class="pw-req-eta" title="Every target met. Buy this rank on the tracker.">ready to buy</span>'
       : wait ? `<span class="pw-req-eta">${wait}</span>` : ''}
   </div>`;
   const base = sortedReqs(ce.reqs).map(r => barOrTextRow(r, 'div', estimated)).join('');
@@ -783,7 +778,7 @@ function renderDisclosure() {
   if (!el || !source) return;
   const hasPaths = (lastResult?.paths?.length ?? 0) > 0;
   const explain = hasPaths ? etaExplainHtml() : '';
-  const credit = `Pathway data from <a href="${esc(safeUrl(source.url))}" target="_blank" rel="noopener noreferrer">${esc(source.name || 'trackerpathways')}</a> (MIT), fetched ${esc(source.fetched)}. Community-driven — may be incorrect or out of date. Reference only: meeting listed requirements does NOT guarantee an invite. Routes marked "+" (e.g. Titan+) mean that class or higher — official invites can carry extra requirements beyond the class itself.`;
+  const credit = `Pathway data from <a href="${esc(safeUrl(source.url))}" target="_blank" rel="noopener noreferrer">${esc(source.name || 'trackerpathways')}</a> (MIT), fetched ${esc(source.fetched)}. It may be wrong or out of date, and meeting the requirements does NOT guarantee an invite. "+" after a class (e.g. Titan+) means that class or higher.`;
   // Estimates explainer (when shown) sits above the source credit, separated by
   // a divider so there's a clear line break before the GitHub attribution.
   el.innerHTML = explain

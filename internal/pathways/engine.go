@@ -516,9 +516,9 @@ func classPace(classes []ClassEval) (float64, bool, bool, bool) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 // checkNote is the note on a requirement only the tracker can answer.
-const checkNote = "not a stat Yata can measure — check this one on the tracker"
+const checkNote = "Yata can’t measure this. Check the tracker."
 
-const plusNote = `"+" means this class or higher — official invites can carry extra requirements beyond the class itself`
+const plusNote = `"+" means this class or higher. Official invites can ask for more.`
 
 // evalStep evaluates one route for a user tracker. It is the single choke
 // point for FindPaths, DirectRoutesFrom and ReadyTargets, so the disabled
@@ -639,7 +639,7 @@ func evalRouteReqs(r Route, u UserTracker, firstHop bool, d *Data,
 			// with rules, mergeInviteReqs has already replaced it by them.
 			otherRows = append(otherRows, ReqProgress{
 				Label: q.Raw, ETADays: -1, Unavail: "text",
-				Note: "Yata doesn't know what this tracker's invite forum requires — check on the tracker",
+				Note: "Yata doesn’t know this forum’s requirements. Check the tracker.",
 			})
 		default: // unknown token — preserve verbatim
 			otherRows = append(otherRows, ReqProgress{
@@ -751,7 +751,7 @@ func ageProgress(needDays, haveDays float64) ReqProgress {
 	}
 	if haveDays < 0 {
 		p.ETADays = -1
-		p.Note = "join date unknown"
+		p.Note = "Join date unknown"
 		return p
 	}
 	if haveDays >= needDays {
@@ -803,18 +803,18 @@ func statProgress(q Req, u UserTracker) ReqProgress {
 	if q.Approx != "" {
 		p.Label += "*"
 		p.Approx = true
-		p.Note = "a guide: Yata counts all your uploads, and the route counts " + q.Approx + " uploads"
+		p.Note = "A guide: Yata counts all your uploads, and the route counts " + q.Approx + " uploads"
 	}
 	if have < 0 {
 		p.ETADays = -1
 		p.Unavail = "stat"
-		p.Note = "this tracker doesn't report this stat (a zero is often just omitted), so progress can't be tracked — the requirement still applies"
+		p.Note = "Not reported by this tracker. The requirement still applies."
 		return p
 	}
 	if have >= q.Value {
 		if q.Kind == "seedtime" && u.Stats.AvgSeedEstimated {
 			p.ETADays = -1
-			p.Note = "estimated from your torrent client, which usually reads high — check the tracker"
+			p.Note = "Estimated from your torrent client, usually too high. Check the tracker."
 			return p
 		}
 		p.Met = true
@@ -825,21 +825,21 @@ func statProgress(q Req, u UserTracker) ReqProgress {
 		// Average seedtime grows at most ~1 day per day if everything keeps
 		// seeding — a rough optimistic floor.
 		p.ETADays = (q.Value - have) / 86400
-		p.Note = "approximate — assumes everything keeps seeding"
+		p.Note = "Assumes everything keeps seeding"
 		if u.Stats.AvgSeedEstimated {
 			// qui's estimate reads high: the real wait is longer.
 			p.HasUnknown = true
-			p.Note = "estimated from your torrent client, which usually reads high — it may take longer"
+			p.Note = "Estimated from your torrent client, usually too high. It may take longer."
 		}
 	case "ratio", "uploads", "adoptions", "total_seedtime", "count":
 		p.ETADays = -1 // progress is visible on the bar; no rate to project a date
 	default:
 		if rate > 0.01 {
 			p.ETADays = (q.Value - have) / rate
-			p.Note = "at your recent daily rate"
+			p.Note = "At your recent daily rate"
 		} else {
 			p.ETADays = -1
-			p.Note = "no recent growth to project from"
+			p.Note = "No recent growth to project from"
 		}
 	}
 	return p
@@ -938,7 +938,7 @@ func classProgress(q Req, u UserTracker, groupsFor func(string) []defs.GroupDef)
 		Label: p.Label, Note: p.Note, ETADays: -1, Unavail: "class",
 	}
 	if unavail.Note == "" {
-		unavail.Note = "Yata has no group requirements for this tracker, so progress toward this class can't be shown"
+		unavail.Note = "Yata has no group requirements for this tracker."
 	}
 	if len(groups) == 0 {
 		return unavail
@@ -1046,7 +1046,7 @@ func evalGroupReqs(req defs.GroupRequirements, u UserTracker) ([]ReqProgress, fl
 	if req.Description != "" {
 		return []ReqProgress{{
 			Label: req.Description, ETADays: -1, Unavail: "text",
-			Note: "not stat-based — check this one on the tracker",
+			Note: "Yata can’t measure this. Check the tracker.",
 		}}, 0, true
 	}
 	rows := []ReqProgress{} // never nil: the page lists it as it comes

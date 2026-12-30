@@ -9,7 +9,7 @@ test('a failed refresh keeps the last success and says it failed', () => {
   const now = 100 * MIN;
   assert.deepEqual(refreshStamp(now - 5 * MIN, 0, now), { text: 'Updated 5m ago', failed: false });
   // Failed a minute ago: the data is still five minutes old.
-  assert.deepEqual(refreshStamp(now - 5 * MIN, now - MIN, now), { text: 'Updated 5m ago — last refresh failed', failed: true });
+  assert.deepEqual(refreshStamp(now - 5 * MIN, now - MIN, now), { text: 'Updated 5m ago (last refresh failed)', failed: true });
   // A success after the failure clears it.
   assert.deepEqual(refreshStamp(now - MIN, now - 5 * MIN, now), { text: 'Updated 1m ago', failed: false });
   assert.deepEqual(refreshStamp(0, now - MIN, now), { text: 'Refresh failed', failed: true });

@@ -61,7 +61,7 @@ function setCount(n: number): void {
   badge.textContent = n > 99 ? '99+' : String(n);
   badge.hidden = n === 0;
   btn.classList.toggle('has-unread', n > 0);
-  btn.title = n === 0 ? 'Alerts' : `Alerts — ${n} unread`;
+  btn.title = n === 0 ? 'Alerts' : `Alerts (${n} unread)`;
 }
 
 /** Reload the list from the top, honouring the current search/filter. */
@@ -126,7 +126,7 @@ function row(a: AppAlert): string {
   const url = safeUrl(a.url);
   // The update notices open Yata's own dialog instead: what is new, and how to
   // update this install or its definitions.
-  const update = { yata_update: 'What’s new and how to update', yata_definitions: 'See what changes' }[a.rule_id];
+  const update = { yata_update: 'What’s new', yata_definitions: 'See what changes' }[a.rule_id];
   const more = update
     ? ` <button type="button" class="alert-link link-accent" data-update>${update}</button>`
     : url ? ` <a class="alert-link link-accent" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open ↗</a>` : '';

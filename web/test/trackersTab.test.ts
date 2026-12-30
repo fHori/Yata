@@ -73,7 +73,7 @@ test('Delete asks first: Cancel keeps the tracker, and Delete removes it', async
 test("an opted-out tracker's row says why, and only deletes", async () => {
   const gone = { id: 'gone', name: 'Carol', url: '', type: '', enabled: true, targets: null, opted_out: true, opted_out_note: 'Asked in <May>.' } as any;
   tab.renderTrackersTable([...trackers, gone], deps);
-  assert.match(row('gone').textContent ?? '', /Carol.*opted out.*asked not to be supported by Yata.*Asked in <May>\./s);
+  assert.match(row('gone').textContent ?? '', /Carol.*opted out.*asked not to be supported.*Asked in <May>\./s);
   assert.deepEqual([...row('gone').querySelectorAll<HTMLElement>('button, a, img')].map(b => b.dataset['click']), ['trkAskDelete']);
   // "Test All" passes it by.
   await tab.testAllTrackers();

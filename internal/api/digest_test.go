@@ -120,7 +120,7 @@ func TestBuildDigestQuietWeek(t *testing.T) {
 		t.Fatal(err)
 	}
 	text, ready := buildDigest(d, time.Now())
-	want := "All quiet this week — no stat movement, no group changes. 1 tracker watched."
+	want := "No changes this week. 1 tracker watched."
 	if text != want {
 		t.Errorf("text = %q, want %q", text, want)
 	}

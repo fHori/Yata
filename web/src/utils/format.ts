@@ -360,10 +360,10 @@ export function errLabel(err: string): string {
     parse_error:      'Could not parse tracker response',
     api_error:        'Tracker API error',
     auth_error:       'Authentication failed',
-    session_expired:  'Session cookie expired — log in again and re-copy it',
-    user_id_not_found: 'Not logged in — session cookie likely expired',
+    session_expired:  'Session cookie expired. Log in again and copy it.',
+    user_id_not_found: 'Not logged in. The session cookie has probably expired.',
     user_not_found:   'Profile page not found',
-    forbidden:        'Access forbidden — cookie or permissions',
+    forbidden:        'Access forbidden. Check the cookie or permissions.',
     read_error:       'Could not read tracker response',
     empty_scrape:     'Profile page had no recognisable stats',
     store_error:      'Local storage error',
@@ -444,7 +444,7 @@ export function connectionEventText(kind: string, detail: string): { up: boolean
     };
   }
   // Colon, not a dash: some errLabel strings carry their own em-dash clause
-  // ("Session cookie expired — log in again and re-copy it") and two in one
+  // ("Session cookie expired. Log in again and copy it.") and two in one
   // line reads as a typo.
   const reason = errLabel(detail.replace(/^down:/, ''));
   return {
@@ -518,7 +518,7 @@ export function unreadFlagsHtml(
     const tip = `${what} on ${trackerName}${fresh ? `, ${fresh}` : ''}${suffix}`;
     return `<span class="unread-flag" title="${esc(tip)}"><i class="fas ${icon}"></i></span>`;
   };
-  return flag(mail, settings.show_unread_mail !== false, 'fa-envelope', 'Unread mail', ' — check your inbox')
+  return flag(mail, settings.show_unread_mail !== false, 'fa-envelope', 'Unread mail', '')
     + flag(notifications, settings.show_unread_notifications !== false, 'fa-bell', 'Unread notifications');
 }
 

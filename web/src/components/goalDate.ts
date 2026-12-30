@@ -13,8 +13,8 @@ const CAL_SVG =
 
 function goalTitle(deadline: string): string {
   return deadline
-    ? `Goal: reach this by ${fmtDueDate(deadline)} — click to change`
-    : 'Add a goal date — aim to reach this target by a chosen date (optional)';
+    ? `Goal: reach this by ${fmtDueDate(deadline)}`
+    : 'Add a goal date';
 }
 
 /**

@@ -86,14 +86,14 @@ function render(s: UpdateStatus | null): void {
       <h3>How to update</h3>
       ${updateSteps(s)}
       <p>When it first starts, the new version copies your settings and history to <code>backups/before-${esc(s.app.latest)}</code>, so you can ${link(REPO_FILE + 'docs/SETUP.md#going-back', 'go back')}.</p>
-      ${newer && `<h3>Tracker definitions</h3><p>These you can have now, without updating Yata:</p>${newer}`}
+      ${newer && `<h3>Tracker definitions</h3><p>Available now, without updating Yata:</p>${newer}`}
       <h3>What's new</h3>
       ${whatsNew(s)}`;
     return;
   }
   if (newer) {
     title.textContent = 'New tracker definitions';
-    body.innerHTML = `<p>These work with the Yata you have, and are used at once: no restart. Nothing in your <code>defs</code> folder is changed.</p>${newer}`;
+    body.innerHTML = `<p>Used at once, no restart. Your <code>defs</code> folder isn't changed.</p>${newer}`;
     return;
   }
   // From an alert: raised before Yata was updated, or before it restarted,
@@ -140,7 +140,7 @@ async function updateDefinitions(btn: HTMLButtonElement): Promise<void> {
       const now = await api.fetchUpdateStatus();
       render(now.ok ? now.data : null);
       document.querySelector<HTMLElement>('#update-modal .modal')?.focus(); // the button is gone
-      toast('Newer definitions were found since. This is what they change.', 'warning');
+      toast('Newer definitions were found since.', 'warning');
       return;
     }
     toast(why === 'check_first' ? 'Check for updates again first' : `The definitions were not updated${why ? `: ${why}` : ''}`, 'error');

@@ -109,7 +109,7 @@ const FIELDS: FieldDef[] = [
   // thing everywhere. days_since_login is still offered, because it is the
   // only one available on a tracker whose policy Yata does not know.
   { value: 'login_days_remaining', label: 'Login deadline within (days)', type: 'numeric',
-    hint: 'Counts down to the tracker’s own inactivity deadline, so one rule fits trackers with different policies. Only trackers whose def declares a policy can report this.' },
+    hint: 'Uses each tracker’s own deadline, where its definition has one.' },
   { value: 'days_since_login',     label: 'Days since last login',        type: 'numeric' },
   { value: 'api_key_expiry_days',  label: 'API key expires within (days)', type: 'numeric' },
   { value: 'freeleech_active', label: 'Active event (freeleech / announcement)', type: 'bool' },
@@ -117,9 +117,9 @@ const FIELDS: FieldDef[] = [
   { value: 'unread_notifications', label: 'Unread notifications (bell)', type: 'bool' },
   { value: 'reachable',        label: 'Tracker reachable',  type: 'bool' },
   { value: 'scrape_limited',   label: 'Daily scrape limit reached', type: 'bool',
-    hint: 'The tracker has hit its cap on profile scrapes for today. Often the operator’s own limit rather than yours.' },
+    hint: 'The cap may be the tracker’s own.' },
   { value: 'cookie_expired',   label: 'Session cookie expired', type: 'bool',
-    hint: 'Profile scrapes are being refused. Re-copy the cookie in Settings → Trackers.' },
+    hint: 'Copy the cookie again in Settings → Trackers.' },
   { value: 'goal_behind_pace', label: 'Behind goal pace',   type: 'bool' },
   // Problem counts from qui or a client read directly, per tracker.
   // Labelled rather than hidden without one: a filtered catalogue would silently rewrite a
@@ -130,11 +130,11 @@ const FIELDS: FieldDef[] = [
   { value: 'qui_tracker_error', label: 'Torrents with tracker error (torrent client)',  type: 'numeric' },
   { value: 'qui_errored',       label: 'Errored torrents (torrent client)',             type: 'numeric' },
   { value: 'qui_seed_stopped',  label: 'Torrents stopped too soon (torrent client)',    type: 'numeric',
-    hint: 'Torrents you downloaded, but stopped seeding before the tracker’s minimum seed time. Only trackers whose rule Yata knows.' },
+    hint: 'Stopped before the tracker’s minimum seed time, where Yata knows it.' },
   { value: PROWLARR_FIELD, label: 'Stopped by Prowlarr, errors for (hours)', type: 'numeric',
-    hint: 'After errors, Prowlarr leaves a tracker alone for up to a day at a time. True only while it does.' },
+    hint: 'Prowlarr leaves a tracker alone for up to a day after errors.' },
   { value: 'group', label: 'Group / class', type: 'string', ops: GROUP_OPS,
-    hint: '"changed" is checked on every refresh; promotions and demotions fire once, at the moment they are detected.' },
+    hint: 'Promotions and demotions fire once.' },
   // One-shot events (fire at the moment they happen, not polled) — see
   // notify.EvaluateEvent/EvaluateTargets. Promotions and demotions are events
   // too, but are presented as operators on 'group' rather than as their own
@@ -444,7 +444,7 @@ export async function importAlertsFile(input: HTMLInputElement): Promise<void> {
   if (!parsed || (!Array.isArray(parsed.destinations) && !Array.isArray(parsed.rules))) {
     toast('Import failed: not an alerts file', 'error'); return;
   }
-  if (!confirm('Import alerts?\n\nThis REPLACES your current destinations and rules. Any new rule already met will notify immediately.')) return;
+  if (!confirm('Import alerts?\n\nThis REPLACES your destinations and rules. A new rule that is already met notifies at once.')) return;
   // Again: a save may have started while the file was read.
   if (gate.busy) { toast('A save is still running. Import again once it finishes.', 'error'); return; }
   // digest isn't part of the share-safe export/import format (it has no
@@ -471,7 +471,7 @@ export async function importAlertsFile(input: HTMLInputElement): Promise<void> {
     case 'unknown':
       // No reply, or a server error: the import may have landed. Editing stays
       // off until a load shows what is stored; if that fails, the tab offers Retry.
-      toast('Couldn’t confirm the import — reloading your alerts', 'warning');
+      toast('Couldn’t confirm the import. Reloading your alerts.', 'warning');
       await reload();
   }
 }
@@ -504,7 +504,7 @@ function render(): void {
     <div class="set-section">
       <div class="set-section-head">
         <h2 class="set-section-title">Where alerts go</h2>
-        <p class="set-section-note">The notification centre is built in, so alerts work with no setup. Add a webhook to also send them somewhere else. Webhook URLs can hold secrets, so they stay hidden until you Edit.</p>
+        <p class="set-section-note">Alerts always work in the notification centre. Add a webhook to send them elsewhere too.</p>
       </div>
       ${destinations.map((d, i) => i === editingDest ? renderDestEdit(d, i) : renderDestRow(d, i)).join('')}
       <button type="button" class="btn btn-ghost btn-sm" style="margin-top:8px" data-action="add-dest">+ Add destination</button>
@@ -519,12 +519,12 @@ function render(): void {
   <div class="set-section">
       <div class="set-section-head">
         <h2 class="set-section-title">Rules</h2>
-        <p class="set-section-note">A rule fires when its conditions become true for a tracker, and won${'’'}t fire again until they clear. ${webhookCount === 0
+        <p class="set-section-note">A rule fires once when its conditions become true, and again only after they clear. ${webhookCount === 0
           ? 'With no webhook set up, every rule goes to the notification centre.'
-          : `A rule that names no destination goes to all ${webhookCount + 1} enabled destinations.`} Adding a rule that is already true notifies straight away.</p>
+          : `A rule that names no destination goes to all ${webhookCount + 1} enabled destinations.`}</p>
       </div>
       ${rules.map((r, ri) => ri === editingRule ? renderRule(r, ri) : renderRuleRow(r, ri)).join('')
-        || `<div class="set-empty">No rules yet. Without one, nothing is watched — add a rule to start.</div>`}
+        || `<div class="set-empty">No rules yet.</div>`}
     <button type="button" class="btn btn-ghost btn-sm" style="margin-top:8px" data-action="add-rule">+ Add rule</button>
   </div>`;
 }
@@ -538,7 +538,7 @@ function renderDigestCard(): string {
   return `<div class="set-section">
     <div class="set-section-head">
       <h2 class="set-section-title">Weekly digest</h2>
-      <p class="set-section-note">One summary a week: per-tracker deltas, goal progress, promotions, and pathway targets you now qualify for. A quiet week still sends a short heartbeat, so silence never means it broke. Webhooks only for now.</p>
+      <p class="set-section-note">Changes, goal progress, promotions and pathways you qualify for, once a week. Webhooks only.</p>
     </div>
     <div class="set-card">
       <div class="set-field">
@@ -572,7 +572,7 @@ function renderClientDownCard(): string {
   return `<div class="set-section">
     <div class="set-section-head">
       <h2 class="set-section-title">Torrent client down</h2>
-      <p class="set-section-note">Says when a client set up under Integrations has missed two refreshes in a row, and when it is back.</p>
+      <p class="set-section-note">Sent after two missed refreshes, and again when it is back.</p>
     </div>
     <div class="set-card">
       <div class="set-field">
@@ -631,7 +631,7 @@ function destSummary(r: AlertRule): string {
       const d = on[0]!;
       return isInAppDest(d) ? 'notification centre' : (d.name || DEST_TYPE_LABEL[d.type] || d.type);
     }
-    return on.length === 0 ? 'nowhere — every destination is off' : `all ${on.length} destinations`;
+    return on.length === 0 ? 'nowhere (every destination is off)' : `all ${on.length} destinations`;
   }
   return names.length <= 2 ? names.join(', ') : `${names.length} destinations`;
 }
@@ -640,7 +640,7 @@ function renderRuleRow(r: AlertRule, ri: number): string {
   const n = r.conditions.length;
   const actions = pendingDelete === r.id
     ? confirmDeleteHtml('rule', ri, r.name || '(unnamed rule)')
-    : `<button type="button" class="btn btn-ghost btn-sm" data-action="dryrun-rule" data-rule="${ri}" title="Evaluate against current stats without sending anything">Dry run</button>
+    : `<button type="button" class="btn btn-ghost btn-sm" data-action="dryrun-rule" data-rule="${ri}" title="Check against current stats without sending anything">Dry run</button>
       <button type="button" class="btn btn-ghost btn-sm" data-action="edit-rule" data-rule="${ri}">Edit</button>
       <button type="button" class="btn btn-danger btn-sm" data-action="ask-remove-rule" data-rule="${ri}">Delete</button>`;
   return `<div class="set-card${r.enabled ? '' : ' is-off'}" data-rule-card="${ri}" data-rule="${ri}">
@@ -659,7 +659,7 @@ function renderDryRunBox(r: AlertRule): string {
   // Dry run deliberately works on disabled rules (test before enabling) —
   // but say so, or "would fire" reads as if the rule is live.
   const disabledNote = r.enabled ? ''
-    : `<div class="dryrun-disabled-note">This rule is currently <strong>disabled</strong> — it will not actually fire until you enable it.</div>`;
+    : `<div class="dryrun-disabled-note">This rule is currently <strong>disabled</strong>.</div>`;
   if (!dryRunResults) return `<div class="alerts-dryrun">Evaluating…</div>`;
   if (!dryRunResults.length) return `<div class="alerts-dryrun">${disabledNote}No enabled trackers are in this rule's scope.</div>`;
   const fired = dryRunResults.filter(x => x.matched);
@@ -667,8 +667,8 @@ function renderDryRunBox(r: AlertRule): string {
   // trackers they buried the page. Summary in the header, rows behind the
   // disclosure, and the whole thing dismissible.
   const summary = fired.length
-    ? `Would fire for <strong>${fired.length}</strong> of ${dryRunResults.length} tracker${dryRunResults.length === 1 ? '' : 's'} — nothing was sent`
-    : `Would not fire for any of ${dryRunResults.length} tracker${dryRunResults.length === 1 ? '' : 's'} — nothing was sent`;
+    ? `Would fire for <strong>${fired.length}</strong> of ${dryRunResults.length} tracker${dryRunResults.length === 1 ? '' : 's'}.`
+    : `Would not fire for any of ${dryRunResults.length} tracker${dryRunResults.length === 1 ? '' : 's'}.`;
   const rows = dryRunResults.map(x =>
     `<div class="dryrun-row${x.matched ? ' hit' : ''}"><span class="dryrun-mark">${x.matched ? '✓' : '–'}</span><span class="dryrun-name">${esc(x.tracker_name)}</span><span class="dryrun-detail">${esc(x.detail)}</span></div>`).join('');
   // Collapsed when nothing fired: "no" is the whole answer, and the rows are
@@ -681,7 +681,7 @@ function renderDestRow(d: NotifyDestination, i: number): string {
   // URL, no token, and the server re-creates it. Its toggle is the whole
   // control: off means alerts stop being recorded and the flag disappears.
   const actions = isInAppDest(d)
-    ? `<span class="dest-row-builtin">Built in — no setup needed</span>
+    ? `<span class="dest-row-builtin">Built in</span>
       <button type="button" class="btn btn-ghost btn-sm" data-action="test-dest" data-dest="${i}">Test</button>`
     : pendingDelete === d.id
       ? confirmDeleteHtml('dest', i, d.name || '(unnamed)')
@@ -761,7 +761,7 @@ function renderRule(r: AlertRule, ri: number): string {
     <div class="alerts-row" style="margin-top:8px;justify-content:flex-end;gap:6px;align-items:center">
       ${pendingDelete === r.id
         ? confirmDeleteHtml('rule', ri, r.name || '(unnamed rule)')
-        : `<button type="button" class="btn btn-ghost btn-sm" data-action="dryrun-rule" data-rule="${ri}" title="Evaluate against current stats without sending anything">Dry run</button>
+        : `<button type="button" class="btn btn-ghost btn-sm" data-action="dryrun-rule" data-rule="${ri}" title="Check against current stats without sending anything">Dry run</button>
       <button type="button" class="btn btn-danger btn-sm" data-action="ask-remove-rule" data-rule="${ri}">Delete</button>
       <button type="button" class="btn btn-primary btn-sm" data-action="done-rule" data-rule="${ri}">Done</button>`}
     </div>
@@ -790,7 +790,7 @@ function renderCond(c: AlertCondition, ri: number, ci: number): string {
 /** Rules on Prowlarr need its connection, which an import saves. */
 function prowlarrNeededNote(r: AlertRule): string {
   if (!r.conditions.some(c => c.field === PROWLARR_FIELD) || appSettings.prowlarr_url?.trim()) return '';
-  return neededNote('This rule asks Prowlarr, which isn’t connected. It cannot fire until you fetch its indexers once (Settings → Trackers → Import trackers).');
+  return neededNote('This rule asks Prowlarr, which isn’t connected. Fetch its indexers once in Settings → Trackers → Import trackers.');
 }
 const neededNote = (text: string): string =>
   `<div style="font-size:11px;color:var(--amber);margin-top:6px"><i class="fas fa-triangle-exclamation" style="margin-right:5px"></i>${text}</div>`;
@@ -801,7 +801,7 @@ function quiNeededNote(r: AlertRule): string {
   const read = clients.some(c => c.enabled);
   if (read && appSettings.qui_alerts_enabled) return '';
   const why = !clients.length ? 'none is set up' : !read ? 'none is switched on' : 'those counts are switched off';
-  return neededNote(`This rule uses a count from your torrent client, but ${why} — it cannot fire until that changes (Settings → Integrations).`);
+  return neededNote(`This rule uses a count from your torrent client, but ${why}. Change that in Settings → Integrations.`);
 }
 
 // ── Collect DOM → model (selections live in the model, not the DOM) ──────────

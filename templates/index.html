@@ -45,14 +45,14 @@
       <label class="form-label" for="login-code">Authentication code</label>
       <input class="form-input" type="text" id="login-code" autocomplete="one-time-code" data-input="signInOnFullCode"
              placeholder="6-digit code" maxlength="16" autocapitalize="off" autocorrect="off" spellcheck="false"/>
-      <div style="font-size:11px;color:var(--text3);margin-top:6px">From your authenticator app — or enter one of your recovery codes, with its dash.</div>
+      <div style="font-size:11px;color:var(--text3);margin-top:6px">Or use a recovery code, with its dash.</div>
     </div>
     <div id="login-error" class="login-error" style="display:none"></div>
     <button type="submit" class="btn btn-primary" id="login-submit" style="width:100%;justify-content:center">Sign in</button>
     <!-- Lockout (shown after too many failed attempts) -->
     <div id="login-locked" class="login-locked" style="display:none">
       <div id="login-locked-msg"></div>
-      <div style="font-size:11px;color:var(--text3);margin-top:8px">Locked out for good? Stop Yata and run it once with <code>-reset-auth</code> on the machine it's hosted on. That removes the login and keeps all your trackers, stats and settings.</div>
+      <div style="font-size:11px;color:var(--text3);margin-top:8px">Locked out for good? Stop Yata and run it once with <code>-reset-auth</code> on its host. That removes the login and keeps everything else.</div>
     </div>
   </form>
 </div>
@@ -61,12 +61,12 @@
 
   <!-- Topbar -->
   <header class="topbar">
-    <a class="topbar-logo" href="#/" title="Dashboard: Grid or Detail, whichever you used last">
+    <a class="topbar-logo" href="#/" title="Dashboard">
       <svg width="26" height="26" viewBox="0 0 760 760" fill="var(--accent,#6d56eb)" fill-rule="evenodd" class="yata-logo"><path fill-opacity="0.45" d="M42 653 45 657 57 661ZM34 637 34 645 39 650ZM484 619 472 627 480 626ZM367 614 365 608 364 616 355 618 346 609 349 616 355 620 361 620ZM227 602 208 598 134 672 139 671 210 600 224 604ZM603 590 574 602 599 594ZM257 578 249 583 256 583ZM588 569 562 579 586 572ZM463 564 460 564 454 581ZM407 548 410 555 418 557ZM262 548 259 547 230 578 235 580 233 577 260 550 263 552ZM631 544 591 569 614 558ZM442 530 424 540 429 542 430 538ZM387 527 396 536 408 540ZM382 513 387 522 385 514ZM371 506 380 511 377 507ZM300 506 272 536 282 555 318 578 285 555 275 537 302 508ZM74 456 83 484 87 488ZM719 455 708 483 713 476ZM130 454 133 458 141 460ZM695 447 686 470 689 468ZM121 440 123 448 127 451ZM130 417 124 422 121 432ZM588 400 612 412 606 406ZM573 400 555 406 545 416ZM666 310 675 332 669 312ZM388 257 362 265 355 270ZM649 301 620 264 615 262 604 272 574 248 558 239 546 237 532 248 506 239 478 237 473 248 491 253 510 264 523 277 534 295 540 328 537 345 528 365 500 397 478 413 422 439 352 455 315 494 377 495 392 505 400 523 409 527 429 525 534 410 550 396 567 389 589 388 614 397 626 377 648 387 668 380 665 345ZM638 348 645 350 650 356 648 366 640 371 634 369 628 361 629 355ZM110 217 106 221 99 243ZM85 211 80 218 72 247ZM705 205 721 248 712 216ZM112 165 106 170 95 189ZM680 164 701 195 691 176ZM592 126 625 146 613 136ZM579 94 604 105 600 101ZM221 92 188 103 169 115Z"/><path fill-opacity="0.72" d="M36 646 38 651 46 656ZM255 608 256 612 271 625ZM404 577 409 584 408 579ZM646 564 622 581 641 570ZM196 592 172 581 134 555 49 640 49 643 61 649 89 647 98 657 109 661 131 660 196 595ZM476 550 513 575 519 582 516 575ZM431 536 426 537 426 542ZM401 536 407 540 407 549 410 552 409 538ZM272 535 283 556 315 576 283 554ZM326 521 326 525 332 527ZM441 513 421 526 411 526 400 519 398 522 407 527 421 528 433 523ZM376 494 387 500 399 517 393 503ZM685 476 665 509 675 497ZM332 457 231 459 153 538 184 561 217 574ZM374 493 318 492 356 456 352 454 314 492 314 495ZM123 445 129 455 138 459ZM599 403 611 412 630 438 613 411ZM668 393 658 397 664 440 667 434ZM505 393 490 405 453 426 411 442 370 453 404 446 445 432 480 414ZM630 391 623 408 646 440 653 445 646 399ZM568 388 548 395 533 410 541 402ZM626 376 621 378 612 396 596 388 593 390 614 398ZM669 372 666 379 652 386 631 376 629 378 653 388 667 381ZM539 340 525 370 514 384 529 367ZM629 275 648 303 665 346 659 322 649 300 634 278ZM521 274 533 294 540 315 535 293ZM593 264 600 272 608 272ZM524 301 507 276 488 264 473 260 418 263 370 276 317 303 135 429 134 440 141 447 316 447 367 441 427 425 470 405 495 387 512 369 523 350 527 336 528 320ZM482 249 514 267 505 258ZM505 239 532 249 525 244ZM547 236 565 244 590 262 570 245ZM490 236 478 236 473 249 480 238ZM535 232 529 235 534 235Z"/><path fill-opacity="1" d="M106 171 83 212 69 263 68 423 74 456 84 485 97 510 125 547 34 638 35 646 46 657 66 662 84 661 104 673 138 671 210 599 254 608 271 626 283 623 282 609 346 609 354 619 362 619 367 609 454 609 469 625 479 626 483 622 481 609 556 606 587 598 622 582 660 554 682 530 697 508 717 462 725 419 725 275 722 253 708 208 686 170 656 137 621 112 579 94 537 86 255 86 217 93 170 113 139 135ZM194 594 129 659 111 660 100 656 91 646 63 648 51 642 135 557 165 579ZM260 549 265 560 255 581 234 579 232 577ZM331 508 377 509 384 516 387 528 408 540 408 551 411 555 460 565 455 582 409 583 377 546 328 524ZM302 507 313 508 308 526 311 536 356 557 347 568 342 583 320 583 316 575 281 551 274 535ZM328 460 215 573 186 560 155 537 233 460ZM666 395 665 433 659 399ZM631 393 645 401 650 441 624 406ZM523 303 527 322 525 339 517 358 507 372 487 391 468 404 425 424 365 440 314 446 143 446 135 438 135 433 140 427 316 306 372 277 420 264 471 261 486 265 505 277ZM648 302 661 333 668 377 651 387 625 376 613 395 587 387 567 388 549 395 539 402 428 524 413 527 399 520 394 505 377 494 316 493 354 455 406 445 455 427 495 403 526 371 535 354 540 335 540 314 536 297 528 281 515 266 492 252 474 247 480 237 506 240 531 249 538 248 548 238 552 238 574 250 601 272 607 272 617 264 633 280ZM127 187 152 159 183 136 212 122 254 112 528 111 565 117 601 131 635 154 665 186 686 223 696 255 700 285 700 410 692 455 677 490 655 521 623 550 594 567 555 580 520 583 517 576 477 550 427 540 440 533 542 420 562 404 584 400 609 410 637 449 661 472 671 469 678 448 681 369 677 340 665 304 641 267 618 247 612 248 604 256 574 233 556 225 542 224 531 234 505 226 472 224 458 247 428 249 388 257 329 281 130 416 123 425 121 439 125 450 131 456 141 460 211 461 144 527 126 506 111 481 99 449 93 414 95 264 108 220Z"/></svg>
       Yata
     </a>
     <div class="topbar-sep"></div>
-    <a class="topbar-badge" href="#/" title="Dashboard: Grid or Detail, whichever you used last">DASHBOARD</a>
+    <a class="topbar-badge" href="#/" title="Dashboard">DASHBOARD</a>
     <div class="view-toggle">
       <button class="view-btn active" id="btn-grid-view" title="Grid"  data-click="setView" data-id="grid">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
@@ -97,7 +97,7 @@
         <i class="fas fa-flag" style="font-size:14px"></i>
         <span id="alerts-count" class="alerts-count" hidden></span>
       </button>
-      <button class="btn btn-ghost btn-icon btn-sm" id="privacy-btn" title="Blur usernames (privacy mode)">
+      <button class="btn btn-ghost btn-icon btn-sm" id="privacy-btn" title="Blur usernames">
         <svg id="privacy-eye" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
         </svg>
@@ -139,9 +139,9 @@
   <!-- First-run security nudge: shown when no login is configured. -->
   <div id="auth-nudge" class="auth-nudge" style="display:none">
     <i class="fas fa-shield-halved" style="margin-right:8px"></i>
-    <span><strong>Login protection is off.</strong> Anyone who can reach this page has full access to your trackers and credentials. Set up a username &amp; password.</span>
+    <span><strong>Login protection is off.</strong> Anyone who can reach this page has full access to your trackers and credentials.</span>
     <a class="btn btn-primary btn-sm" href="#/settings/general" style="margin-left:auto;white-space:nowrap">Set up login</a>
-    <button type="button" class="btn btn-ghost btn-sm auth-nudge-dontwarn" data-click="dontWarnLogin" title="Hide this warning permanently — I run without login on purpose">Don&rsquo;t warn me again</button>
+    <button type="button" class="btn btn-ghost btn-sm auth-nudge-dontwarn" data-click="dontWarnLogin" title="Hide this warning for good">Don&rsquo;t warn me again</button>
     <button type="button" class="auth-nudge-x" data-click="dismissAuthNudge" title="Dismiss for this session">&times;</button>
   </div>
 
@@ -152,7 +152,6 @@
       <div class="page-header">
         <div>
           <div class="page-title">Tracker Stats</div>
-          <div class="page-subtitle">Live user stats · drag cards to reorder</div>
         </div>
       </div>
 
@@ -193,7 +192,7 @@
           <div class="sc-spark" id="g-spark-avg-seed"></div>
         </div>
         <div class="stat-card" id="g-health-card" style="--card-accent:var(--green)">
-          <div class="sc-label" title="Trackers Yata could reach on its last contact — API failures, unreachable servers and expired session cookies all count as unreachable. Ratio and hit-and-run problems are stats quality, shown per tracker.">Connection Health</div>
+          <div class="sc-label" title="Trackers Yata reached on its last contact. API failures and expired cookies count as unreachable.">Connection Health</div>
           <div class="sc-health-row">
             <span class="sc-health-main" id="g-agg-health-num">—</span>
             <span class="sc-health-denom" id="g-agg-health-denom"></span>
@@ -254,7 +253,7 @@
           <div class="sc-spark" id="t-spark-avg-seed"></div>
         </div>
         <div class="stat-card" id="t-health-card" style="--card-accent:var(--green)">
-          <div class="sc-label" title="Trackers Yata could reach on its last contact — API failures, unreachable servers and expired session cookies all count as unreachable. Ratio and hit-and-run problems are stats quality, shown per tracker.">Connection Health</div>
+          <div class="sc-label" title="Trackers Yata reached on its last contact. API failures and expired cookies count as unreachable.">Connection Health</div>
           <div class="sc-health-row">
             <span class="sc-health-main" id="t-agg-health-num">—</span>
             <span class="sc-health-denom" id="t-agg-health-denom"></span>
@@ -273,7 +272,7 @@
         <div class="section-head">
           <div>
             <div class="section-head-title">Tracker Detail</div>
-            <div class="section-head-sub">Click row to expand · click headings to sort · <svg style="vertical-align:-2px;margin:0 2px" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="16" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="16" y2="18"/><circle cx="19" cy="6" r="3"/><circle cx="3" cy="12" r="3"/><circle cx="19" cy="18" r="3"/></svg> to customise columns</div>
+            <div class="section-head-sub">Click a row to expand</div>
           </div>
           <span class="section-head-right" id="t-sum-status"></span>
         </div>
@@ -292,7 +291,7 @@
       <div class="page-header">
         <div>
           <div class="page-title">Pathways to…</div>
-          <div class="page-subtitle">Estimated invite routes from your current trackers — community data, reference only</div>
+          <div class="page-subtitle">Estimated invite routes from your trackers. Community data, for reference only.</div>
         </div>
         <div class="pw-combo" id="pw-combo">
           <input class="form-input" type="text" id="pw-target-input" name="yata-pathway-target"
@@ -307,7 +306,7 @@
       <div id="pw-body">
         <div class="pw-notice">
           <p class="pw-notice-title">Which tracker would you like to join?</p>
-          <p class="pw-notice-sub">Choose it above to see the routes there from the trackers you have, and how far along each one you are.</p>
+          <p class="pw-notice-sub">Choose it above to see the routes from your trackers, and how far along you are.</p>
         </div>
       </div>
       <div class="pw-disclosure" id="pw-disclosure"></div>
@@ -363,7 +362,6 @@
                 <div class="set-section">
                   <div class="set-section-head">
                     <h2 class="set-section-title">Account</h2>
-                    <p class="set-section-note">Signing in to Yata itself. Separate from your tracker credentials.</p>
                   </div>
                   <div id="s-account-section">
                     <div style="font-size:12px;color:var(--text3);font-style:italic">Loading&hellip;</div>
@@ -373,17 +371,16 @@
                 <div class="set-section">
                   <div class="set-section-head">
                     <h2 class="set-section-title">Network</h2>
-                    <p class="set-section-note">How Yata is reached, and which names it will answer to.</p>
                   </div>
                   <label class="set-toggle" style="padding-top:0">
                     <input type="checkbox" id="s-trust-proxy" data-change="toggleTrustProxy" style="accent-color:var(--accent);width:14px;height:14px"/>
-                    <span class="set-toggle-label">Behind a reverse proxy &mdash; trust <code>X-Forwarded-*</code> headers</span>
-                    <i class="set-info" role="img" title="Turn on only when Yata sits behind a reverse proxy you control (nginx, Caddy, Traefik). X-Forwarded-For is used for login rate-limiting, so one bad client cannot lock everyone out through the proxy, and X-Forwarded-Proto marks the session cookie Secure behind HTTPS." aria-label="Turn on only when Yata sits behind a reverse proxy you control. Used for login rate-limiting and to mark the session cookie Secure behind HTTPS."></i>
+                    <span class="set-toggle-label">Trust <code>X-Forwarded-*</code> headers</span>
+                    <button type="button" class="set-info" aria-label="About proxy headers" data-help="Used for login rate limits, and to mark the session cookie Secure behind HTTPS."></button>
                   </label>
-                  <p class="form-hint" style="color:var(--amber);margin:0 0 14px 24px">Leave off when Yata is directly exposed &mdash; these headers can be faked by clients.</p>
+                  <p class="form-hint" style="color:var(--amber);margin:0 0 14px 24px">Only turn on behind a reverse proxy. Clients can fake these headers.</p>
 
                   <div class="form-group">
-                    <label class="form-label" for="s-host-input">Hostnames this instance answers to</label>
+                    <label class="form-label" for="s-host-input">Allowed hostnames</label>
                     <!-- One host per chip rather than one long comma-separated
                          string: the list is what matters, and a typo in the
                          middle of a run-on line is invisible. The stored shape
@@ -403,9 +400,8 @@
                       <button type="button" class="btn btn-ghost btn-sm" data-click="addAllowedHost">Add</button>
                     </div>
                     <div class="form-hint" style="margin-top:8px">
-                      Only needed if you reach Yata by a <em>name</em> &mdash; an IP or <code>localhost</code> always works.
-                      <strong>Add it before you travel</strong>, while you can still get to this page.
-                      <i class="set-info" role="img" title="Any other name is refused, which stops a web page you visit from re-pointing its own domain at your machine to read this dashboard. Applies straight away, no restart." aria-label="Any other name is refused, which stops a web page you visit from re-pointing its own domain at your machine. Applies straight away."></i>
+                      Only needed if you reach Yata by name. IPs and <code>localhost</code> always work.
+                      <button type="button" class="set-info" aria-label="About hostnames" data-help="Any other name is refused, so a web page can’t point its own domain at Yata to read this dashboard. Applies at once."></button>
                     </div>
                   </div>
                 </div>
@@ -413,12 +409,11 @@
                 <div class="set-section">
                   <div class="set-section-head">
                     <h2 class="set-section-title">Data</h2>
-                    <p class="set-section-note">Backups of your setup, and your recorded history.</p>
                   </div>
 
                   <div class="form-group" style="margin-bottom:16px">
                     <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px">Configuration</div>
-                    <div style="font-size:11px;color:var(--text3);margin-bottom:10px">A full backup of your setup (trackers, targets, settings) as a JSON file. <strong style="color:var(--amber)">It holds every tracker API key and session cookie you have entered &mdash; back it up, never share it.</strong></div>
+                    <div style="font-size:11px;color:var(--text3);margin-bottom:10px">Trackers, targets and settings as a JSON file. <strong style="color:var(--amber)">Holds your API keys and session cookies. Never share it.</strong></div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap">
                       <button type="button" class="btn btn-ghost btn-sm" data-click="openExportConfirm"><i class="fas fa-download" style="margin-right:6px"></i>Export config</button>
                       <button type="button" class="btn btn-ghost btn-sm" data-click="pickFile" data-id="s-import-file"><i class="fas fa-upload" style="margin-right:6px"></i>Import config</button>
@@ -433,9 +428,8 @@
                         <i class="fas fa-triangle-exclamation" style="margin-right:6px"></i>This file unlocks every tracker you have added
                       </div>
                       <div style="font-size:11px;color:var(--text2);margin-bottom:10px;line-height:1.5">
-                        It contains your API keys and session cookies in plain text. Anyone who gets a copy can act as you on those trackers.
-                        <strong>Nobody legitimate will ever ask you for it</strong> &mdash; not tracker staff, not this project, not anyone offering help with a problem.
-                        Send a <em>log</em> instead: those have credentials stripped out.
+                        Contains your API keys and session cookies in plain text. Anyone with a copy can act as you on those trackers.
+                        <strong>Never share it</strong>, even with staff or someone helping you. Send a log instead.
                       </div>
                       <div id="s-export-authrow" style="display:none">
                         <input class="form-input" type="password" id="s-export-pw" placeholder="Your Yata password" autocomplete="current-password" style="margin-bottom:8px;max-width:280px"/>
@@ -447,12 +441,11 @@
                         <button type="button" class="btn btn-ghost btn-sm" data-click="cancelExportConfirm">Cancel</button>
                       </div>
                     </div>
-                    <div style="font-size:11px;color:var(--amber);margin-top:8px"><i class="fas fa-triangle-exclamation" style="margin-right:5px"></i>Importing <strong>overwrites</strong> your current trackers and settings. A backup of the current config is saved automatically first.</div>
+                    <div style="font-size:11px;color:var(--amber);margin-top:8px"><i class="fas fa-triangle-exclamation" style="margin-right:5px"></i>Importing <strong>overwrites</strong> your trackers and settings. The current config is backed up first.</div>
                   </div>
 
                   <div class="form-group" style="margin-bottom:16px">
                     <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px">Tracker history</div>
-                    <div style="font-size:11px;color:var(--text3);margin-bottom:10px">Your recorded daily stats (uploaded, ratio, seed size, bonus&hellip;) as a CSV, for a spreadsheet.</div>
                     <!-- A .form-group is a column flex, so a lone button stretches
                          the whole width unless it is told not to. -->
                     <button type="button" class="btn btn-ghost btn-sm" style="align-self:flex-start" data-click="exportHistoryCsv"><i class="fas fa-file-csv" style="margin-right:6px"></i>Export history (CSV)</button>
@@ -461,7 +454,6 @@
                   <label class="set-toggle">
                     <button type="button" class="toggle-track" id="s-backup-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button>
                     <span class="set-toggle-label">Automatic config backups</span>
-                    <i class="set-info" role="img" title="Periodically saves a copy of your config to the backups folder. Off by default." aria-label="Periodically saves a copy of your config to the backups folder. Off by default."></i>
                   </label>
                   <div id="s-backup-opts" style="margin:8px 0 0 0">
                     <div style="display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px">
@@ -486,7 +478,7 @@
                 <div class="set-section">
                   <div class="set-section-head">
                     <h2 class="set-section-title">About</h2>
-                    <p class="set-section-note">Quote these when reporting a bug &mdash; they say whether your defs or pathways are behind.</p>
+                    <p class="set-section-note">Include these when you report a bug.</p>
                   </div>
                   <div class="ver-grid" id="s-version-grid">
                     <div class="ver-row"><span class="ver-label">App</span><code id="s-ver-app" class="ver-val">&hellip;</code><span id="s-ver-app-badge" class="ver-badge"></span></div>
@@ -498,13 +490,13 @@
                     <div class="ver-row" id="s-ver-built-row" hidden><span class="ver-label">Built</span><code id="s-ver-built" class="ver-val">&hellip;</code></div>
                   </div>
                   <div style="display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap">
-                    <button type="button" id="s-update-open" class="btn btn-primary btn-sm" data-click="openUpdateDialog" hidden>What&rsquo;s new and how to update</button>
+                    <button type="button" id="s-update-open" class="btn btn-primary btn-sm" data-click="openUpdateDialog" hidden>What&rsquo;s new</button>
                     <button type="button" id="s-update-check" class="btn btn-ghost btn-sm" data-click="checkForUpdates">Check for updates</button>
                     <span id="s-update-status" style="font-size:11px;color:var(--text3)"></span>
                   </div>
                   <label class="alerts-inline" style="margin-top:10px;font-size:12px">
-                    <input type="checkbox" id="s-update-auto" data-change="toggleAutoUpdate"/> Check automatically once a day
-                    <i class="set-info" role="img" title="Update checks read the latest published versions, their release notes and the tracker definitions from github.com. Nothing is sent, and only when you click or enable the daily check. New definitions are only used once you say so." aria-label="Update checks read the latest published versions, their release notes and the tracker definitions from github.com. Nothing is sent. New definitions are only used once you say so."></i>
+                    <input type="checkbox" id="s-update-auto" data-change="toggleAutoUpdate"/> Check daily
+                    <button type="button" class="set-info" aria-label="About update checks" data-help="Reads the latest versions, release notes and tracker definitions from github.com. Nothing is sent, and new definitions wait for your OK."></button>
                   </label>
                 </div>
             </div>
@@ -523,22 +515,22 @@
                   
                   </div>
 <div class="form-group" style="margin-bottom:14px">
-  <div style="font-size:11px;color:var(--amber);margin-bottom:4px"><i class="fas fa-lightbulb" style="margin-right:5px"></i>FA Pro icons used by groups will be replaced with a free alternative unless you drop your Font Awesome <code>css/all.min.css</code> and <code>webfonts/</code> into <code>static/fontawesome/</code></div>
+  <div style="font-size:11px;color:var(--amber);margin-bottom:4px"><i class="fas fa-lightbulb" style="margin-right:5px"></i>For Font Awesome Pro icons, put its <code>css/all.min.css</code> and <code>webfonts/</code> in <code>static/fontawesome/</code>.</div>
               <!-- Live icon-set health (filled by renderIconSetStatus after the font probe) -->
               <div id="fa-status" style="display:none;font-size:11px;margin-bottom:10px;line-height:1.5"></div>
               <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px">Tracker name display</div>
               <div style="display:flex;flex-direction:column;gap:6px" id="s-name-mode-group">
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
                   <input type="radio" name="s-name-mode" value="name" style="accent-color:var(--accent)">
-                  <span style="font-size:13px;color:var(--text)">Name only <span style="color:var(--text3);font-size:12px">— eg. Demo Tracker</span></span>
+                  <span style="font-size:13px;color:var(--text)">Name only <span style="color:var(--text3);font-size:12px">(Demo Tracker)</span></span>
                 </label>
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
                   <input type="radio" name="s-name-mode" value="both" style="accent-color:var(--accent)">
-                  <span style="font-size:13px;color:var(--text)">Name and abbreviation <span style="color:var(--text3);font-size:12px">— eg. Demo Tracker [DT]</span></span>
+                  <span style="font-size:13px;color:var(--text)">Name and abbreviation <span style="color:var(--text3);font-size:12px">(Demo Tracker [DT])</span></span>
                 </label>
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
                   <input type="radio" name="s-name-mode" value="abbr" style="accent-color:var(--accent)">
-                  <span style="font-size:13px;color:var(--text)">Abbreviation only <span style="color:var(--text3);font-size:12px">— eg. [DT]</span></span>
+                  <span style="font-size:13px;color:var(--text)">Abbreviation only <span style="color:var(--text3);font-size:12px">([DT])</span></span>
                 </label>
               </div>
             </div><div class="form-group" style="margin-bottom:4px">
@@ -547,11 +539,11 @@
               <div style="display:flex;flex-direction:column;gap:6px" id="s-group-name-style-group">
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
                   <input type="radio" name="s-group-name-style" value="plain" style="accent-color:var(--accent)">
-                  <span style="font-size:13px;color:var(--text)">Plain <span style="color:var(--text3);font-size:12px">— text matching the current theme</span></span>
+                  <span style="font-size:13px;color:var(--text)">Plain</span>
                 </label>
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
                   <input type="radio" name="s-group-name-style" value="styled" style="accent-color:var(--accent)">
-                  <span style="font-size:13px;color:var(--text)">Styled <span style="color:var(--text3);font-size:12px">— group colour and icon matching the tracker website</span></span>
+                  <span style="font-size:13px;color:var(--text)">Styled <span style="color:var(--text3);font-size:12px">(tracker’s colour and icon)</span></span>
                 </label>
               </div>
             </div><div class="form-group" style="margin-bottom:4px;margin-top:12px">
@@ -559,11 +551,11 @@
               <div style="display:flex;flex-direction:column;gap:6px" id="s-username-style-group">
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
                   <input type="radio" name="s-username-style" value="plain" style="accent-color:var(--accent)">
-                  <span style="font-size:13px;color:var(--text)">Plain <span style="color:var(--text3);font-size:12px">— text matching the current theme</span></span>
+                  <span style="font-size:13px;color:var(--text)">Plain</span>
                 </label>
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
                   <input type="radio" name="s-username-style" value="group" style="accent-color:var(--accent)">
-                  <span style="font-size:13px;color:var(--text)">Styled <span style="color:var(--text3);font-size:12px">— group colour and icon matching the tracker website</span></span>
+                  <span style="font-size:13px;color:var(--text)">Styled <span style="color:var(--text3);font-size:12px">(tracker’s colour and icon)</span></span>
                 </label>
               </div>
             </div>
@@ -572,38 +564,33 @@
                 <div class="set-section">
                   <div class="set-section-head">
                     <h2 class="set-section-title">On cards &amp; table</h2>
-                  <p class="set-section-note">What the grid and the table show.</p>
                   </div>
-                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-filter-bar-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Filter bar</span><i class="set-info" role="img" title="The row of filters above the grid and the table: status, type and alerts. Hidden, it filters nothing; your choices come back when you show it again." aria-label="The row of filters above the grid and the table: status, type and alerts. Hidden, it filters nothing; your choices come back when you show it again."></i></label>
-                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-favicon-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Tracker favicons</span><i class="set-info" role="img" title="Display each tracker's favicon next to its name in cards and the detail table" aria-label="Display each tracker's favicon next to its name in cards and the detail table"></i></label>
-                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-stat-src-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Stat source dots</span><i class="set-info" role="img" title="Adds a small dot next to each stat showing whether it came from the tracker API or a profile scrape" aria-label="Adds a small dot next to each stat showing whether it came from the tracker API or a profile scrape"></i></label>
-                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-tracker-rules-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Tracker rules on cards</span><i class="set-info" role="img" title="A compact reference line at the bottom of each card with the tracker's account rules from its definition — min ratio and min seed time (e.g. &quot;Ratio ≥ 1 · Seed ≥ 10 days&quot;). Display only; the Detail view's Rules section always shows." aria-label="A compact reference line at the bottom of each card with the tracker's account rules from its definition — min ratio and min seed time (e.g. &quot;Ratio ≥ 1 · Seed ≥ 10 days&quot;). Display only; the Detail view's Rules section always shows."></i></label>
-                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-unread-mail-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Unread mail icon</span><i class="set-info" role="img" title="Shows an envelope on a tracker's card (and in the detail table's expanded info) when the tracker reports unread mail — from its API where it says so, otherwise from the profile page on each scrape. The icon’s tooltip says which, and when." aria-label="Shows an envelope on a tracker's card (and in the detail table's expanded info) when the tracker reports unread mail — from its API where it says so, otherwise from the profile page on each scrape. The icon’s tooltip says which, and when."></i></label>
-                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-unread-notif-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Unread notifications icon</span><i class="set-info" role="img" title="Same, but a bell for the tracker's notification feed (likes, comments, system messages) — often noisier than mail, so it gets its own toggle." aria-label="Same, but a bell for the tracker's notification feed (likes, comments, system messages) — often noisier than mail, so it gets its own toggle."></i></label>
-                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-hnr-highlight-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Highlight hit &amp; runs</span><i class="set-info" role="img" title="Shows hit &amp; runs in red, and highlights a tracker while its hit &amp; runs need attention: while any are active, or for a few days after a new one where the tracker only gives a lifetime count." aria-label="Shows hit &amp; runs in red, and highlights a tracker while its hit &amp; runs need attention: while any are active, or for a few days after a new one where the tracker only gives a lifetime count."></i></label>
+                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-filter-bar-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Filter bar</span><button type="button" class="set-info" aria-label="About the filter bar" data-help="Status, type and alert filters above the grid and table. While hidden, they filter nothing."></button></label>
+                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-favicon-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Tracker favicons</span></label>
+                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-stat-src-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Stat source dots</span><button type="button" class="set-info" aria-label="About stat source dots" data-help="Shows where each stat came from, such as the API or a profile scrape."></button></label>
+                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-tracker-rules-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Tracker rules on cards</span><button type="button" class="set-info" aria-label="About tracker rules on cards" data-help="Minimum ratio and seed time at the bottom of each card. Detail always shows them."></button></label>
+                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-unread-mail-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Unread mail icon</span></label>
+                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-unread-notif-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Unread notifications icon</span><button type="button" class="set-info" aria-label="About the unread notifications icon" data-help="Likes, comments and system messages. Often noisier than mail."></button></label>
+                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-hnr-highlight-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Highlight hit &amp; runs</span><button type="button" class="set-info" aria-label="About highlighting hit &amp; runs" data-help="Shows hit &amp; runs in red, and highlights a tracker while they need attention."></button></label>
                   <div class="form-group" style="margin:4px 0 0">
-                    <label class="form-label" for="s-hnr-days">Highlight a new hit &amp; run for</label>
+                    <label class="form-label" for="s-hnr-days">Highlight a new hit &amp; run for <button type="button" class="set-info" aria-label="About highlighting a new hit &amp; run" data-help="Only for trackers that give a lifetime count. Others stay highlighted while any are active."></button></label>
                     <div style="display:flex;align-items:center;gap:8px">
                       <input class="form-input" type="number" id="s-hnr-days" min="1" max="365" style="width:80px"
                         placeholder="7" data-input="clamp" data-allow-empty/>
                       <span class="input-unit">days</span>
                     </div>
-                    <span class="form-hint">For trackers that only give a lifetime count. Those that report active ones stay highlighted while any are active.</span>
                   </div>
                 </div>
                 <div class="set-section">
                   <div class="set-section-head">
                     <h2 class="set-section-title">Targets &amp; goals</h2>
-                  <p class="set-section-note">Projections and pacing on target rows.</p>
                   </div>
-                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-target-eta-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Time estimates on targets</span><i class="set-info" role="img" title="Shows estimated time to reach each target and your target group, from your recent growth rate (uploads, seed size, bonus, account age). Independent of the Pathways estimates." aria-label="Shows estimated time to reach each target and your target group, from your recent growth rate (uploads, seed size, bonus, account age). Independent of the Pathways estimates."></i></label>
-                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-goal-chips-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Goal chips</span><i class="set-info" role="img" title="A compact &quot;on track&quot; / &quot;behind&quot; / &quot;overdue&quot; chip after a target's time estimate, on grid cards and the table's expanded targets — independent of the Detail pacing line above." aria-label="A compact &quot;on track&quot; / &quot;behind&quot; / &quot;overdue&quot; chip after a target's time estimate, on grid cards and the table's expanded targets — independent of the Detail pacing line above."></i></label>
-                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-goal-pacing-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Goal pacing on Detail</span><i class="set-info" role="img" title="On the Tracker Detail page, shows a line under each target with a deadline: the rate you need vs. your recent rate, and an on-track/behind verdict (or the extra upload needed for a ratio goal)." aria-label="On the Tracker Detail page, shows a line under each target with a deadline: the rate you need vs. your recent rate, and an on-track/behind verdict (or the extra upload needed for a ratio goal)."></i></label>
-                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-rate-hover-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Trend rate on hover</span><i class="set-info" role="img" title="Hovering a stat shows its recent per-day trend — e.g. bonus points &quot;≈ 3,423 per day&quot; or download &quot;≈ 245.3 GiB per day&quot; (upload, download, buffer, bonus, uploads)." aria-label="Hovering a stat shows its recent per-day trend — e.g. bonus points &quot;≈ 3,423 per day&quot; or download &quot;≈ 245.3 GiB per day&quot; (upload, download, buffer, bonus, uploads)."></i></label>
+                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-target-eta-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Time estimates on targets</span><button type="button" class="set-info" aria-label="About time estimates on targets" data-help="Based on your recent growth. Pathways has its own setting."></button></label>
+                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-goal-chips-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Goal chips</span><button type="button" class="set-info" aria-label="About goal chips" data-help="Shows on track, behind or overdue next to a target’s estimate."></button></label>
+                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-goal-pacing-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Goal pacing on Detail</span><button type="button" class="set-info" aria-label="About goal pacing on Detail" data-help="The rate you need, your recent rate and whether you’re on track, under each target with a deadline."></button></label>
+                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-rate-hover-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Trend rate on hover</span><button type="button" class="set-info" aria-label="About trend rate on hover" data-help="Recent change per day, such as ≈ 3,423 per day."></button></label>
 <div class="form-group" style="margin-bottom:10px">
               <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px">Duration format</div>
-              <div style="font-size:11px;color:var(--text3);margin-bottom:10px">Format for trend estimates on dashboard and in pathways.
-              </div>
               <div style="display:flex;flex-direction:column;gap:6px" id="s-duration-format-group">
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
                   <input type="radio" name="s-duration-format" value="ym" style="accent-color:var(--accent)">
@@ -616,17 +603,15 @@
               </div>
             </div>
 <div class="form-group" style="margin-bottom:10px">
-              <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px">Size units</div>
-              <div style="font-size:11px;color:var(--text3);margin-bottom:10px">Trackers label the same 1024-based sizes as GB or GiB depending on their software. Yata reads both the same way; this only picks the label.
-              </div>
+              <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px">Size units <button type="button" class="set-info" aria-label="About size units" data-help="Trackers label the same 1024-based sizes GB or GiB. This only changes the label."></button></div>
               <div style="display:flex;flex-direction:column;gap:6px" id="s-size-units-group">
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
                   <input type="radio" name="s-size-units" value="reported" style="accent-color:var(--accent)">
-                  <span style="font-size:13px;color:var(--text)">As the tracker reports</span> <span style="color:var(--text3);font-size:12px">(379.40 GB on one site, 3.77 TiB on another)</span>
+                  <span style="font-size:13px;color:var(--text)">As the tracker reports</span> <span style="color:var(--text3);font-size:12px">(379.40 GB, 3.77 TiB)</span>
                 </label>
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
                   <input type="radio" name="s-size-units" value="binary" style="accent-color:var(--accent)">
-                  <span style="font-size:13px;color:var(--text)">Always GiB / TiB</span> <span style="color:var(--text3);font-size:12px">(every size relabelled to match)</span>
+                  <span style="font-size:13px;color:var(--text)">Always GiB / TiB</span>
                 </label>
               </div>
             </div>
@@ -634,18 +619,16 @@
                 <div class="set-section">
                   <div class="set-section-head">
                     <h2 class="set-section-title">Privacy</h2>
-                  <p class="set-section-note">What Yata puts on screen that you might not want in a screenshot.</p>
                   </div>
-                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-private-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Blur usernames</span><i class="set-info" role="img" title="Blurs usernames so you can share screenshots without exposing account details" aria-label="Blurs usernames so you can share screenshots without exposing account details"></i></label>
+                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-private-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Blur usernames</span></label>
                 </div>
                 <div class="set-section">
                   <div class="set-section-head">
                     <h2 class="set-section-title">Pathways</h2>
-                  <p class="set-section-note">Options for the invite-route view.</p>
                   </div>
-                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-pw-eta-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Estimated time to reach</span><i class="set-info" role="img" title="Shows overall arrival estimates on paths and classes, including exact account-age countdowns. Progress bars always show." aria-label="Shows overall arrival estimates on paths and classes, including exact account-age countdowns. Progress bars always show."></i></label>
-                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-pw-disabled-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Include disabled trackers</span><i class="set-info" role="img" title="Lets trackers you've disabled still show the paths leading out of them — useful for imported trackers Yata has no definition for yet. They're marked as disabled, and because no stats are available they never show a time estimate." aria-label="Lets trackers you've disabled still show the paths leading out of them — useful for imported trackers Yata has no definition for yet. They're marked as disabled, and because no stats are available they never show a time estimate."></i></label>
-                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-trend-est-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Stat trend estimates</span><i class="set-info" role="img" title="Projects upload / seed size / bonus requirements from your last 7 days of growth (≈ chips on individual stats)" aria-label="Projects upload / seed size / bonus requirements from your last 7 days of growth (≈ chips on individual stats)"></i></label>
+                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-pw-eta-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Estimated time to reach</span><button type="button" class="set-info" aria-label="About estimated time to reach" data-help="Arrival estimates on paths and ranks. Progress bars always show."></button></label>
+                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-pw-disabled-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Include disabled trackers</span><button type="button" class="set-info" aria-label="About disabled trackers" data-help="Shows paths out of trackers you disabled. They have no stats, so no time estimates."></button></label>
+                  <label class="set-toggle"><button type="button" class="toggle-track" id="s-trend-est-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Stat trend estimates</span><button type="button" class="set-info" aria-label="About stat trend estimates" data-help="Projects upload, seed size and bonus from your last 7 days."></button></label>
                 </div>
                 </div>
               </div>
@@ -680,14 +663,13 @@
               <div class="set-section">
                 <div class="set-section-head">
                   <h2 class="set-section-title">Tracker APIs</h2>
-                  <p class="set-section-note">Fetching stats from each tracker&rsquo;s API.</p>
                 </div>
             <div class="form-group" style="margin-bottom:14px">
-              <label style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;display:flex;align-items:center;gap:5px">API refresh interval <i class="set-info" role="img" title="How often stats refresh from tracker APIs while the app is idle. Manual refresh and Tracker Test are always allowed." aria-label="How often stats refresh from tracker APIs while the app is idle. Manual refresh and Tracker Test are always allowed."></i></label>
+              <label for="s-refresh-interval" style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;display:flex;align-items:center;gap:5px">API refresh interval <button type="button" class="set-info" aria-label="About API refresh interval" data-help="How often stats refresh by themselves. Refresh and Test work at any time."></button></label>
               <div style="display:flex;align-items:center;gap:10px">
                 <input type="number" id="s-refresh-interval" class="form-input" min="15" style="width:100px"
                   placeholder="30" data-input="clamp">
-                <span class="input-unit">min &mdash; 15 or more</span>
+                <span class="input-unit">min (15 or more)</span>
               </div>
             </div>
             
@@ -696,38 +678,38 @@
               <div class="set-section">
                 <div class="set-section-head">
                   <h2 class="set-section-title">Login records</h2>
-                  <p class="set-section-note">Where login dates come from when a tracker&rsquo;s API doesn&rsquo;t report them.</p>
+                  <p class="set-section-note">For trackers whose API doesn&rsquo;t report logins.</p>
                 </div>
-                <label class="set-toggle"><button type="button" class="toggle-track" id="s-login-click-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Opening a tracker counts as a login</span><i class="set-info" role="img" title="Clicking a tracker's link from Yata records a login for it, feeding the inactivity countdown. Off by default — with it off you can still record one explicitly from the tracker's Detail page. Yata never sees you log in; this only ever stores what you tell it." aria-label="Clicking a tracker's link from Yata records a login for it, feeding the inactivity countdown. Off by default — with it off you can still record one explicitly from the tracker's Detail page. Yata never sees you log in; this only ever stores what you tell it."></i></label>
+                <label class="set-toggle"><button type="button" class="toggle-track" id="s-login-click-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Opening a tracker counts as a login</span><button type="button" class="set-info" aria-label="About counting a visit as a login" data-help="Opening a tracker from Yata resets its inactivity countdown. Yata can’t see whether you really logged in."></button></label>
               </div>
               </div>
               <div class="set-section">
                 <div class="set-section-head">
                   <h2 class="set-section-title">Profile scraping</h2>
-                  <p class="set-section-note">When a tracker allows it, scraping fills in stats its API doesn&rsquo;t provide.</p>
+                  <p class="set-section-note">Fills in stats the API doesn&rsquo;t give, where the tracker allows it.</p>
                 </div>
             <div class="form-group" style="margin-bottom:10px">
               <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
                 <button type="button" class="toggle-track" id="s-api-only-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button>
                 <div>
                   <div style="font-size:13px;font-weight:600;color:var(--text)">API only mode</div>
-                  <div style="font-size:11px;color:var(--text3);margin-top:2px">Disables all HTML profile scraping. Only stats available via the tracker API will be shown.</div>
+                  <div style="font-size:11px;color:var(--text3);margin-top:2px">Never scrape profile pages.</div>
                 </div>
               </label>
             </div>
             <div class="form-group" style="margin-bottom:4px" id="s-scrape-interval-group">
-              <label style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;display:flex;align-items:center;gap:5px">Scrape interval <i class="set-info" role="img" title="Each tracker scrapes at this interval or its own limit, whichever is longer." aria-label="Each tracker scrapes at this interval or its own limit, whichever is longer."></i></label>
+              <label for="s-scrape-interval" style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;display:flex;align-items:center;gap:5px">Scrape interval <button type="button" class="set-info" aria-label="About scrape interval" data-help="Each tracker scrapes at this interval or its own limit, whichever is longer."></button></label>
               <div style="display:flex;align-items:center;gap:8px">
                 <input type="number" id="s-scrape-interval" class="form-input" min="60" style="width:100px"
                   placeholder="120">
                 <span class="input-unit">min</span>
-                <span id="s-scrape-interval-lock" style="font-size:11px;color:var(--amber);display:none">🔒 locked — derived from max scrapes</span>
+                <span id="s-scrape-interval-lock" style="font-size:11px;color:var(--amber);display:none">🔒 from max scrapes</span>
               </div>
               <span id="s-scrape-interval-hint" style="display:block;font-size:11px;color:var(--text3);margin-top:4px">60 or more.</span>
-              <span id="s-scrape-interval-error" style="display:none;font-size:11px;color:var(--red);margin-top:2px">Minimum is 60 minutes &mdash; the value is raised to 60 when you leave the field.</span>
+              <span id="s-scrape-interval-error" style="display:none;font-size:11px;color:var(--red);margin-top:2px">Minimum is 60 minutes.</span>
             </div>
             <div class="form-group" style="margin-bottom:4px" id="s-max-scrapes-group">
-              <label style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;display:flex;align-items:center;gap:5px">Max scrapes per day <i class="set-info" role="img" title="Each tracker still honours its own cap, or its operator's, whichever is lower. Resets at UTC midnight." aria-label="Each tracker still honours its own cap, or its operator's, whichever is lower. Resets at UTC midnight."></i></label>
+              <label for="s-max-scrapes" style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;display:flex;align-items:center;gap:5px">Max scrapes per day <button type="button" class="set-info" aria-label="About max scrapes per day" data-help="A tracker’s own lower cap still applies. Resets at midnight UTC."></button></label>
               <div style="display:flex;align-items:center;gap:8px">
                 <input type="number" id="s-max-scrapes" class="form-input" min="0" style="width:100px"
                   placeholder="0">
@@ -739,7 +721,7 @@
               <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
                 <input type="checkbox" id="s-auto-interval" style="accent-color:var(--accent);width:14px;height:14px">
                 <div>
-                  <span style="font-size:13px;color:var(--text);display:inline-flex;align-items:center;gap:5px">Auto-calculate interval from max scrapes <i class="set-info" role="img" title="Locks the interval field and sets it to 1440 divided by the daily maximum — 24 scrapes becomes 60 minutes." aria-label="Locks the interval field and sets it to 1440 divided by the daily maximum — 24 scrapes becomes 60 minutes."></i></span>
+                  <span style="font-size:13px;color:var(--text);display:inline-flex;align-items:center;gap:5px">Auto-calculate interval from max scrapes <button type="button" class="set-info" aria-label="About auto-calculated interval" data-help="Sets the interval to 1440 divided by the daily maximum: 24 scrapes is every 60 minutes."></button></span>
                 </div>
               </label>
             </div>
@@ -760,11 +742,11 @@
                      whole table — an action on the table, placed where you
                      would only find it by scrolling past what it changes. -->
                 <button class="btn btn-ghost btn-sm" id="s-reload-defs-btn" type="button" data-click="reloadDefs"
-                  title="Re-read the tracker definition files in defs/ without restarting">
+                  title="Re-read the definition files without restarting">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                   Reload definitions
                 </button>
-                <button class="btn btn-ghost btn-sm" id="trk-test-all-btn" type="button" title="Test API &amp; scrape connectivity for every tracker, one at a time (respects all rate limits)">Test All</button>
+                <button class="btn btn-ghost btn-sm" id="trk-test-all-btn" type="button" title="Test every tracker in turn, within all rate limits">Test All</button>
                 <button class="btn btn-primary btn-sm" id="trk-add-btn" type="button" data-focus-key="trk-add">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                   Add Tracker
@@ -781,9 +763,9 @@
                     <th style="width:48px" aria-sort="none"><button type="button" class="trk-sort" data-sortkey="enabled" data-click="trkSort" data-id="enabled" title="Sort by enabled / disabled">On<span class="trk-sort-ind"></span></button></th>
                     <th aria-sort="none"><button type="button" class="trk-sort" data-sortkey="name" data-click="trkSort" data-id="name" title="Sort by name">Tracker<span class="trk-sort-ind"></span></button></th>
                     <th aria-sort="none"><button type="button" class="trk-sort" data-sortkey="type" data-click="trkSort" data-id="type" title="Sort by tracker type">Type<span class="trk-sort-ind"></span></button></th>
-                    <th aria-sort="none"><button type="button" class="trk-sort" data-sortkey="caps" data-click="trkSort" data-id="caps" title="Sort by how much of the promotion ladder Yata can track — least covered first">Capabilities<span class="trk-sort-ind"></span></button></th>
-                    <th aria-sort="none"><button type="button" class="trk-sort" data-sortkey="def" data-click="trkSort" data-id="def" title="Sort by definition — manually-added trackers last">Def<span class="trk-sort-ind"></span></button></th>
-                    <th aria-sort="none"><button type="button" class="trk-sort" data-sortkey="test" data-click="trkSort" data-id="test" title="Sort by status — failures first. Each channel's last outcome, from a Test or an ordinary refresh, and how long ago.">Status<span class="trk-sort-ind"></span></button></th>
+                    <th aria-sort="none"><button type="button" class="trk-sort" data-sortkey="caps" data-click="trkSort" data-id="caps" title="Sort by capabilities, least covered first">Capabilities<span class="trk-sort-ind"></span></button></th>
+                    <th aria-sort="none"><button type="button" class="trk-sort" data-sortkey="def" data-click="trkSort" data-id="def" title="Sort by definition, manual ones last">Def<span class="trk-sort-ind"></span></button></th>
+                    <th aria-sort="none"><button type="button" class="trk-sort" data-sortkey="test" data-click="trkSort" data-id="test" title="Sort by status, failures first">Status<span class="trk-sort-ind"></span></button></th>
                     <th style="text-align:right">Actions</th>
                   </tr></thead>
                   <tbody id="trk-tbody">
@@ -811,7 +793,7 @@
               <div class="set-section trk-import-section">
                 <div class="set-section-head">
                   <h2 class="set-section-title">Import trackers</h2>
-                  <p class="set-section-note">Bring in trackers you have already set up in an indexer manager, with their credentials where it stores them.</p>
+                  <p class="set-section-note">From an indexer manager, with the credentials it stores.</p>
                 </div>
 
               <div class="prowlarr-section">
@@ -850,7 +832,7 @@
                   <div style="display:flex;gap:8px;align-items:center;margin-top:10px">
                     <button class="btn btn-primary btn-sm" id="prowlarr-import-btn" type="button" data-click="prowlarrImport" disabled>Import 0 selected</button>
                   </div>
-                  <p class="form-hint" style="margin-top:8px">API keys come from Prowlarr's stored indexer settings. It hides some of them: paste those into the list, or add them later via Edit.</p>
+                  <p class="form-hint" style="margin-top:8px">Prowlarr hides some API keys. Paste those into the list, or add them later with Edit.</p>
                 </div>
               </div>
 
@@ -891,7 +873,7 @@
                   <div style="display:flex;gap:8px;align-items:center;margin-top:10px">
                     <button class="btn btn-primary btn-sm" id="jackett-import-btn" type="button" data-click="jackettImport" disabled>Import 0 selected</button>
                   </div>
-                  <p class="form-hint" style="margin-top:8px">Credentials come from Jackett's stored indexer settings — API keys <em>and</em> session cookies import where available, so scraping can work out of the box. Cookies expire eventually; refresh them via Edit if a scrape stops working.</p>
+                  <p class="form-hint" style="margin-top:8px">Imports the API keys and session cookies Jackett has. If a cookie expires, replace it with Edit.</p>
                 </div>
               </div>
               </div><!-- /trk-import-section -->
@@ -918,7 +900,7 @@
                       name="yata-tracker-search" data-lpignore="true" data-1p-ignore data-form-type="other"
                       placeholder="Search by name or abbreviation…" data-input="onAddTrackerFilter" style="margin-bottom:8px"/>
                     <select class="form-input" id="modal-add-select" data-change="onAddTrackerSelect">
-                      <option value="">— Choose a tracker —</option>
+                      <option value="">Choose a tracker</option>
                     </select>
                   </div>
 
@@ -927,7 +909,7 @@
                     <div class="form-group" style="margin-bottom:12px">
                       <label class="form-label">Tracker Type</label>
                       <select class="form-input" id="modal-add-type" data-change="onAddTypeSelect">
-                        <option value="">— Select type —</option>
+                        <option value="">Select type</option>
                       </select>
                     </div>
                   </div>
@@ -966,9 +948,9 @@
                     <div class="form-group">
                       <label class="form-label" for="modal-url">Base URL</label>
                       <input class="form-input" type="url" id="modal-url" placeholder="https://tracker.example.org" data-input="checkTrackerOptOut"/>
-                      <span class="form-hint">Root URL &mdash; no trailing slash</span>
+                      <span class="form-hint">No trailing slash</span>
                       <!-- Edit mode: the saved key/cookie never follow a URL to another host -->
-                      <span class="form-hint" id="modal-url-cred-hint" style="display:none;color:var(--amber)">A different host doesn't get the saved API key or cookie &mdash; saving clears them, so re-enter them below.</span>
+                      <span class="form-hint" id="modal-url-cred-hint" style="display:none;color:var(--amber)">A new host clears the saved API key and cookie. Enter them again below.</span>
                     </div>
                   </div>
                   <!-- Opt-out blocking notice (tracker asked not to be supported) -->
@@ -979,7 +961,6 @@
                 <div id="modal-credentials-section">
                   <div class="set-section-head modal-sec-head">
                     <h3 class="set-section-title">Credentials</h3>
-                    <p class="set-section-note">What Yata signs in with. Only what this tracker needs is shown.</p>
                   </div>
                   <!-- A username and a date are short values; a 400px box for
                        either just makes the panel look like it is waiting for
@@ -989,12 +970,12 @@
                     <div class="form-group" id="modal-username-group">
                       <label class="form-label" id="modal-username-label" for="modal-username">Username</label>
                       <input class="form-input" type="text" id="modal-username" placeholder="Your username on this tracker"/>
-                      <span class="form-hint" id="modal-username-hint">Used to scrape extended stats from your profile page. Auto-filled when API key is set.</span>
+                      <span class="form-hint" id="modal-username-hint">Used to scrape your profile page. Filled in from the API when there is a key.</span>
                     </div>
                     <div class="form-group" id="modal-joindate-group">
                       <label class="form-label" id="modal-joindate-label" for="modal-joindate">Join Date <span class="opt">(optional)</span></label>
                       <input class="form-input" type="date" id="modal-joindate" max="2100-12-31" style="max-width:200px"/>
-                      <span class="form-hint" id="modal-joindate-hint">Only used when the tracker doesn&rsquo;t report one (e.g. MyAnonamouse). Set once &mdash; it never changes.</span>
+                      <span class="form-hint" id="modal-joindate-hint">Only used when the tracker doesn&rsquo;t report one.</span>
                     </div>
                   </div>
                   <!-- Tracker software type. Shown in edit mode only for
@@ -1006,7 +987,7 @@
                       <select class="form-input" id="modal-edit-type" style="max-width:240px"></select>
                       <button type="button" class="btn btn-ghost btn-sm" id="modal-detect-btn" data-click="detectTrackerType">Detect</button>
                     </div>
-                    <span class="form-hint" id="modal-edit-type-hint">Yata has no definition for this tracker, so its software couldn't be identified. Pick the type it runs, or use Detect to try each one with your API key. Nothing is collected until a type is set.</span>
+                    <span class="form-hint" id="modal-edit-type-hint">No definition for this tracker, so nothing is collected until a type is set. Detect tries each one with your API key.</span>
                     <div id="modal-detect-result" style="display:none;font-size:11.5px;margin-top:8px"></div>
                   </div>
                   <div class="form-group" id="modal-key-group">
@@ -1020,16 +1001,15 @@
                   <div class="form-group" id="modal-noapproval-group" style="display:none">
                     <div class="modal-def-approval">
                       <i class="fas fa-triangle-exclamation approval-warn"></i>
-                      Not approved for scraping &mdash; Yata uses this tracker&rsquo;s API only until its staff approve.
+                      Not approved for scraping, so Yata only uses this tracker&rsquo;s API.
                     </div>
                   </div>
                   <div class="form-group" id="modal-session-cookie-group">
-                    <label class="form-label" id="modal-session-cookie-label">Session Cookie <span class="opt">(optional — for extended profile stats)</span></label>
-                    <input class="form-input" type="password" id="modal-session-cookie" placeholder="Paste cookie string from browser DevTools" data-input="checkUrlCredentialHint"/>
+                    <label class="form-label" id="modal-session-cookie-label">Session Cookie <span class="opt">(optional, for profile stats)</span></label>
+                    <input class="form-input" type="password" id="modal-session-cookie" placeholder="Paste your cookies" data-input="checkUrlCredentialHint"/>
                     <span class="form-hint" id="modal-session-cookie-hint">
-                      Log in to the tracker → DevTools (F12) → Console → Type <em>document.cookie</em> → copy all cookies <br>-or-
-                      use the <em>Cookie-Editor</em> extension Export button → Header String
-                       Re-paste if profile stats stop working.
+                      On the tracker, open DevTools (F12) → Console, type <em>document.cookie</em> and copy the result.<br>
+                      Or use the <em>Cookie-Editor</em> extension: Export → Header String.
                     </span>
                   </div>
                 </div>
@@ -1038,7 +1018,7 @@
                 <div id="modal-scrape-section" style="display:none">
                   <div class="set-section-head modal-sec-head">
                     <h3 class="set-section-title">Scraping</h3>
-                    <p class="set-section-note">How often Yata may scrape this tracker&rsquo;s profile page, overriding the global limits.</p>
+                    <p class="set-section-note">Limits for this tracker instead of the global ones.</p>
                   </div>
 
                   <!-- Operator-requested limits — emphasised in red -->
@@ -1050,7 +1030,7 @@
                       <button type="button" class="toggle-track" id="modal-api-only-track" data-click="modalToggleApiOnly" role="switch" aria-checked="false"><span class="toggle-thumb"></span></button>
                       <div>
                         <div style="font-size:13px;font-weight:600;color:var(--text)">API only</div>
-                        <div style="font-size:11px;color:var(--text3);margin-top:2px" id="modal-api-only-hint">Only use the tracker API for this tracker — never scrape the profile page.</div>
+                        <div style="font-size:11px;color:var(--text3);margin-top:2px" id="modal-api-only-hint">Never scrape this tracker’s profile page.</div>
                       </div>
                     </label>
                   </div>
@@ -1066,9 +1046,9 @@
                       <div style="display:flex;align-items:center;gap:8px">
                         <input class="form-input" type="number" id="modal-min-scrape-interval" placeholder="0" min="0" style="max-width:140px" data-input="modalValidateInterval"/>
                         <span class="input-unit">min</span>
-                        <span id="modal-min-scrape-lock" style="font-size:11px;color:var(--amber);display:none">🔒 derived from max scrapes</span>
+                        <span id="modal-min-scrape-lock" style="font-size:11px;color:var(--amber);display:none">🔒 from max scrapes</span>
                       </div>
-                      <span class="form-hint" id="modal-min-scrape-hint">0 = follow the global interval or this tracker&rsquo;s limit &mdash; whichever is longer.</span>
+                      <span class="form-hint" id="modal-min-scrape-hint">0 = the global interval or the tracker&rsquo;s limit, whichever is longer.</span>
                       <span class="form-error" id="modal-min-scrape-error" style="display:none;font-size:11px;color:var(--red);margin-top:4px"></span>
                     </div>
                     <div class="form-group" id="modal-max-scrapes-group">
@@ -1077,14 +1057,14 @@
                         <input class="form-input" type="number" id="modal-max-scrapes" placeholder="0" min="0" style="max-width:140px" data-input="modalOnMaxScrapesChange"/>
                         <span class="input-unit">per UTC day</span>
                       </div>
-                      <span class="form-hint">0 = follow the global cap or this tracker&rsquo;s limit &mdash; whichever is lower.</span>
+                      <span class="form-hint">0 = the global cap or the tracker&rsquo;s limit, whichever is lower.</span>
                       <span class="form-error" id="modal-max-scrapes-error" style="display:none;font-size:11px;color:var(--red);margin-top:4px"></span>
                     </div>
                     </div>
                     <div class="form-group" style="margin-top:12px">
                       <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text)">
                         <input type="checkbox" id="modal-auto-interval" data-change="modalOnAutoIntervalChange" style="accent-color:var(--accent)"/>
-                        Auto-calculate interval from max scrapes per day
+                        Auto-calculate interval from max scrapes
                       </label>
                     </div>
                   </div>
@@ -1099,7 +1079,7 @@
                   <div class="set-section-head modal-sec-head">
                     <h3 class="set-section-title">Manual stats</h3>
                   </div>
-                  <span class="form-hint" id="modal-manual-hint" style="margin-top:-6px">Yata never contacts this tracker &mdash; these are the numbers it shows. Every save is recorded, so history and charts still build up over time.</span>
+                  <span class="form-hint" id="modal-manual-hint" style="margin-top:-6px">Yata never contacts this tracker. Each save is added to its history.</span>
                   <div id="modal-manual-rows" class="chip-items" style="margin-top:10px"></div>
                   <!-- Ratio and buffer worked out from uploaded/downloaded. Not
                        rows: nothing here is saved, the server derives the same
@@ -1107,7 +1087,7 @@
                   <div id="modal-manual-derived" class="chip-items chip-items--derived" style="display:none"></div>
                   <div class="target-add-row">
                     <select class="form-input" id="modal-manual-add-select" style="max-width:260px">
-                      <option value="">&#8212; choose a stat &#8212;</option>
+                      <option value="">Choose a stat</option>
                     </select>
                     <button type="button" class="btn btn-ghost btn-sm" data-click="modalAddManualRow" style="white-space:nowrap">+ Add stat</button>
                   </div>
@@ -1116,7 +1096,7 @@
                 <div id="modal-targets-section">
                   <div class="set-section-head modal-sec-head">
                     <h3 class="set-section-title">Targets</h3>
-                    <p class="set-section-note">What you are working toward on this tracker. Pick the group you want next and Yata fills in its requirements, or set your own.</p>
+                    <p class="set-section-note">Pick a group to use its requirements, or set your own.</p>
                   </div>
                   <div class="form-row" id="modal-target-group-row" style="display:none">
                     <div class="form-group" style="flex:1">
@@ -1124,7 +1104,6 @@
                       <select class="form-input" id="modal-target-group-select">
                         <option value="">Set my own targets</option>
                       </select>
-                      <span class="form-hint">Choosing a group fills in its requirements for you.</span>
                     </div>
                   </div>
                   <div id="modal-target-group-hint" style="display:none"></div>
@@ -1132,7 +1111,7 @@
                     <div id="modal-target-rows" class="chip-items"></div>
                     <div class="target-add-row">
                       <select class="form-input" id="modal-target-add-select" style="max-width:240px">
-                        <option value="">&#8212; choose a stat &#8212;</option>
+                        <option value="">Choose a stat</option>
                       </select>
                       <button type="button" class="btn btn-ghost btn-sm" data-click="modalAddTargetRow" style="white-space:nowrap">+ Add target</button>
                     </div>
@@ -1158,7 +1137,7 @@
                   <div class="form-group">
                     <label class="form-label">Test Scenario</label>
                     <select class="form-input" id="modal-mock-scenario"></select>
-                    <span class="form-hint">Data served from <code>test_data.json</code> — no real API calls made.</span>
+                    <span class="form-hint">From <code>test_data.json</code>. No API calls.</span>
                   </div>
                 </div>
               </div>
@@ -1167,7 +1146,7 @@
               <div id="tracker-delete-confirm" class="tracker-delete-confirm" style="display:none">
                 <div style="flex:1;min-width:200px">
                   <div class="tracker-delete-title">Delete Tracker?</div>
-                  <div class="tracker-delete-body">This will permanently remove <strong id="delete-popup-name"></strong> and all its configuration. This cannot be undone.</div>
+                  <div class="tracker-delete-body">Permanently removes <strong id="delete-popup-name"></strong> and all its configuration. This can&rsquo;t be undone.</div>
                 </div>
                 <div style="display:flex;gap:8px;flex-shrink:0;align-items:center">
                   <button class="btn btn-ghost btn-sm" type="button" data-click="closeDeletePopup">Cancel</button>
@@ -1186,12 +1165,12 @@
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                   Delete Tracker
                 </button>
-                <button class="btn btn-ghost" id="modal-detail-btn" type="button" style="display:none" title="Open this tracker's detail page"
+                <button class="btn btn-ghost" id="modal-detail-btn" type="button" style="display:none" title="Open the detail page"
                   data-click="openDetailFromPanel">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
                   Details
                 </button>
-                <button class="btn btn-ghost" id="modal-test-btn" type="button" style="display:none" data-click="modalTestTracker" title="Test the API and profile scrape for this tracker">
+                <button class="btn btn-ghost" id="modal-test-btn" type="button" style="display:none" data-click="modalTestTracker" title="Test the API and profile scrape">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
                   Test connection
                 </button>
@@ -1212,12 +1191,12 @@
             <div class="set-section">
               <div class="set-section-head">
                 <h2 class="set-section-title">Torrent clients</h2>
-                <p class="set-section-note">Yata adds up what these hold. One that it reaches in two ways counts once.</p>
+                <p class="set-section-note">Yata adds up what these hold, and counts the same client once.</p>
               </div>
 
               <!-- Drawn and saved by components/clients.ts, not with the settings. -->
               <div data-no-autosave style="margin-bottom:14px">
-                <p class="qui-inst-note" id="s-clients-none" style="display:none;margin:0 0 10px">None yet. Yata works without one, but can&rsquo;t show what your torrents are doing.</p>
+                <p class="qui-inst-note" id="s-clients-none" style="display:none;margin:0 0 10px">None yet. Yata works without one.</p>
                 <div id="s-clients-list"></div>
                 <button type="button" class="btn btn-ghost btn-sm" id="s-clients-add" data-click="addTorrentClient" style="margin-top:8px">+ Add torrent client</button>
               </div>
@@ -1225,7 +1204,6 @@
               <div class="set-card">
                 <div class="set-card-head">
                   <span class="set-card-name">From your torrents</span>
-                  <span class="set-card-meta">What Yata works out from the torrent clients above</span>
                 </div>
                 <div class="set-card-body">
                   <div class="set-card-row">
@@ -1234,30 +1212,28 @@
                       <div style="display:flex;align-items:center;gap:8px">
                         <input class="form-input" type="number" id="s-qui-refresh" min="1" style="width:100px"
                           placeholder="10" data-input="clamp"/>
-                        <span class="input-unit">seconds &mdash; 1 or more</span>
+                        <span class="input-unit">seconds</span>
                       </div>
-                      <span class="form-hint">Local data, so it can stay fast.</span>
                     </div>
                     <div class="form-group" style="margin-bottom:0">
                       <label class="form-label" for="s-qui-seedsize-mode">Seed size fallback
-                        <i class="set-info" role="img" title="The total size of the torrents you're seeding on each tracker, in the clients above. The tracker's own API is the truth and always wins — clients Yata can't see undercount it — so Prefer only ever beats a profile scrape. Missing fills in only where nothing else has a value." aria-label="The total size of the torrents you're seeding on each tracker, in the clients above. The tracker's own API always wins, so Prefer only ever beats a profile scrape. Missing fills in only where nothing else has a value."></i>
+                        <button type="button" class="set-info" aria-label="About seed size fallback" data-help="The total size you seed on each tracker, from the clients above. The tracker’s API always wins, so Prefer only replaces scraped values."></button>
                       </label>
                       <select class="form-input" id="s-qui-seedsize-mode" style="width:auto;align-self:flex-start;padding:4px 8px">
                         <option value="off">Don&rsquo;t use it</option>
-                        <option value="missing">Only fill in missing data</option>
-                        <option value="prefer">Prefer it over scrapes</option>
+                        <option value="missing">Fill in missing data</option>
+                        <option value="prefer">Prefer it to scrapes</option>
                       </select>
-                      <span class="form-hint">Never overrides a tracker&rsquo;s own API.</span>
                     </div>
                   </div>
                   <div class="set-card-row">
                     <div class="form-group" style="margin-bottom:0">
                       <label class="set-toggle" style="margin-bottom:0"><button type="button" class="toggle-track" id="s-qui-seed-time-track" data-switch role="switch" aria-checked="false" aria-describedby="s-qui-seed-time-hint"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Estimate average seed time</span></label>
-                      <span class="form-hint" id="s-qui-seed-time-hint" style="color:var(--amber)">Only an estimate, and likely higher than the tracker&rsquo;s own figure: torrents you&rsquo;ve removed can&rsquo;t be counted. Used only where a tracker doesn&rsquo;t report one, and never to say you&rsquo;ve reached a rank.</span>
+                      <span class="form-hint" id="s-qui-seed-time-hint" style="color:var(--amber)">Usually too high, since removed torrents can&rsquo;t be counted. Used only where a tracker reports none, and never to say you reached a rank.</span>
                     </div>
                   </div>
                   <div class="set-card-row">
-                    <label class="set-toggle" style="margin-bottom:0"><button type="button" class="toggle-track" id="s-qui-alerts-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Count problem torrents, and those that still need seeding</span><i class="set-info" role="img" title="Counts each tracker's unregistered, tracker-down, tracker-error and errored torrents on each refresh, and those you haven't seeded for as long as it asks, for alert rules such as &ldquo;unregistered torrents &gt; 0&rdquo;. Those that still need seeding show in the bar; nothing is shown on cards. A qBittorrent read directly needs to be 5.1 or later for all but the errored ones." aria-label="Counts each tracker's unregistered, tracker-down, tracker-error and errored torrents on each refresh, and those you haven't seeded for as long as it asks, for alert rules. Those that still need seeding show in the bar. A qBittorrent read directly needs to be 5.1 or later for all but the errored ones."></i></label>
+                    <label class="set-toggle" style="margin-bottom:0"><button type="button" class="toggle-track" id="s-qui-alerts-track" data-switch role="switch" aria-checked="false"><span class="toggle-thumb"></span></button><span class="set-toggle-label">Count problem torrents</span><button type="button" class="set-info" aria-label="About problem torrents" data-help="Counts unregistered, failing and under-seeded torrents for alert rules. Under-seeded ones also show in the bar. Without qui, qBittorrent must be 5.1 or later."></button></label>
                   </div>
                 </div>
               </div>
@@ -1266,8 +1242,8 @@
             <div class="set-section">
               <div class="set-section-head">
                 <h2 class="set-section-title">API access</h2>
-                <p class="set-section-note">Tokens let other tools &mdash; homelab dashboards, scripts, monitoring &mdash; use the parts of Yata you tick, without your login.
-                  <i class="set-info" role="img" title="No token can change a setting or read a tracker's credentials." aria-label="No token can change a setting or read a tracker's credentials."></i>
+                <p class="set-section-note">Tokens let other tools use the parts of Yata you tick, without your login.
+                  <button type="button" class="set-info" aria-label="About token access" data-help="No token can change a setting or read a tracker’s credentials."></button>
                   <a class="link-accent" href="https://github.com/Yata-Dash/Yata-Dash/blob/main/docs/API.md" target="_blank" rel="noopener noreferrer">API reference</a>
                 </p>
               </div>
@@ -1278,7 +1254,7 @@
               <div class="token-create">
                 <input class="form-input" type="text" id="s-token-name" name="yata-token-name" autocomplete="off"
                   data-lpignore="true" data-1p-ignore data-form-type="other"
-                  placeholder="Token name — e.g. Homepage widget" maxlength="64" style="max-width:320px"
+                  placeholder="Token name, e.g. Homepage widget" maxlength="64" style="max-width:320px"
                   data-keydown="createApiTokenOnEnter"/>
                 <div id="s-token-access" class="token-access" role="group" aria-label="What the token may use"></div>
                 <button type="button" class="btn btn-primary btn-sm" data-click="createApiTokenFromSettings">Create token</button>
@@ -1299,7 +1275,7 @@
               <button type="button" class="btn btn-ghost btn-sm" data-click="pickFile" data-id="alerts-import-file"><i class="fas fa-upload" style="margin-right:6px"></i>Import alerts</button>
               <input type="file" id="alerts-import-file" accept="application/json,.json" style="display:none" data-change="importAlertsFile"/>
             </div>
-            <div style="font-size:11px;color:var(--text3);margin-top:8px">Export/import covers only alerts (destinations + rules). Webhook URLs and tokens are <strong>stripped from the export</strong>, so the file is safe to share. Re-importing it here keeps your saved webhooks; on another instance, re-enter them after importing.</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:8px">Covers destinations and rules. Webhook URLs and tokens are <strong>left out</strong>, so the file is safe to share. Enter them again if you import it into another Yata.</div>
           </div>
 
           <!-- ── Tab: Logs (live rolling log viewer) ──────────────────── -->
@@ -1311,7 +1287,7 @@
                  onto the chips, where the misunderstanding would happen. -->
             <div class="log-toolbar">
               <span style="font-size:11px;color:var(--text3);display:inline-flex;align-items:center;gap:5px">Show
-                <i class="set-info" role="img" title="Filters what is listed here only. Every level is always written to the log file, whatever you pick." aria-label="Filters what is listed here only. Every level is always written to the log file, whatever you pick."></i>
+                <button type="button" class="set-info" aria-label="About log levels" data-help="Only filters this list. The log file always has every level."></button>
               </span>
               <div class="log-levels" id="s-log-levels"></div>
               <input type="search" id="s-log-search" class="form-input log-search" placeholder="Search logs" autocomplete="off" data-input="filterLogs">
@@ -1345,7 +1321,7 @@
       <button type="button" class="modal-close" aria-label="Close" data-click="closeColModal">&times;</button>
     </div>
     <div class="modal-body">
-      <p style="font-size:12px;color:var(--text3);margin-bottom:4px">Drag to reorder · toggle to show/hide · fixed columns cannot be hidden<br>Not all fields are available or applicable for every tracker — a column with nothing to show reads &ldquo;—&rdquo;</p>
+      <p style="font-size:12px;color:var(--text3);margin-bottom:4px">Drag to reorder, toggle to show or hide. Fixed columns can&rsquo;t be hidden.</p>
       <div class="col-customize-list" id="col-customize-list"></div>
     </div>
     <div class="modal-footer">

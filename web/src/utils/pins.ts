@@ -28,7 +28,7 @@ export function pinTitle(hops: string[]): string {
   const dest = hops[hops.length - 1];
   if (isPinned(hops)) return 'Unpin this path';
   if (hasPinTo(dest)) return `Pin this path (replaces your pinned path to ${dest})`;
-  return 'Pin this path — track it at the top of Pathways';
+  return 'Pin this path';
 }
 
 let queue: Promise<boolean> = Promise.resolve(true);
@@ -57,7 +57,7 @@ async function doToggle(hops: string[]): Promise<boolean> {
     // Put the list back exactly as it was, or the buttons would claim a pin
     // the server never heard about and the next reload would contradict them.
     appSettings.pathway_pins = before;
-    toast(wasPinned ? 'Could not unpin — settings did not save' : 'Could not pin — settings did not save', 'error');
+    toast(wasPinned ? 'Could not unpin the path' : 'Could not pin the path', 'error');
   }
   return ok;
 }

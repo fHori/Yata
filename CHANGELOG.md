@@ -19,6 +19,7 @@ All notable changes to Yata, newest first. Versions are date-based builds:
 - **Seedpool: Uploader has its freeleech listed**, also for apps that read `/api/standing`.
 - **AnimeCove: its new rank names**, from Deckhand to Captain and Lookout to Lightkeeper, with what each needs now. If you were aiming for one of its ranks, choose it again.
 - **Blutopia is approved** by its staff, API only, so Yata no longer warns about it. Its form now asks for your join date, which its API doesn't give and its ranks need.
+- **Shorter texts throughout**: explanations moved behind a "?" beside the setting, on hover, focus or tap.
 
 ### Fixed
 

@@ -2106,6 +2106,7 @@ button.link-accent{background:none;border:0;padding:0;font:inherit;cursor:pointe
   font-size: 13px; line-height: 1.5; color: var(--text2);
   margin: 0; max-width: 68ch;
 }
+.set-lede:empty { display: none; }
 
 /* ── Section ──────────────────────────────────────────────────────────────
    The unit of layout: sections flow into columns, never their contents. */
@@ -2230,20 +2231,28 @@ button.link-accent{background:none;border:0;padding:0;font:inherit;cursor:pointe
    however correct it looked zoomed in. The mask paints with currentColor, so
    it still follows the theme. */
 .set-info {
-  flex-shrink: 0; width: 14px; height: 14px;
-  background-color: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%227.15%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%224.5%22%20r%3D%221.05%22%2F%3E%3Crect%20x%3D%227.05%22%20y%3D%226.6%22%20width%3D%221.9%22%20height%3D%225.3%22%20rx%3D%22.95%22%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%227.15%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%228%22%20cy%3D%224.5%22%20r%3D%221.05%22%2F%3E%3Crect%20x%3D%227.05%22%20y%3D%226.6%22%20width%3D%221.9%22%20height%3D%225.3%22%20rx%3D%22.95%22%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
-  color: var(--text3); cursor: help;
+  flex-shrink: 0; width: 22px; height: 22px; margin: -4px;
+  display: inline-flex; align-items: center; justify-content: center;
+  vertical-align: -6px; padding: 0; border: 0; border-radius: var(--radius-sm);
+  background: none; color: var(--text3); cursor: help;
   opacity: .7; transition: opacity .15s, color .15s;
-  /* Inline-block so it also works inside a plain label or paragraph:
-     an inline box ignores width/height and the mask collapses to
-     nothing. A flex container blockifies its children, so every
-     existing flex use is unchanged. */
-  display: inline-block; vertical-align: -2px;
+}
+.set-info::before {
+  content: ""; width: 14px; height: 14px; background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%227.15%22%2F%3E%3Cpath%20d%3D%22M6%206.3a2%202%200%201%201%203%201.75c-.65.35-1%20.75-1%201.35%22%2F%3E%3Cpath%20d%3D%22M8%2011.7h.01%22%20stroke-width%3D%221.9%22%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%228%22%20cy%3D%228%22%20r%3D%227.15%22%2F%3E%3Cpath%20d%3D%22M6%206.3a2%202%200%201%201%203%201.75c-.65.35-1%20.75-1%201.35%22%2F%3E%3Cpath%20d%3D%22M8%2011.7h.01%22%20stroke-width%3D%221.9%22%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
 }
 .set-toggle:hover .set-info { opacity: .95; }
-.set-info:hover { color: var(--text); opacity: 1; }
+.set-info:hover, .set-info:focus-visible, .set-info[aria-describedby] { color: var(--text); opacity: 1; }
+.set-info:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* Above dialogs, under the login gate (components/help.ts). */
+.help-popover {
+  position: fixed; z-index: 500; width: min(290px, calc(100vw - 24px));
+  padding: 10px 12px; border: 1px solid var(--border2); border-radius: var(--radius-sm);
+  background: var(--surface2); color: var(--text2); box-shadow: var(--shadow);
+  font-size: 12px; line-height: 1.6; overflow-wrap: anywhere;
+}
+.help-popover[hidden] { display: none; }
 
 /* ── Card ─────────────────────────────────────────────────────────────────
    A repeating item with its own actions: a destination, a rule. One toggle

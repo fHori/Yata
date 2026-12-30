@@ -26,7 +26,7 @@ export function dashFilter(): DashFilter { return filterBarShown() ? filter : em
 /** What the grid and the table say when the filter leaves them nothing. */
 export function emptyMessage(): string {
   if (filterActive(dashFilter())) return 'No tracker matches these filters.';
-  return 'All trackers are disabled — re-enable them in Settings → Trackers'
+  return 'All trackers are disabled. Enable them in Settings → Trackers'
     + (filterBarShown() ? ', or choose Disabled above to see them.' : '.');
 }
 
@@ -81,7 +81,7 @@ export function renderFilterBar(containerId: string, trackers: Tracker[], statsC
   const status = STATUS_CHOICES.map(c => {
     const { label, tip } = (filter.disabled && DISABLED_STATUS[c.value]) || c;
     return chip('status', c.value, label, tip, filter.status.includes(c.value), count(t => trackerStatus(t, statsCache[t.id]) === c.value));
-  }).join('') + chip('status', 'disabled', 'Disabled', 'Show the trackers you disabled, or that shut down, instead: kept as a record and never contacted',
+  }).join('') + chip('status', 'disabled', 'Disabled', 'Show trackers you disabled or that shut down',
     filter.disabled, trackers.filter(isOff).length);
   // A type is listed while some tracker has it or it is chosen; the group
   // shows once there are two to choose between.

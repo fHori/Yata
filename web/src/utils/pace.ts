@@ -29,4 +29,4 @@ export function waitWords(days: number, unknown?: boolean): string | null {
   return fmtEtaDays(days) + (unknown ? '+' : '');
 }
 
-export const PACE_TITLE = 'At your pace over the last 7 days: upload or seed more and it comes sooner.';
+export const PACE_TITLE = 'At your pace over the last 7 days.';

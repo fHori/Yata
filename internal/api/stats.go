@@ -456,9 +456,9 @@ func recordGroupChange(d *Deps, t models.Tracker, merged models.MergedStats, old
 		return
 	}
 	if step > 0 {
-		d.Alerts.EvaluateEvent(labelled(d, t), merged, notify.EventContext{Kind: "promoted", Detail: "promoted: " + oldGroup + " → " + newGroup}, trends)
+		d.Alerts.EvaluateEvent(labelled(d, t), merged, notify.EventContext{Kind: "promoted", Detail: "promoted from " + oldGroup + " to " + newGroup}, trends)
 	} else {
-		d.Alerts.EvaluateEvent(labelled(d, t), merged, notify.EventContext{Kind: "demoted", Detail: "demoted: " + oldGroup + " → " + newGroup}, trends)
+		d.Alerts.EvaluateEvent(labelled(d, t), merged, notify.EventContext{Kind: "demoted", Detail: "demoted from " + oldGroup + " to " + newGroup}, trends)
 	}
 }
 

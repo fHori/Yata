@@ -872,10 +872,10 @@ func CleanAllowedHosts(in []string) ([]string, error) {
 		// the config layer means an imported config cannot smuggle it in
 		// either.
 		if len(h) > maxHostLen {
-			return nil, fmt.Errorf("that hostname is too long — %d characters, the maximum is %d", len(h), maxHostLen)
+			return nil, fmt.Errorf("that hostname is too long: %d characters, the maximum is %d", len(h), maxHostLen)
 		}
 		if !validHostname(h) {
-			return nil, fmt.Errorf("%q is not a hostname — use just the name, e.g. yata.example.com", h)
+			return nil, fmt.Errorf("%q is not a hostname, use just the name, e.g. yata.example.com", h)
 		}
 		out = append(out, h)
 	}

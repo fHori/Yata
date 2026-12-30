@@ -54,7 +54,7 @@ func TestRecordsWithNoWebhook(t *testing.T) {
 	if a.title != "Yata alert: Ratio falling" {
 		t.Errorf("title = %q", a.title)
 	}
-	if a.body != "Aither — ratio 0.8 below 1.0" {
+	if a.body != "Aither: ratio 0.8 below 1.0" {
 		t.Errorf("body = %q", a.body)
 	}
 }
@@ -96,12 +96,12 @@ func TestEventPathIsRecorded(t *testing.T) {
 	e.SetRecorder(rec)
 
 	e.EvaluateEvent(models.Tracker{ID: "t1", Name: "Aither"}, models.MergedStats{},
-		EventContext{Kind: "promoted", Detail: "promoted: Seeder → Power User"}, TrendContext{})
+		EventContext{Kind: "promoted", Detail: "promoted from Seeder to Power User"}, TrendContext{})
 
 	if len(rec.got) != 1 {
 		t.Fatalf("recorded %d alerts, want 1 from the event path", len(rec.got))
 	}
-	if rec.got[0].body != "Aither — promoted: Seeder → Power User" {
+	if rec.got[0].body != "Aither: promoted from Seeder to Power User" {
 		t.Errorf("body = %q", rec.got[0].body)
 	}
 }

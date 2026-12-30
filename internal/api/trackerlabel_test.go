@@ -133,7 +133,7 @@ func TestUnnamedTrackerIsNamedInAlerts(t *testing.T) {
 		t.Fatalf("got %d alerts, want 1: %+v", len(got.Alerts), got.Alerts)
 	}
 	a := got.Alerts[0]
-	if !strings.HasPrefix(a.Body, "Example Tracker — ") {
+	if !strings.HasPrefix(a.Body, "Example Tracker: ") {
 		t.Errorf("body %q should start with the def's name", a.Body)
 	}
 	if a.TrackerName != "Example Tracker" {

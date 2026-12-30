@@ -52,7 +52,7 @@ func TestAlertRecordedWithNoDestinationConfigured(t *testing.T) {
 	d.Alerts = notify.New(d.Cfg, nil)
 	d.Alerts.SetRecorder(NewAlertRecorder(d))
 	d.Alerts.EvaluateEvent(tr, models.MergedStats{},
-		notify.EventContext{Kind: "promoted", Detail: "promoted: Seeder → Power User"}, notify.TrendContext{})
+		notify.EventContext{Kind: "promoted", Detail: "promoted from Seeder to Power User"}, notify.TrendContext{})
 
 	got := decodeAlerts(t, getJSON(t, d, "/api/alerts"))
 	if got.Total != 1 || got.Unread != 1 {
@@ -62,7 +62,7 @@ func TestAlertRecordedWithNoDestinationConfigured(t *testing.T) {
 	if a.RuleName != "Promoted" || a.TrackerName != "Aither" {
 		t.Errorf("alert = %+v", a)
 	}
-	if !strings.Contains(a.Body, "Seeder → Power User") {
+	if !strings.Contains(a.Body, "promoted from Seeder to Power User") {
 		t.Errorf("body = %q, want the same words a webhook would carry", a.Body)
 	}
 }

@@ -184,7 +184,7 @@ func TestEvaluateEventFiresRespectsScopeAndCooldown(t *testing.T) {
 
 	trIn := models.Tracker{ID: "t1", Name: "In scope"}
 	trOut := models.Tracker{ID: "t2", Name: "Out of scope"}
-	ev := EventContext{Kind: "promoted", Detail: "promoted: User → Power User"}
+	ev := EventContext{Kind: "promoted", Detail: "promoted from User to Power User"}
 
 	// Out-of-scope tracker: rule.Matches must block it — no fire recorded.
 	eng.EvaluateEvent(trOut, merged(nil), ev, TrendContext{})
@@ -218,7 +218,7 @@ func TestEvaluateEventMixedConditionsRequireBoth(t *testing.T) {
 	cfg := models.NotificationConfig{Destinations: []models.NotifyDestination{dest}, Rules: []models.AlertRule{rule}}
 	eng := New(fakeCfg{n: cfg}, nil)
 	tr := models.Tracker{ID: "t1", Name: "T"}
-	ev := EventContext{Kind: "promoted", Detail: "promoted: X → Y"}
+	ev := EventContext{Kind: "promoted", Detail: "promoted from X to Y"}
 
 	// ratio condition unmet — the promotion alone must not satisfy the AND rule.
 	eng.EvaluateEvent(tr, merged(map[string]any{"ratio": "2.0"}), ev, TrendContext{})
@@ -305,9 +305,9 @@ func TestDescribeEventDropsSiblingEventPlaceholders(t *testing.T) {
 			{Field: "promoted", Op: "is_true"},
 			{Field: "demoted", Op: "is_true"},
 		}}
-	ev := EventContext{Kind: "promoted", Detail: "promoted: Member → Elite"}
+	ev := EventContext{Kind: "promoted", Detail: "promoted from Member to Elite"}
 	got := describeEvent(rule, ev, merged(nil), map[string]string{}, map[string]string{}, TrendContext{})
-	if got != "promoted: Member → Elite" {
+	if got != "promoted from Member to Elite" {
 		t.Errorf("describeEvent = %q, want the bare event detail", got)
 	}
 
@@ -318,7 +318,7 @@ func TestDescribeEventDropsSiblingEventPlaceholders(t *testing.T) {
 		}}
 	m := merged(map[string]any{"ratio": "0.5"})
 	got = describeEvent(mixed, ev, m, rawValues(m), map[string]string{}, TrendContext{})
-	if got != "promoted: Member → Elite and ratio 0.5 < 1.0" {
+	if got != "promoted from Member to Elite and ratio 0.5 < 1.0" {
 		t.Errorf("describeEvent mixed = %q", got)
 	}
 }
@@ -421,7 +421,7 @@ func TestEvaluateEventSeesTrendContext(t *testing.T) {
 	cfg := models.NotificationConfig{Destinations: []models.NotifyDestination{dest}, Rules: []models.AlertRule{rule}}
 	eng := New(fakeCfg{n: cfg}, nil)
 	tr := models.Tracker{ID: "t1", Name: "T"}
-	ev := EventContext{Kind: "promoted", Detail: "promoted: X → Y"}
+	ev := EventContext{Kind: "promoted", Detail: "promoted from X to Y"}
 
 	// No trend signal — the guard condition is false, so the AND rule must
 	// not fire even though the promotion happened.
@@ -692,7 +692,7 @@ func TestNewHitAndRunFiresOncePerRise(t *testing.T) {
 	for _, a := range rec.got {
 		got = append(got, a.body)
 	}
-	want := []string{"T — new hit and run: 2 → 3", "T — new hit and run: 1 → 2"}
+	want := []string{"T: new hit and run (2 → 3)", "T: new hit and run (1 → 2)"}
 	if strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Errorf("alerts = %q, want %q", got, want)
 	}

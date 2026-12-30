@@ -100,7 +100,7 @@ function buildUptimeStrip(trackerId: string): string {
     const cls = v < 0 ? 'none' : v >= 1 ? 'ok' : v > 0 ? 'partial' : 'down';
     const label = v < 0 ? 'no contact' : v >= 1 ? 'all contact succeeded'
       : v > 0 ? `${Math.round(v * 100)}% succeeded` : 'all contact failed';
-    return `<span class="uptime-block uptime-block--${cls}" title="${esc(`${when} — ${label}`)}"></span>`;
+    return `<span class="uptime-block uptime-block--${cls}" title="${esc(`${when}: ${label}`)}"></span>`;
   }).join('');
 
   const kind = ss?.last_down_kind ? ` · ${errLabel(ss.last_down_kind)}` : '';
@@ -109,10 +109,10 @@ function buildUptimeStrip(trackerId: string): string {
     : ss?.cookie_expired ? '<span style="color:var(--amber)">Session cookie expired</span>'
     // Blocks stay mostly green here — the scrape fallback is succeeding — so
     // say plainly that the stats are coming from the fallback, not the API.
-    : ss?.api_down ? `<span style="color:var(--amber)">API failing${esc(apiKind)} — using scrape fallback</span>`
+    : ss?.api_down ? `<span style="color:var(--amber)">API failing${esc(apiKind)}, using scrape fallback</span>`
     : '<span style="color:var(--green)">Reachable</span>';
 
-  return `<div class="exp-section-title" title="Whether Yata could reach this tracker each day — API fetches and profile scrapes combined. Charted stats live in History and on the tracker's Detail page.">Connection (7d)</div>
+  return `<div class="exp-section-title" title="Whether Yata could reach this tracker each day">Connection (7d)</div>
     <div class="uptime-strip">${blocks}</div>
     <div class="uptime-legend">${verdict}</div>`;
 }
@@ -389,7 +389,7 @@ function buildCell(
       // internal/api/stats.go. The expanded row says "Stats Source: Entered by
       // hand", which is the real answer to what this column is asking.
       if (s?.manual_entry) {
-        return `<td class="td-center" title="Entered by hand — Yata never contacts this tracker, so there is no API update to report">${dash}</td>`;
+        return `<td class="td-center" title="Entered by hand">${dash}</td>`;
       }
       if (t.no_api) {
         return `<td class="td-center" title="This tracker type has no API to update from">${dash}</td>`;
@@ -400,7 +400,7 @@ function buildCell(
       const tip = [
         ok ? `Last successful API update: ${fmtStamp(ok)}` : 'The API has never returned data for this tracker',
         tried ? `Attempted: ${fmtStamp(tried)}` : '',
-        failing ? 'The API is failing right now — these numbers are not being refreshed by it' : '',
+        failing ? 'The API is failing, so these numbers aren’t being refreshed' : '',
       ].filter(Boolean).join('\n');
       if (!ok) return `<td class="td-center" title="${esc(tip)}">${dash}</td>`;
       const color = failing ? 'var(--amber)' : 'var(--text2)';
@@ -411,9 +411,9 @@ function buildCell(
       // A tracker Yata never scrapes has no "last scrape" to be stale — say
       // why in one word rather than showing a bare dash that reads as a fault.
       if (ss?.reason === 'retired')
-        return `<td class="td-center" title="This tracker has shut down — Yata no longer contacts it. Your history is kept." style="color:var(--text3);font-size:12px">Retired</td>`;
+        return `<td class="td-center" title="This tracker has shut down. Your history is kept." style="color:var(--text3);font-size:12px">Retired</td>`;
       if (ss?.reason === 'api_only' || ss?.reason === 'scrape_disabled' || ss?.reason === 'no_scrape_support')
-        return `<td class="td-center" title="This tracker is not scraped — stats come from its API" style="color:var(--text3);font-size:12px">API only</td>`;
+        return `<td class="td-center" title="Not scraped" style="color:var(--text3);font-size:12px">API only</td>`;
       if (!ss?.last_scrape_at) return `<td class="td-center">${dash}</td>`;
       return `<td class="td-mono td-center" title="${esc(fmtStamp(ss.last_scrape_at))}" style="color:var(--text2)">${esc(fmtDateTime(ss.last_scrape_at))}</td>`;
     }
@@ -423,7 +423,7 @@ function buildCell(
       const ss = scrapeStatus[t.id];
       if (!ss || !ss.supports_html_scrape) return `<td class="td-center">${dash}</td>`;
       if (ss.cookie_expired) {
-        const tip = 'Session cookie expired — re-copy your session cookie (Settings → Trackers)';
+        const tip = 'Session cookie expired. Copy it again in Settings → Trackers.';
         return `<td class="td-center" title="${esc(tip)}" style="color:var(--amber);font-size:12px">Cookie expired</td>`;
       }
       if (ss.last_error_kind) {
@@ -463,7 +463,7 @@ function buildExpanded(
     ? `<div class="card-disabled-msg" style="margin-bottom:10px">${offMessage(tracker, hasFields)}</div>`
     : !stats.ok
     ? `<div style="padding:6px 0 10px;display:flex;align-items:center;gap:10px">`
-    + `<span style="color:var(--red);font-size:13px">${esc(errLabel(stats.error_kind || stats.error || 'error'))}${hasFields ? ' — showing last known stats' : ''}</span>`
+    + `<span style="color:var(--red);font-size:13px">${esc(errLabel(stats.error_kind || stats.error || 'error'))}${hasFields ? '. Showing the last known stats.' : ''}</span>`
     + `<button class="btn btn-ghost btn-sm" data-focus-key="retry:${esc(tracker.id)}" data-focus-then="expand:${esc(tracker.id)}" data-click="refreshSingle" data-id="${esc(tracker.id)}">Retry</button></div>`
     : '';
 
@@ -512,7 +512,7 @@ function buildExpanded(
     infoList.push({
       l: 'Scrape Health',
       v: ss.cookie_expired
-        ? `Session cookie expired — ${n} consecutive failure${n > 1 ? 's' : ''} (re-copy it in Settings → Trackers)`
+        ? `Session cookie expired, ${n} consecutive failure${n > 1 ? 's' : ''}`
         : `${n} consecutive failure${n > 1 ? 's' : ''} (${errLabel(ss.last_error_kind)})`,
       warn: true,
     });
@@ -560,7 +560,7 @@ function buildExpanded(
     ? (() => {
         const src = stats.fields?.['last_login']?.source;
         const tip = src === 'manual'
-          ? 'You recorded this login — Yata never observes one'
+          ? 'You recorded this login'
           : src === 'scrape'
             ? "Read from the tracker's profile page"
             : "Reported by the tracker's API";
@@ -574,8 +574,8 @@ function buildExpanded(
   // Missing-credential scrape hints — setup states, muted (not errors)
   const scrapeSetupHint = (ss?.reason === 'no_cookie' || ss?.reason === 'no_username')
     ? `<div class="scrape-setup-hint">${esc(ss.reason === 'no_cookie'
-        ? 'Profile scraping off — add your session cookie (Settings → Trackers)'
-        : 'Profile scraping off — add your username (Settings → Trackers)')}</div>`
+        ? 'Profile scraping off: add your session cookie in Settings → Trackers'
+        : 'Profile scraping off: add your username in Settings → Trackers')}</div>`
     : '';
 
   // Perks for current group — icon-tooltip style matching grid view
@@ -634,7 +634,7 @@ function buildExpanded(
   if (loginRule) rulesRows.push(['Login Required', loginRule]);
   if (tracker.rule_note) rulesRows.push(['Details', tracker.rule_note]);
   const rulesHtml = rulesRows.length ? `<div style="margin-top:10px">
-      <div class="exp-section-title" title="Reference from the tracker's rules page — full details stay on the tracker">Rules</div>
+      <div class="exp-section-title" title="From the tracker's rules page">Rules</div>
       <div class="exp-stat-list">${rulesRows.map(([l, v]) => `<div class="exp-stat">
         <span class="exp-stat-label">${esc(l)}</span>
         <span class="exp-stat-value">${esc(v)}</span>

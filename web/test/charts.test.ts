@@ -184,7 +184,7 @@ test('a rate chart says what it measures, as History does not', async () => {
   answer({ series: [lineOf('buffer', 'GiB', d => 900 - 10 * d, 30)] as never });
   await openDetail(['buffer', 'buffer_rate']);
   assert.deepEqual($$('.detail-chart-sub').map(e => e.textContent), ['over 7 days']);
-  assert.match($('.detail-chart-sub').title, /7 days before it/);
+  assert.match($('.detail-chart-sub').title, /7 days before each point/);
   assert.deepEqual($$('.detail-chart-open').map(b => b.title), ['Open in History', 'Open in History, which goes day by day']);
 });
 
