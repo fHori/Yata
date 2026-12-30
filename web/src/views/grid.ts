@@ -1,7 +1,7 @@
 // views/grid.ts — tracker card grid view (reads merged stats fields)
-import type { AppSettings, GroupDef, Tracker, TrackerGroupMap, TrackerStatsResponse } from '../types';
+import type { AppSettings, GroupDef, GroupRequirements, HistoryPoint, Tracker, TrackerGroupMap, TrackerStatsResponse } from '../types';
 import { MANUAL_TYPE, usesAPIKey } from '../types';
-import { appSettings, COL_DEFS, fieldOf, numOf, scrapeStatus, strOf } from '../state';
+import { appSettings, COL_DEFS, fieldOf, historyData, numOf, scrapeStatus, strOf } from '../state';
 import { getSortedTrackers } from '../utils/sort';
 import type { SortDir } from '../types';
 import { eventGlobeSvg, unavailEyeSvg } from '../utils/icons';
@@ -17,6 +17,9 @@ import { localStore } from '../utils/storage';
 import { keepFocus } from '../utils/controls';
 import { hnrText, hnrView } from '../utils/hnr';
 import { filterTrackers, isOff, offMessage } from '../utils/filters';
+import { overviewLayout } from '../utils/layout';
+import { trackerSeries } from '../utils/history';
+import { renderSparkline } from '../components/sparkline';
 import { dashFilter, emptyMessage, renderFilterBar } from './filterBar';
 
 type ReorderFn = (srcId: string, dstId: string) => void;
@@ -163,6 +166,7 @@ export function renderGrid(
     return;
   }
 
+  if (overviewLayout()) grid.appendChild(rowHead());
   ordered.forEach(t => {
     const el = document.createElement('div');
     el.className = 'tracker-card';
@@ -348,6 +352,7 @@ export function renderCard(
   </div>`;
 
   let body: string;
+  const asRow = overviewLayout();
   const hasFields = !!stats && Object.keys(stats.fields ?? {}).length > 0;
 
   if (!hasFields && tracker.type === MANUAL_TYPE) {
@@ -504,7 +509,26 @@ export function renderCard(
     </div>`;
   }
 
-  keepFocus(() => { el.innerHTML = header + body; });
+  if (asRow) {
+    const open = openRows.has(tracker.id);
+    keepFocus(() => {
+      el.innerHTML = rowHtml(tracker, stats, settings, groupDefs, open, `${eventBeacon}${unreadFlags}${deadlineBadges}`)
+        + (open ? `<div class="ov-expand">
+          <div class="card-header-meta">
+            <a class="card-tracker-url" href="${esc(safeUrl(tracker.url))}" target="_blank" rel="noopener" data-focus-key="card-url:${esc(tracker.id)}" data-focus-then="ov-toggle:${esc(tracker.id)}" data-click="trackerLinkOpened" data-id="${esc(tracker.id)}" data-stop>${esc(tracker.url)}</a>
+            ${memberBadge}
+            ${tracker.profile_url ? `<a class="card-profile-link" href="${esc(safeUrl(tracker.profile_url))}" target="_blank" rel="noopener noreferrer" data-focus-key="card-profile:${esc(tracker.id)}" data-focus-then="ov-toggle:${esc(tracker.id)}" data-click="trackerLinkOpened" data-id="${esc(tracker.id)}" data-stop>Open profile&nbsp;&#8599;</a>` : ''}
+          </div>${body}</div>` : '');
+    });
+    el.querySelector<HTMLElement>('.ov-row')!.onclick = e => {
+      if ((e.target as HTMLElement).closest('a, button:not(.ov-toggle), .drag-handle')) return;
+      if (open) openRows.delete(tracker.id); else openRows.add(tracker.id);
+      renderCard(tracker, stats, settings, groupDefs);
+    };
+    drawRowSpark(tracker.id, historyData);
+  } else {
+    keepFocus(() => { el.innerHTML = header + body; });
+  }
   // Card listeners survive the innerHTML swap; only the handle is new. Re-attaching them stacked up.
   wireDragHandle(el);
   // Per-card expand for the collapsed extras. Local to the card and not
@@ -514,6 +538,92 @@ export function renderCard(
     const wrap = toggle.closest<HTMLElement>('.card-extra');
     if (wrap) wrap.dataset['open'] = wrap.dataset['open'] === '1' ? '0' : '1';
   });
+}
+
+// ── Rows, for themes with the overview layout ───────────────────────────────
+// A tracker is one line that opens into the rest of its card.
+
+const openRows = new Set<string>();
+
+const ROW_COLS: { sort: string; label: string; cls?: string }[] = [
+  { sort: 'name', label: 'Tracker', cls: 'ov-c-name' },
+  { sort: 'uploaded', label: 'Uploaded' },
+  { sort: 'downloaded', label: 'Downloaded' },
+  { sort: 'ratio', label: 'Ratio' },
+  { sort: 'buffer', label: 'Buffer' },
+  { sort: 'seeding', label: 'Seeding' },
+  { sort: 'hit_and_runs', label: 'H&Rs' },
+  { sort: '', label: 'Buffer, 7d', cls: 'ov-c-spark' },
+  { sort: '', label: 'Next rank', cls: 'ov-c-next' },
+];
+
+/** The column names; one that sorts goes up, down, then back to the user's order. */
+function rowHead(): HTMLElement {
+  const head = document.createElement('div');
+  head.className = 'ov-head';
+  head.innerHTML = '<span></span>' + ROW_COLS.map(c => {
+    const on = !!c.sort && gridUI.sort === c.sort;
+    return `<span class="${c.cls ?? ''}">${c.sort
+      ? `<button type="button" data-sort="${c.sort}" data-focus-key="ov-sort:${c.sort}"${on ? ' class="active"' : ''}>${esc(c.label)}${on ? (gridUI.dir === 'asc' ? ' ↑' : ' ↓') : ''}</button>`
+      : esc(c.label)}</span>`;
+  }).join('') + '<span></span>';
+  head.onclick = e => {
+    const col = (e.target as HTMLElement).closest<HTMLElement>('[data-sort]')?.dataset['sort'];
+    if (!col) return;
+    // Names start at A, figures at the highest.
+    const first: SortDir = col === 'name' ? 'asc' : 'desc';
+    if (gridUI.sort !== col) { gridUI.sort = col; gridUI.dir = first; }
+    else if (gridUI.dir === first) gridUI.dir = first === 'asc' ? 'desc' : 'asc';
+    else { gridUI.sort = ''; gridUI.dir = 'asc'; }
+    saveGridUI();
+    rerender();
+  };
+  return head;
+}
+
+function rowHtml(
+  t: Tracker, stats: TrackerStatsResponse | undefined, settings: AppSettings,
+  groupDefs: TrackerGroupMap | undefined, open: boolean, flags: string,
+): string {
+  const rank = strOf(stats, 'group');
+  const ratio = parseRatio(strOf(stats, 'ratio'));
+  const required = parseRatio(strOf(stats, 'required_ratio'));
+  const hnr = hnrView(stats, settings);
+  const hasFields = Object.keys(stats?.fields ?? {}).length > 0;
+  const num = (label: string, value: string, cls = '') => `<span class="ov-num ${cls}" data-label="${esc(label)}">${value}</span>`;
+  const size = (key: string) => esc(displaySize(strOf(stats, key)) || '—');
+  const n = t.target_group ? nextRank(t, stats, groupDefs) : null;
+  const eta = !n ? '' : n.ready ? 'Eligible now'
+    : settings.show_target_etas !== false && n.days > 0 ? `≈ ${fmtEtaDays(n.days)}${n.more ? '+' : ''}` : `${Math.floor(n.pct)}%`;
+  const next = !hasFields ? `<span class="ov-muted">${isOff(t) ? '' : stats && !stats.ok ? esc(errLabel(stats.error_kind || stats.error || 'error')) : 'No stats yet'}</span>`
+    : n ? `<span class="ov-next-line" title="${esc(n.blocker)}"><span class="ov-next-name">${esc(t.target_group ?? '')}</span><span>${esc(eta)}</span></span>
+      <span class="ov-bar"><span style="width:${n.pct.toFixed(1)}%"></span></span>` : '<span class="ov-muted">—</span>';
+  const name = esc(fmtTrackerName(t.name, t.abbr ?? '', settings.tracker_name_mode));
+  return `<div class="ov-row">
+    <span class="ov-lead"><span class="drag-handle"><svg width="8" height="14" viewBox="0 0 8 14" fill="currentColor"><circle cx="2" cy="2" r="1.2"/><circle cx="6" cy="2" r="1.2"/><circle cx="2" cy="7" r="1.2"/><circle cx="6" cy="7" r="1.2"/><circle cx="2" cy="12" r="1.2"/><circle cx="6" cy="12" r="1.2"/></svg></span>${makeSdot(t, stats)}</span>
+    <span class="ov-c-name">
+      <span class="ov-name-line">${settings.show_favicons && t.url ? `<img class="tracker-favicon" src="${getFaviconUrl(t.url)}" alt="" data-error="hide" width="14" height="14">` : ''}<button type="button" class="tracker-name-link" title="Open tracker detail" data-focus-key="card-name:${esc(t.id)}" data-click="openTrackerDetail" data-id="${esc(t.id)}" data-stop>${name}</button>${t.type === 'test' ? '<span class="mock-badge">TEST</span>' : ''}${flags}</span>
+      ${rank ? `<span class="ov-rank">${esc(rank)}</span>` : ''}
+    </span>
+    ${num('Uploaded', size('uploaded'))}
+    ${num('Downloaded', size('downloaded'))}
+    ${num('Ratio', fmtRatio(ratio), ratioColorFor(ratio, required > 0 ? required : t.min_ratio))}
+    ${num('Buffer', size('buffer'))}
+    ${num('Seeding', numOf(stats, 'seeding')?.toLocaleString() ?? '—')}
+    ${num('H&Rs', hnr.total === null ? '—' : esc(hnrText(hnr)), hnr.color)}
+    <span class="ov-c-spark" id="ov-spark-${esc(t.id)}"></span>
+    <span class="ov-c-next">${next}</span>
+    <button type="button" class="ov-toggle" aria-expanded="${open}" aria-label="${open ? 'Close' : 'Open'} ${name}" data-focus-key="ov-toggle:${esc(t.id)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+  </div>`;
+}
+
+function drawRowSpark(id: string, points: HistoryPoint[]): void {
+  if (document.getElementById(`ov-spark-${id}`)) renderSparkline(`ov-spark-${id}`, trackerSeries(points, id, 'buffer'), '--accent');
+}
+
+/** Every row's sparkline, once the history they are drawn from is in. */
+export function drawRowSparks(points: HistoryPoint[]): void {
+  document.querySelectorAll<HTMLElement>('#tracker-grid .tracker-card').forEach(c => drawRowSpark(c.id.slice('card-'.length), points));
 }
 
 /**
@@ -946,6 +1056,85 @@ export const renderTargetRow = (r: TgtRow, settings: AppSettings = appSettings, 
 </div>`;
 };
 
+/** When a target group is reached, from its base rows and any_of alternatives.
+ *  days is 0 when nothing can be projected; more says some of it can't be. */
+function promotion(
+  rows: TgtRow[], anyOf: GroupRequirements[], tracker: Tracker, stats: TrackerStatsResponse | undefined,
+): { ready: boolean; days: number; more: boolean } {
+  let maxEta = 0;
+  let unmetUnprojectable = false;
+  let anyUnmet = false;
+  for (const r of rows) {
+    if (r.unavailable) {
+      // Untrackable requirement — many trackers omit zero-valued stats
+      // entirely, so the only safe assumption is zero: it counts as UNMET
+      // (blocks "Eligible now") but can never be projected.
+      anyUnmet = true;
+      unmetUnprojectable = true;
+      continue;
+    }
+    if (r.pct >= 100) continue; // met
+    anyUnmet = true;
+    if (r.etaDays != null && r.etaDays > 0) maxEta = Math.max(maxEta, r.etaDays);
+    else unmetUnprojectable = true; // unmet but no projectable eta (e.g. ratio)
+  }
+  // Alternatives: eligible only when ONE is fully met; otherwise the
+  // CLOSEST alternative (smallest projected eta) extends the headline.
+  let altMet = anyOf.length === 0;
+  let bestAltEta = Infinity;
+  let bestAltUnprojectable = false;
+  for (const req of anyOf) {
+    // Untrackable rows stay in: they carry pct 0 and no eta, so an
+    // alternative containing one reads as unmet-and-unprojectable —
+    // assume-zero, same as the base rows above.
+    const aRows = targetRowsFor(groupRequirementsToTargets(req), stats, tracker.min_ratio, true);
+    const unmet = aRows.filter(r => r.pct < 100);
+    if (aRows.length && !unmet.length) { altMet = true; break; }
+    let eta = 0, unproj = !aRows.length;
+    for (const r of unmet) {
+      if (r.etaDays != null && r.etaDays > 0) eta = Math.max(eta, r.etaDays);
+      else unproj = true;
+    }
+    const key = eta > 0 ? eta : Infinity;
+    if (key < bestAltEta || (bestAltEta === Infinity && !unproj)) {
+      bestAltEta = key;
+      bestAltUnprojectable = unproj;
+    }
+  }
+  if (!anyUnmet && altMet) return { ready: true, days: 0, more: false };
+  if (!altMet) {
+    if (bestAltEta !== Infinity) maxEta = Math.max(maxEta, bestAltEta);
+    else unmetUnprojectable = true; // no alternative can be projected
+    if (bestAltUnprojectable) unmetUnprojectable = true;
+  }
+  return { ready: false, days: maxEta, more: unmetUnprojectable };
+}
+
+/** A tracker's target group in one line: when it is reached, and the
+ *  requirement furthest from being met. Null when it asks for nothing. */
+export function nextRank(
+  tracker: Tracker, stats: TrackerStatsResponse | undefined, groupDefs: TrackerGroupMap | undefined,
+): { ready: boolean; days: number; more: boolean; pct: number; blocker: string } | null {
+  const def = groupDefs && tracker.target_group ? findGroupDef(groupDefs, tracker.def_key, tracker.target_group) : undefined;
+  const rows = [
+    ...targetRowsFor(tracker.targets ?? {}, stats, tracker.min_ratio, false, tracker.target_deadlines ?? {}),
+    ...countRowsFor(def, stats),
+  ];
+  if (!rows.length) return null;
+  const anyOf = def?.requirements?.any_of ?? [];
+  const p = promotion(rows, anyOf, tracker, stats);
+  // The alternative nearest to done speaks for the "one of" part.
+  // A figure the tracker doesn't report says nothing about how far along you are.
+  const low = (list: TgtRow[]) => {
+    const known = list.filter(r => !r.unavailable);
+    return (known.length ? known : list).reduce((a, b) => b.pct < a.pct ? b : a);
+  };
+  const alts = anyOf.map(req => targetRowsFor(groupRequirementsToTargets(req), stats, tracker.min_ratio, true))
+    .filter(a => a.length).map(low);
+  const worst = low(alts.length ? [...rows, alts.reduce((a, b) => b.pct > a.pct ? b : a)] : rows);
+  return { ...p, pct: p.ready ? 100 : worst.pct, blocker: p.ready ? '' : `${worst.label} ${worst.unavailable ? 'not reported' : worst.cur} / ${worst.tgt}` };
+}
+
 /** Build the progress-bar targets section (shared by grid cards and table).
  *  mode drives goal pacing's two independent Display toggles: 'chip'
  *  (default — cards/table) shows the compact on-track/behind chip after the
@@ -1007,54 +1196,10 @@ export function buildTargets(
   // "Eligible now" requires the base AND at least one fully-met alternative.
   const promoEtaHtml = (() => {
     if (!tracker.target_group || appSettings.show_target_etas === false || !rows.length) return '';
-    let maxEta = 0;
-    let unmetUnprojectable = false;
-    let anyUnmet = false;
-    for (const r of rows) {
-      if (r.unavailable) {
-        // Untrackable requirement — many trackers omit zero-valued stats
-        // entirely, so the only safe assumption is zero: it counts as UNMET
-        // (blocks "Eligible now") but can never be projected.
-        anyUnmet = true;
-        unmetUnprojectable = true;
-        continue;
-      }
-      if (r.pct >= 100) continue; // met
-      anyUnmet = true;
-      if (r.etaDays != null && r.etaDays > 0) maxEta = Math.max(maxEta, r.etaDays);
-      else unmetUnprojectable = true; // unmet but no projectable eta (e.g. ratio)
-    }
-    // Alternatives: eligible only when ONE is fully met; otherwise the
-    // CLOSEST alternative (smallest projected eta) extends the headline.
-    let altMet = anyOf.length === 0;
-    let bestAltEta = Infinity;
-    let bestAltUnprojectable = false;
-    for (const req of anyOf) {
-      // Untrackable rows stay in: they carry pct 0 and no eta, so an
-      // alternative containing one reads as unmet-and-unprojectable —
-      // assume-zero, same as the base rows above.
-      const aRows = targetRowsFor(groupRequirementsToTargets(req), stats, tracker.min_ratio, true);
-      const unmet = aRows.filter(r => r.pct < 100);
-      if (aRows.length && !unmet.length) { altMet = true; break; }
-      let eta = 0, unproj = !aRows.length;
-      for (const r of unmet) {
-        if (r.etaDays != null && r.etaDays > 0) eta = Math.max(eta, r.etaDays);
-        else unproj = true;
-      }
-      const key = eta > 0 ? eta : Infinity;
-      if (key < bestAltEta || (bestAltEta === Infinity && !unproj)) {
-        bestAltEta = key;
-        bestAltUnprojectable = unproj;
-      }
-    }
-    if (!anyUnmet && altMet) return `<span class="targets-eta targets-eta--ready">Eligible now</span>`;
-    if (!altMet) {
-      if (bestAltEta !== Infinity) maxEta = Math.max(maxEta, bestAltEta);
-      else unmetUnprojectable = true; // no alternative can be projected
-      if (bestAltUnprojectable) unmetUnprojectable = true;
-    }
-    if (maxEta <= 0) return ''; // nothing projectable → no useful headline
-    return `<span class="targets-eta">≈ ${esc(fmtEtaDays(maxEta))}${unmetUnprojectable ? '+' : ''}</span>`;
+    const p = promotion(rows, anyOf, tracker, stats);
+    if (p.ready) return `<span class="targets-eta targets-eta--ready">Eligible now</span>`;
+    if (p.days <= 0) return ''; // nothing projectable → no useful headline
+    return `<span class="targets-eta">≈ ${esc(fmtEtaDays(p.days))}${p.more ? '+' : ''}</span>`;
   })();
 
   const emptyHint = (() => {

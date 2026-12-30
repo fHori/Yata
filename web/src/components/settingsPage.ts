@@ -667,6 +667,10 @@ export function openSettingsPage(settings: AppSettings, deps: SettingsDeps) {
     r.onchange = renderThemePreview;
   });
 
+  document.querySelectorAll<HTMLInputElement>('input[name="s-layout"]').forEach(r => {
+    r.checked = r.value === (settings.layout ?? '');
+  });
+
   // Size units: the preview's "8.24 TB" becomes "8.24 TiB" as you switch.
   const sizeUnits = settings.size_units === 'binary' ? 'binary' : 'reported';
   document.querySelectorAll<HTMLInputElement>('input[name="s-size-units"]').forEach(r => {
@@ -796,6 +800,7 @@ function readSettingsForm(): Partial<AppSettings> {
     update_check_auto:     (document.getElementById('s-update-auto') as HTMLInputElement | null)?.checked ?? false,
     trust_proxy_headers:   (document.getElementById('s-trust-proxy') as HTMLInputElement | null)?.checked ?? false,
     duration_format:       (document.querySelector<HTMLInputElement>('input[name="s-duration-format"]:checked')?.value ?? 'ym'),
+    layout:                document.querySelector<HTMLInputElement>('input[name="s-layout"]:checked')?.value ?? '',
     size_units:            (document.querySelector<HTMLInputElement>('input[name="s-size-units"]:checked')?.value ?? 'reported'),
     api_only_mode:         isOn('s-api-only-track', false),
     theme:                 _selectedThemeId === 'default' ? '' : _selectedThemeId,

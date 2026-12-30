@@ -246,6 +246,7 @@ type TrackerView struct {
 // Settings holds application-level configuration.
 type Settings struct {
 	Theme           string `json:"theme"`             // theme id; "" = default
+	Layout          string `json:"layout"`            // "" = cards | "overview"
 	TrackerNameMode string `json:"tracker_name_mode"` // "name" | "both" | "abbr"
 	GroupNameStyle  string `json:"group_name_style"`  // "plain" | "styled"
 	UsernameStyle   string `json:"username_style"`    // "plain" | "group"

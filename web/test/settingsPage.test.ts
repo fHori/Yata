@@ -231,3 +231,15 @@ test('a theme is picked by clicking it, and Save sends it', async () => {
   await save();
   assert.equal(patches().at(-1)?.theme, 'paper');
 });
+
+test('a layout is picked by its button, and Save sends it', async () => {
+  open({ layout: '' });
+  const pick = (v: string) => page.document.querySelector<HTMLInputElement>(`input[name="s-layout"][value="${v}"]`)!;
+  assert.equal(pick('').checked, true);
+  pick('').checked = false; // a browser does this itself
+  pick('overview').checked = true;
+  await save();
+  assert.equal(patches().at(-1)?.layout, 'overview');
+  open({ layout: 'overview' });
+  assert.equal(pick('overview').checked, true);
+});

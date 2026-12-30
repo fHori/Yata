@@ -58,7 +58,7 @@ export let trackers: Tracker[] = [];
 export let statsCache: StatsMap = {};
 export let historyData: HistoryPoint[] = [];
 export let appSettings: AppSettings = {
-  theme: '', tracker_name_mode: '', group_name_style: '', username_style: '',
+  theme: '', layout: '', tracker_name_mode: '', group_name_style: '', username_style: '',
   private_mode: false, show_favicons: false, show_stat_sources: false,
   show_pathway_etas: true, show_trend_estimates: true, show_target_etas: true,
   show_rate_hovers: true, show_unread_mail: true, show_unread_notifications: true,

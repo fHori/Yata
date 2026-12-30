@@ -31,10 +31,12 @@ import * as alertsTab from './components/alertsTab';
 import * as tokensTab from './components/tokensTab';
 import * as panel from './components/trackerPanel';
 import * as settingsPage from './components/settingsPage';
+import { loadOverview, renderOverview, wireOverview } from './views/overview';
+import { applyLayout } from './utils/layout';
 import * as detail from './views/detail';
 import * as historyView from './views/history';
 import * as tableView from './views/table';
-import { initPathways, refreshPinned } from './views/pathways';
+import { initPathways, redrawPathways, refreshPinned } from './views/pathways';
 import { go, NEW_TRACKER, startNav } from './utils/nav';
 import type { Route } from './utils/nav';
 import { sessionStore } from './utils/storage';
@@ -281,6 +283,7 @@ async function loadSettings(): Promise<boolean> {
     settingsShown = turn;
     state.setAppSettingsAsOf(changes, data);
     applyPrivateMode(data.private_mode ?? false);
+    applyLayout(data.layout);
     api.applyTheme(data.theme ?? '');
     updateScrapeAlert();
   }
@@ -404,7 +407,7 @@ async function loadScrapeStatus() {
     // views have to redraw here as well.
     renderGridFull();
     renderTable();
-    renderAggCards(state.trackers, state.statsCache, state.historyData);
+    renderTotals();
   }
 }
 
@@ -472,6 +475,12 @@ function handleReorder(srcId: string, dstId: string) {
   state.saveOrder(next.map(t => t.id));
   renderGridFull();
   renderTable();
+}
+
+/** The totals, and in the overview layout what they drive. */
+function renderTotals() {
+  renderAggCards(state.trackers, state.statsCache, state.historyData);
+  renderOverview();
 }
 
 /** Render grid with current full state (settings + groupDefs) */
@@ -569,7 +578,7 @@ async function refreshAllStats(fetchNow = false): Promise<boolean> {
       renderTable();
       // An open Tracker Detail page re-renders with the fresh stats (no-op otherwise).
       detail.redrawDetail();
-      renderAggCards(state.trackers, state.statsCache, state.historyData);
+      renderTotals();
     }
   } else {
     // Yata unreachable — keep everything currently displayed, and keep the
@@ -626,7 +635,7 @@ async function refreshSingle(id: string) {
   if (t) drawCard(t);
   syncGridFilter();
   renderTable();
-  renderAggCards(state.trackers, state.statsCache, state.historyData);
+  renderTotals();
   // An open Tracker Detail page re-renders with the fresh stats (no-op otherwise).
   detail.redrawDetail();
 }
@@ -711,7 +720,8 @@ async function loadHistory() {
       }
     }
     state.setHistoryData(flat);
-    renderAggCards(state.trackers, state.statsCache, state.historyData);
+    renderTotals();
+    void loadOverview();
   }
 }
 
@@ -735,7 +745,7 @@ async function scrapeProfile(id: string, silent = false): Promise<void> {
     if (t) drawCard(t);
     syncGridFilter();
     renderTable();
-      renderAggCards(state.trackers, state.statsCache, state.historyData);
+      renderTotals();
     // An open Tracker Detail page re-renders with the fresh stats (no-op otherwise).
     detail.redrawDetail();
     if (!silent) toast(`${t?.name ?? 'Tracker'} profile scraped`, 'success');
@@ -867,7 +877,7 @@ function fillPage(entering: boolean) {
     else {
       renderGridFull();
       renderTable();
-      renderAggCards(state.trackers, state.statsCache, state.historyData);
+      renderTotals();
     }
   }
 }
@@ -1187,10 +1197,13 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Redraw sparklines and charts whenever a theme is applied: their colours are read when drawn
-  document.addEventListener('themechange', () => {
-    renderAggCards(state.trackers, state.statsCache, state.historyData);
-    historyView.redrawHistory();
-    detail.redrawDetail();
+  wireOverview();
+  const redrawCharts = () => { renderTotals(); historyView.redrawHistory(); detail.redrawDetail(); };
+  document.addEventListener('themechange', redrawCharts);
+  document.addEventListener('layoutchange', () => {
+    if (state.trackers.length) renderGridFull(); // none yet while the page opens
+    redrawPathways();
+    redrawCharts();
   });
 
   // Same on resize. A sparkline's viewBox is measured from its box at draw
@@ -1202,7 +1215,7 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(() => {
-      renderAggCards(state.trackers, state.statsCache, state.historyData);
+      renderTotals();
     }, 150);
   });
 
@@ -1304,7 +1317,7 @@ const editDeps = () => ({
   scrapeProfile: (id: string) => scrapeProfile(id),
   loadSettings, renderTable,
   renderGrid: () => renderGridFull(),
-  renderAggCards: () => renderAggCards(state.trackers, state.statsCache, state.historyData),
+  renderAggCards: () => renderTotals(),
 });
 
 // Edit/Add open the inline panel on the Settings → Trackers tab.

@@ -380,6 +380,7 @@ export interface TorrentClient {
 
 export interface AppSettings {
   theme: string;                    // theme id; "" or "default" = Colorful default
+  layout: '' | 'overview' | string; // page layout; "" = cards
   tracker_name_mode: 'name' | 'both' | 'abbr' | string;
   group_name_style: 'plain' | 'styled' | string;
   username_style: 'plain' | 'group' | string;

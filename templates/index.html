@@ -157,42 +157,42 @@
       </div>
 
       <div class="stat-cards-row" id="grid-agg-cards">
-        <div class="stat-card" style="--card-accent:var(--green)">
+        <div class="stat-card" data-metric="uploaded" style="--card-accent:var(--green)">
           <div class="sc-label">Total Uploaded</div>
           <div class="sc-value" id="g-agg-up">—</div>
           <span id="g-delta-up" class="agg-delta"></span>
           <div class="sc-sub">across all trackers</div>
           <div class="sc-spark" id="g-spark-up"></div>
         </div>
-        <div class="stat-card" style="--card-accent:var(--purple)">
+        <div class="stat-card" data-metric="downloaded" style="--card-accent:var(--purple)">
           <div class="sc-label">Total Downloaded</div>
           <div class="sc-value" id="g-agg-down">—</div>
           <span id="g-delta-down" class="agg-delta"></span>
           <div class="sc-sub">across all trackers</div>
           <div class="sc-spark" id="g-spark-down"></div>
         </div>
-        <div class="stat-card" style="--card-accent:var(--blue)">
+        <div class="stat-card" data-metric="buffer" style="--card-accent:var(--blue)">
           <div class="sc-label">Total Buffer</div>
           <div class="sc-value" id="g-agg-buf">—</div>
           <span id="g-delta-buf" class="agg-delta"></span>
           <div class="sc-sub">upload − download</div>
           <div class="sc-spark" id="g-spark-buf"></div>
         </div>
-        <div class="stat-card" style="--card-accent:var(--amber)">
+        <div class="stat-card" data-metric="ratio" style="--card-accent:var(--amber)">
           <div class="sc-label">Overall Ratio</div>
           <div class="sc-value" id="g-agg-ratio">—</div>
           <span id="g-delta-ratio" class="agg-delta"></span>
           <div class="sc-sub">total up ÷ total down</div>
           <div class="sc-spark" id="g-spark-ratio"></div>
         </div>
-        <div class="stat-card" style="--card-accent:var(--pink)">
+        <div class="stat-card" data-metric="avg_seed_time" style="--card-accent:var(--pink)">
           <div class="sc-label">Avg Seed Time</div>
           <div class="sc-value" id="g-agg-avg-seed" style="font-size:15px;line-height:1.5;margin-top:4px">—</div>
           <span id="g-delta-avg-seed" class="agg-delta"></span>
           <div class="sc-sub" id="g-agg-avg-seed-sub">weighted by seeds</div>
           <div class="sc-spark" id="g-spark-avg-seed"></div>
         </div>
-        <div class="stat-card" id="g-health-card" style="--card-accent:var(--green)">
+        <div class="stat-card" data-metric="uptime" id="g-health-card" style="--card-accent:var(--green)">
           <div class="sc-label" title="Trackers Yata could reach on its last contact — API failures, unreachable servers and expired session cookies all count as unreachable. Ratio and hit-and-run problems are stats quality, shown per tracker.">Connection Health</div>
           <div class="sc-health-row">
             <span class="sc-health-main" id="g-agg-health-num">—</span>
@@ -203,6 +203,8 @@
           <div class="sc-spark" id="g-spark-health"></div>
         </div>
       </div>
+      <!-- One chart and its lists, for the overview layout: views/overview.ts -->
+      <div id="overview"></div>
 
 
       <!-- Torrent client bars, drawn by components/qui.ts -->
@@ -661,6 +663,19 @@
                 <div class="theme-preview" aria-label="Theme element preview">
                   <div class="theme-preview-label">Preview</div>
                   <div class="theme-preview-card" id="theme-preview-card"></div>
+                </div>
+              </div>
+              <div class="set-section">
+                <div class="set-section-head"><h2 class="set-section-title">Layout</h2></div>
+                <div style="display:flex;gap:20px">
+                  <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+                    <input type="radio" name="s-layout" value="" style="accent-color:var(--accent)">
+                    <span style="font-size:13px;color:var(--text)">Cards</span>
+                  </label>
+                  <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+                    <input type="radio" name="s-layout" value="overview" style="accent-color:var(--accent)">
+                    <span style="font-size:13px;color:var(--text)">Overview</span>
+                  </label>
                 </div>
               </div>
               <div class="set-section">

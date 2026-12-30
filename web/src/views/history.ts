@@ -5,7 +5,7 @@ import * as api from '../api';
 import { exportChart, renderChart } from '../components/chart';
 import type { ChartBand, ChartEvent, ChartMilestone, ChartRefLine, ChartSeries } from '../components/chart';
 import {
-  deltaStats, fmtPointTime, fmtUnitValue, HISTORY_METRICS, HISTORY_RANGES,
+  deltaStats, fmtPointTime, fmtSignedDelta, fmtUnitValue, HISTORY_METRICS, HISTORY_RANGES,
   isSummableUnit, metricLabel, milestonesFor, portfolioSeries, recentRatePerDay,
   smoothSeries, targetRefLinesFor, toRateSeries, valueAt,
 } from '../utils/series';
@@ -17,10 +17,15 @@ import { isOff } from '../utils/filters';
 import { localStore } from '../utils/storage';
 import { groupChangeDirection } from '../utils/group';
 import { LastGood } from '../utils/freshness';
+import { keepFocus } from '../utils/controls';
+import { overviewLayout } from '../utils/layout';
 
 // Tracker line colors, assigned by position in the enabled-tracker list so a
 // tracker keeps its color across metric/range switches.
 const PALETTE = ['--accent', '--teal', '--green', '--amber', '--blue', '--pink', '--orange', '--purple', '--red'];
+
+/** Lines more than this are drawn alike in the overview layout. */
+const CROWD = 5;
 
 // ── Persisted UI state ───────────────────────────────────────────────────────
 
@@ -171,7 +176,7 @@ export function presetHistory(metric: string, trackerIds: string[], mode: 'value
 }
 
 export function redrawHistory(): void {
-  if (isActive() && lastResp) drawChart();
+  if (isActive() && (lastResp || overviewLayout())) { syncControls(); drawChart(); }
 }
 
 // ── Controls ─────────────────────────────────────────────────────────────────
@@ -215,6 +220,8 @@ function buildControls() {
   });
   wireMenu('hist-export-btn', 'hist-export-menu');
 
+  wireList();
+
   // Select all / none.
   document.getElementById('hist-sel-all')!.onclick = () => { ui.trackers = null; pins = []; saveUIState(); syncControls(); void refetch(); };
   document.getElementById('hist-sel-none')!.onclick = () => { ui.trackers = []; pins = []; saveUIState(); syncControls(); drawChart(); };
@@ -248,6 +255,13 @@ function selectedIds(): string[] {
 }
 
 function trackerColor(id: string): string {
+  // The overview layout tells a crowd of lines apart by the list beside them,
+  // which lights up the one pointed at, not by colour.
+  if (overviewLayout()) {
+    const n = selectedIds().length;
+    if (n === 1) return '--accent';
+    if (n > CROWD) return '--text3';
+  }
   const idx = allTrackers.findIndex(t => t.id === id);
   return PALETTE[(idx < 0 ? 0 : idx) % PALETTE.length];
 }
@@ -348,8 +362,7 @@ async function refetch() {
   const chartEl = document.getElementById('hist-chart');
   if (chartEl && !lastResp) {
     chartEl.innerHTML = '<div class="history-empty">Loading…</div>';
-    const out = document.getElementById('hist-readout');
-    if (out) out.innerHTML = '';
+    clearReadout();
   } else if (chartEl?.querySelector('.history-empty')) {
     // Back from None: this selection's chart is still here to show, so "No
     // trackers selected" doesn't stay up under lit buttons while it reloads.
@@ -527,17 +540,15 @@ function drawChart() {
   if (chartEl && none) {
     // Whatever the last load did, there is nothing to draw for no trackers.
     chartEl.innerHTML = `<div class="history-empty">${allTrackers.length
-      ? 'No trackers selected — pick one or more above, or hit “All”.'
+      ? overviewLayout() ? 'No trackers selected.' : 'No trackers selected — pick one or more above, or hit “All”.'
       : 'Nothing here yet: your history starts the day you add a tracker.'}</div>`;
-    const out = document.getElementById('hist-readout');
-    if (out) out.innerHTML = '';
+    clearReadout();
     return;
   }
   if (chartEl && !lastResp && seriesState.failed) {
     // Not "Loading…" for ever, and not the chart of another selection.
     chartEl.innerHTML = '<div class="history-empty">Couldn’t load the history. Change the selection, or come back to this view, to try again.</div>';
-    const out = document.getElementById('hist-readout');
-    if (out) out.innerHTML = '';
+    clearReadout();
     return;
   }
   if (!chartEl || !lastResp) return;
@@ -571,6 +582,7 @@ function drawChart() {
   }
   renderChart(chartEl, {
     series: [...drawn, ...ghosts],
+    ...(overviewLayout() ? { height: 460 } : {}),
     from: win.from,
     to,
     pins,
@@ -587,8 +599,80 @@ function drawChart() {
 
 // ── Readout panel ────────────────────────────────────────────────────────────
 
+/** No chart, so nothing to read off it. The overview layout's list stays: it is
+ *  where the trackers are chosen. */
+function clearReadout() {
+  if (overviewLayout()) { renderReadout(); return; }
+  const out = document.getElementById('hist-readout');
+  if (out) out.innerHTML = '';
+}
+
+/** The overview layout's list beside the chart: every tracker, where it stands
+ *  at the pointer (or now) and how it moved over the range or between the pins.
+ *  A line's sample shows or hides it; its name shows it alone, then all again. */
+function renderList(out: HTMLElement) {
+  if (!allTrackers.length) { out.innerHTML = ''; return; }
+  const sel = selectedIds();
+  const active = new Set(sel);
+  const byId = new Map(chartSeries().filter(s => s.points.length).map(s => [s.id, s]));
+  const span = lastResp && byId.size ? effectiveWindow().to - effectiveWindow().from : 0;
+  const per = ui.mode === 'rate' ? '/day' : '';
+  const both = pins.length === 2;
+  const at = hoverT ?? pins[0] ?? null;
+  const head = both ? `${fmtPointTime(pins[0], span)} → ${fmtPointTime(pins[1], span)}`
+    : at !== null ? fmtPointTime(at, span) : 'Latest';
+  const figures = (s: ChartSeries | undefined) => {
+    if (!s) return { value: '—', change: '', by: -Infinity };
+    const [first, last] = [s.points[0], s.points[s.points.length - 1]];
+    const d = both ? deltaStats(s.points, pins[0], pins[1]) : null;
+    const v = both ? d?.to ?? null : valueAt(s.points, at ?? last[0]);
+    const dv = both ? d?.dv ?? 0 : ui.mode === 'rate' || s.unit === 'percent' ? 0 : last[1] - first[1];
+    return { value: v == null ? '—' : fmtUnitValue(s.unit, v) + per, change: dv ? fmtSignedDelta(s.unit, dv) + per : '', by: last[1] };
+  };
+  const rows = allTrackers.map(t => ({ id: t.id, name: trackerLabel(t), on: active.has(t.id), color: trackerColor(t.id), ...figures(byId.get(t.id)) }))
+    .sort((a, b) => Number(b.on) - Number(a.on) || b.by - a.by);
+  const extra = byId.get(PORTFOLIO_ID);
+  const total = extra ? figures(extra) : null;
+  keepFocus(() => {
+    out.innerHTML = `<div class="hl-head"><span>${esc(head)}</span>
+        <button type="button" data-hl-all data-focus-key="hl-all">${active.size === allTrackers.length ? 'Hide all' : 'Show all'}</button></div>
+      ${total ? `<div class="hl-row is-total" data-hl-row="${PORTFOLIO_ID}"><span></span><span class="hl-name">Portfolio</span><span class="hl-value">${esc(total.value)}</span><span class="hl-change">${esc(total.change)}</span></div>` : ''}
+      ${rows.map(r => `<div class="hl-row${r.on ? '' : ' is-off'}" data-hl-row="${esc(r.id)}">
+        <button type="button" class="hl-swatch" data-hl-toggle="${esc(r.id)}" data-focus-key="hl-t:${esc(r.id)}" aria-pressed="${r.on}" aria-label="Show ${esc(r.name)}"><span class="history-chip-dot" style="background:var(${r.color})"></span></button>
+        <button type="button" class="hl-name" data-hl-solo="${esc(r.id)}" data-focus-key="hl-o:${esc(r.id)}" title="${r.on && sel.length === 1 ? 'Show all' : 'Show only this'}">${esc(r.name)}</button>
+        <span class="hl-value">${esc(r.value)}</span><span class="hl-change">${esc(r.change)}</span>
+      </div>`).join('')}`;
+  });
+}
+
+function wireList() {
+  const out = document.getElementById('hist-readout')!;
+  const pick = (ids: string[] | null) => { ui.trackers = ids; pins = []; hoverT = null; saveUIState(); syncControls(); void refetch(); };
+  out.addEventListener('click', e => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('button');
+    if (!b) return;
+    const only = b.dataset['hlSolo'], toggle = b.dataset['hlToggle'], sel = selectedIds();
+    if (toggle) toggleTracker(toggle);
+    else if (only) pick(sel.length === 1 && sel[0] === only ? null : [only]);
+    else if (b.hasAttribute('data-hl-all')) pick(sel.length === allTrackers.length ? [] : null);
+  });
+  // Pointing at a row, or tabbing to it, lights up its line.
+  const light = (e: Event) => {
+    const id = (e.target as HTMLElement).closest<HTMLElement>('[data-hl-row]')?.dataset['hlRow'];
+    const paths = [...document.querySelectorAll<SVGPathElement>('#hist-chart path[data-series]')];
+    const mine = (p: SVGPathElement) => p.dataset['series'] === id || p.dataset['series'] === `${id}:proj`;
+    const svg = document.querySelector('#hist-chart svg');
+    svg?.classList.toggle('is-lit', !!id && paths.some(mine));
+    paths.forEach(p => p.classList.toggle('is-lit', mine(p)));
+  };
+  out.addEventListener('mouseover', light);
+  out.addEventListener('focusin', light);
+  out.addEventListener('mouseleave', () => document.querySelectorAll('#hist-chart .is-lit').forEach(x => x.classList.remove('is-lit')));
+}
+
 function renderReadout() {
   const out = document.getElementById('hist-readout');
+  if (out && overviewLayout()) { renderList(out); return; }
   if (!out || !lastResp) return;
   const series = chartSeries().filter(s => s.points.length > 0);
   if (!series.length) { out.innerHTML = ''; return; }

@@ -14,6 +14,8 @@ import { isPinned, pinList, pinTitle, togglePin as togglePinShared } from '../ut
 import { getFaviconUrl } from '../utils/parse';
 import { displaySize } from '../utils/units';
 import { localStore } from '../utils/storage';
+import { keepFocus } from '../utils/controls';
+import { overviewLayout } from '../utils/layout';
 import type {
   PathwayClassEval, PathwayPath, PathwayPathsResponse, PathwayReqProgress,
   PathwaySource, PathwayStep, PathwayTarget, PinResult,
@@ -28,6 +30,7 @@ let source: PathwaySource | null = null;
 let selected = '';
 let lastResult: PathwayPathsResponse | null = null;
 let expandedSteps = new Set<string>(); // "pathIdx:stepIdx"
+let openPath = 0; // the overview layout's path on the right
 let pathsSeq = 0; // guards out-of-order responses when switching targets fast
 let listFilter: 'all' | 'met' | 'fav' =
   (localStore.get(FILTER_KEY) as 'all' | 'met' | 'fav') || 'all';
@@ -294,6 +297,7 @@ export async function initPathways(): Promise<boolean> {
   const saved = localStore.get(TARGET_KEY) ?? '';
   if (saved && targets.some(t => t.name === saved)) void selectTarget(saved);
   else if (comboInput()?.value) clearTarget(); // new definitions no longer have it
+  else renderPaths();
   return true;
 }
 
@@ -428,6 +432,7 @@ async function selectTarget(name: string) {
   const input = comboInput();
   if (input) input.value = name;
   expandedSteps = new Set();
+  openPath = 0;
 
   const body = document.getElementById('pw-body');
   if (!body) return;
@@ -474,6 +479,16 @@ function wireBody() {
       if (r) void togglePin(r.hops);
       return;
     }
+    const open = t.closest<HTMLElement>('[data-path-open]');
+    if (open) {
+      openPath = Number(open.dataset['pathOpen']);
+      rerender();
+      // On a phone the path is above the list.
+      document.querySelector('.pwo-detail-head')?.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    const target = t.closest<HTMLElement>('[data-pick-target]')?.dataset['pickTarget'];
+    if (target) { void selectTarget(target); return; }
     const chip = t.closest<HTMLElement>('[data-step-key]');
     if (!chip?.dataset['stepKey']) return;
     const key = chip.dataset['stepKey'];
@@ -487,15 +502,66 @@ function wireBody() {
   }
 }
 
+/** Shown until a target is chosen, as in the page's own markup. */
+const CHOOSE_TARGET = `<div class="pw-notice">
+  <p class="pw-notice-title">Which tracker would you like to join?</p>
+  <p class="pw-notice-sub">Choose it above to see the routes there from the trackers you have, and how far along each one you are.</p>
+</div>`;
+
 function renderPaths() {
   const body = document.getElementById('pw-body');
   if (!body) return;
-  if (!lastResult) { body.innerHTML = ''; return; }
+  if (!lastResult) { body.innerHTML = (overviewLayout() && renderPicks()) || CHOOSE_TARGET; return; }
   const paths = lastResult.paths ?? [];
-  body.innerHTML = paths.length
+  if (paths.length && overviewLayout()) keepFocus(() => { body.innerHTML = renderSplit(paths); });
+  else body.innerHTML = paths.length
     ? paths.map((p, i) => renderPathCard(p, i)).join('')
     : renderNoPath(lastResult);
   renderDisclosure(); // keep the footer explainer in sync with the rendered paths
+}
+
+/** The overview layout: every path in a list, the picked one in full beside it. */
+function renderSplit(paths: PathwayPath[]): string {
+  const idx = openPath < paths.length ? openPath : 0;
+  const p = paths[idx];
+  const isReady = (x: PathwayPath) => !x.start_disabled && x.total_eta_days === 0 && !x.has_unknown;
+  const eta = (x: PathwayPath) => showEtas() || isReady(x)
+    ? `<span class="pwo-eta${isReady(x) ? ' is-ready' : ''}"${titleAttr(pathEtaTitle(x))}>${pathEtaLabel(x)}</span>` : '';
+  const startName = (x: PathwayPath) => trackers.find(t => t.id === x.start_tracker_id)?.name || x.start_name;
+  const list = paths.map((x, i) => `<button type="button" class="pwo-item" data-path-open="${i}" data-focus-key="pwo:${i}" aria-pressed="${i === idx}">
+      <span class="pwo-from">${esc(startName(x))}</span>${eta(x)}
+      <span class="pwo-via">${x.steps.length > 1 ? `via ${x.steps.slice(0, -1).map(s => esc(s.to)).join(', ')}` : 'Direct'}</span>
+    </button>`).join('');
+  const hops = pathHops(p);
+  const pinned = isPinned(hops);
+  return `<div class="pwo">
+    <div class="pwo-list">${list}</div>
+    <section class="pwo-detail">
+      <div class="pwo-detail-head">
+        <h2>${esc(startName(p))} → ${esc(p.steps[p.steps.length - 1]?.to ?? '')}</h2>${eta(p)}
+        <button type="button" class="pw-pin-btn${pinned ? ' on' : ''}" data-pin-path="${idx}" data-focus-key="pwo-pin" title="${esc(pinTitle(hops))}"><i class="fas fa-thumbtack"></i></button>
+      </div>
+      <ol class="pwo-steps">
+        <li class="pwo-start">${esc(startName(p))}${p.start_disabled ? '<span class="pw-chip-disabled-tag">Disabled</span>' : ''}</li>
+        ${p.steps.map(s => `<li>${renderStepDetail(s)}</li>`).join('')}
+      </ol>
+    </section>
+  </div>`;
+}
+
+/** Before a target is chosen: the ones you could go for now, and your favourites. */
+function renderPicks(): string {
+  const open = targets.filter(t => !t.is_mine && !isHidden(t.name));
+  const block = (title: string, list: PathwayTarget[]) => list.length ? `<section class="ov-panel"><h2>${title}</h2>${
+    list.map(t => `<button type="button" class="ov-item" data-pick-target="${esc(t.name)}"><span class="ov-item-name">${esc(t.name)}</span></button>`).join('')}</section>` : '';
+  const blocks = block('Favourites', open.filter(t => isFav(t.name))) + block('Requirements met', open.filter(t => t.reqs_met && !isFav(t.name)));
+  return blocks ? `<div class="ov-panels">${blocks}</div>` : '';
+}
+
+/** Draws the page again after a theme brought in another layout. */
+export function redrawPathways(): void {
+  if (lastResult || !comboInput()?.value) renderPaths(); // else still loading, or failed
+  renderPinned();
 }
 
 /** Walk a path's requirement tree for an account-age requirement we couldn't

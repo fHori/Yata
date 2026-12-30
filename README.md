@@ -85,7 +85,7 @@ The daily cap takes the most restrictive non-zero value, and an operator's `disa
 
 ### Themes & display
 
-Thirteen built-in themes plus a live preview of every display option. Drop your own `.css` in `static/themes/` to add more — override only the variables you want.
+Two layouts and thirteen built-in themes, plus a live preview of every display option. Drop your own `.css` in `static/themes/` to add more — override only the variables you want.
 
 Sizes can be shown as each tracker labels them or relabelled to GiB/TiB throughout. That is a relabel only: tracker software computes 1024-based sizes whichever label it prints, so Yata reads GB and GiB as the same unit.
 

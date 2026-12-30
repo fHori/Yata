@@ -22,7 +22,7 @@ import { eventGlobeSvg } from '../utils/icons';
 import { getFaviconUrl, memberDur } from '../utils/parse';
 import { PACE_TITLE, paceTime } from '../utils/pace';
 import {
-  fmtSignedDelta, HISTORY_METRICS, metricLabel, metricUnit, recentRatePerDay, rollingRate, targetRefLinesFor,
+  fmtSignedDelta, fmtUnitValue, HISTORY_METRICS, metricLabel, metricUnit, recentRatePerDay, rollingRate, targetRefLinesFor,
 } from '../utils/series';
 import type { HistoryRangeKey } from '../utils/series';
 import type { ActiveEvent, HistorySeriesResponse, PathwayStep, RankStint, Tracker, TrackerStatsResponse } from '../types';
@@ -30,6 +30,8 @@ import { isPinned, pinTitle, togglePin } from '../utils/pins';
 import { back, go } from '../utils/nav';
 import { localStore } from '../utils/storage';
 import { dataStamp, LastGood } from '../utils/freshness';
+import { keepFocus } from '../utils/controls';
+import { overviewLayout } from '../utils/layout';
 
 // ── State (not persisted except the per-tracker chart picks) ────────────────
 
@@ -133,6 +135,37 @@ function chartMetrics(t: Tracker): string[] {
   return defaultMetrics(t);
 }
 
+/** The one chart the overview layout shows at a time. */
+let focused = '';
+
+/** The charts on the page: all of them, or in the overview layout the picked one. */
+function drawnMetrics(t: Tracker): string[] {
+  const all = chartMetrics(t);
+  if (!overviewLayout()) return all;
+  return [all.includes(focused) ? focused : all[0]];
+}
+
+/** The overview layout's row of stats above its chart: where each one stands and
+ *  how it moved over the range. Picking one charts it. */
+function chartTabs(t: Tracker): string {
+  const active = drawnMetrics(t)[0];
+  return `<div class="dt-tabs" role="group" aria-label="Chart">${chartMetrics(t).map(m => {
+    const field = RATE_OF[m] ?? m;
+    const s = lastResp?.series.find(x => x.tracker_id === t.id && x.field === field);
+    const unit = s?.unit ?? metricUnit(field);
+    const points = !s ? [] : RATE_OF[m] ? rollingRate(s.points, rateWindow()) : s.points;
+    const last = points[points.length - 1]?.[1];
+    const change = points.length > 1 && !RATE_OF[m] && unit !== 'percent' ? last - points[0][1] : 0;
+    const value = m === RANK_TIME ? String(statsCache[t.id]?.fields?.['group']?.value ?? '') || '—'
+      : last === undefined ? (RATE_OF[m] ? '' : strOf(statsCache[t.id], field)) || '—' : RATE_OF[m] ? fmtSignedDelta(unit, last) : fmtUnitValue(unit, last);
+    return `<button type="button" class="dt-tab" data-chart-tab="${m}" data-focus-key="dt:${m}" aria-pressed="${m === active}">
+      <span class="dt-tab-label">${esc(CHARTS.find(c => c.key === m)?.label ?? m)}</span>
+      <span class="dt-tab-value">${esc(value)}</span>
+      <span class="dt-tab-delta">${change && deltas ? esc(fmtSignedDelta(unit, change)) : ''}</span>
+    </button>`;
+  }).join('')}</div>`;
+}
+
 // ── Entry / exit ────────────────────────────────────────────────────────────
 
 /** Shows a tracker's page. main.ts calls it for the page's address, after
@@ -205,6 +238,10 @@ async function loadData(): Promise<void> {
 }
 
 // ── Rendering ───────────────────────────────────────────────────────────────
+
+/** Said over the charts when a reload failed and the last good ones stay up. */
+const staleNote = (): string => seriesState.stale ? `<div class="detail-stale" style="font-size:12px;color:var(--amber);margin:0 0 8px">
+      Couldn't refresh the history; these charts are from ${esc(fmtStamp(Math.floor(seriesState.at / 1000)))}.</div>` : '';
 
 function render(): void {
   const root = document.getElementById('view-detail');
@@ -283,7 +320,7 @@ function render(): void {
     </div>
   </div>`;
 
-  const chartCards = chartMetrics(t).map(m => `
+  const chartCards = drawnMetrics(t).map(m => `
     <div class="detail-chart-card">
       <div class="detail-chart-head">
         <span>${esc(CHARTS.find(c => c.key === m)?.label ?? m)}${RATE_OF[m]
@@ -294,14 +331,31 @@ function render(): void {
       <div class="detail-chart" id="dchart-${m}"></div>
     </div>`).join('');
 
-  root.innerHTML = `${header}
+  const col = (id: string) => `<div class="detail-col" id="detail-${id}"></div>`;
+  if (overviewLayout()) {
+    root.innerHTML = `${header}
+      ${eventBanner}
+      <div class="dt-grid">
+        <div class="dt-main">
+          <div class="dt-chart">
+            ${chartTabs(t)}
+            <div class="detail-controls"><div class="history-ranges">${rangeChips}</div>${metricsMenu}</div>
+            ${staleNote()}
+            ${chartCards}
+          </div>
+          ${coachHtml(t, stats, groupDefs, appSettings)}
+          ${col('stats')}
+          ${col('timelines')}
+        </div>
+        <div class="dt-side">${col('targets')}${col('pathways')}</div>
+      </div>`;
+  } else root.innerHTML = `${header}
     ${eventBanner}
     <div class="detail-controls">
       <div class="history-ranges">${rangeChips}</div>
       ${metricsMenu}
     </div>
-    ${seriesState.stale ? `<div class="detail-stale" style="font-size:12px;color:var(--amber);margin:0 0 8px">
-      Couldn't refresh the history; these charts are from ${esc(fmtStamp(Math.floor(seriesState.at / 1000)))}.</div>` : ''}
+    ${staleNote()}
     <div class="detail-charts">${chartCards}</div>
     ${coachHtml(t, stats, groupDefs, appSettings)}
     <div class="detail-cols">
@@ -761,7 +815,7 @@ function fairShare(wants: number[], budget: number): number[] {
 function drawCharts(): void {
   const t = current();
   if (!t) return;
-  for (const m of chartMetrics(t)) {
+  for (const m of drawnMetrics(t)) {
     const el = document.getElementById(`dchart-${m}`);
     if (!el) continue;
     if (m === RANK_TIME && lastResp) {
@@ -806,7 +860,7 @@ function drawCharts(): void {
       });
     }
     renderChart(el as HTMLElement, {
-      series, from, to, height: 130, pins: [],
+      series, from, to, height: overviewLayout() ? 300 : 130, pins: [],
       refLines, integerTicks: unit === 'count', tooltip: true,
       // Uptime already shows an outage as its dip.
       bands: unit === 'percent' ? [] : outageBands(lastResp.outages, t.id, lastResp.range.to),
@@ -873,6 +927,10 @@ function wireControls(t: Tracker): void {
     };
   });
 
+  document.querySelectorAll<HTMLElement>('#view-detail [data-chart-tab]').forEach(btn => {
+    btn.onclick = () => { focused = btn.dataset['chartTab']!; keepFocus(render); drawCharts(); };
+  });
+
   // Changes (per-stat delta chips) toggle — persisted; re-renders the Stats
   // section only (the series data is already loaded).
   const deltasBtn = document.getElementById('detail-deltas-btn');
@@ -880,7 +938,7 @@ function wireControls(t: Tracker): void {
     deltas = !deltas;
     localStore.set(DELTAS_KEY, deltas ? '1' : '0');
     deltasBtn.classList.toggle('active', deltas);
-    renderStats(t);
+    if (overviewLayout()) { render(); drawCharts(); } else renderStats(t);
   };
 
   // Projection toggle — persisted; redraws the charts (no refetch needed).

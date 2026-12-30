@@ -107,6 +107,9 @@ export interface ChartOptions {
   // Floor the y-tick step at 1 — for whole-number metrics (uploads, seeding)
   // in value mode. Rate mode stays fractional (0.5 uploads/day is real).
   integerTicks?: boolean;
+  /** Fit the axis to the data instead of starting it at zero, for a large total
+   *  whose change is what matters. */
+  fit?: boolean;
   // Show a built-in hover tooltip (date + value per series). The History view
   // has its own readout panel, so it leaves this off; the mini-charts use it.
   tooltip?: boolean;
@@ -117,6 +120,7 @@ export interface ChartOptions {
 const M = { top: 12, right: 14, bottom: 24, left: 52 }; // plot margins
 
 const svgNS = 'http://www.w3.org/2000/svg';
+let gradSeq = 0; // ids are page-wide, and the detail page draws many charts
 
 function svgEl<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>): SVGElementTagNameMap[K] {
   const el = document.createElementNS(svgNS, tag);
@@ -174,10 +178,15 @@ export function renderChart(container: HTMLElement, opts: ChartOptions): void {
     yMin = Math.min(0, dMin);
     yMax = Math.max(0, dMax);
   }
+  if (opts.fit && dMax > dMin) { yMin = dMin; yMax = dMax; }
   if (yMin === yMax) { yMin -= 1; yMax += 1; }
   // Headroom so lines and target labels don't kiss the frame. The centred-flat
   // case already has room built in, so skip it there.
-  if (!(flat && !hasRef)) {
+  if (opts.fit && dMax > dMin) {
+    const pad = (yMax - yMin) * 0.08;
+    yMin -= pad;
+    yMax += pad;
+  } else if (!(flat && !hasRef)) {
     const pad = (yMax - yMin) * 0.08;
     if (yMax > 0 || hasRef) yMax += pad;
     if (yMin < 0) yMin -= pad;
@@ -259,6 +268,14 @@ export function renderChart(container: HTMLElement, opts: ChartOptions): void {
   // hover tooltips work — see drawAnnotations() near the end.
 
   // ── Series paths ──────────────────────────────────────────────────────────
+  const gradId = `hc-area-${++gradSeq}`;
+  if (interactive.length === 1) {
+    const grad = svgEl('linearGradient', { id: gradId, x1: 0, y1: 0, x2: 0, y2: 1 });
+    const c = resolveColor(interactive[0].color);
+    grad.appendChild(svgEl('stop', { offset: 0, 'stop-color': c, 'stop-opacity': 0.14 }));
+    grad.appendChild(svgEl('stop', { offset: 1, 'stop-color': c, 'stop-opacity': 0 }));
+    svg.appendChild(grad);
+  }
   for (const s of drawable) {
     const c = resolveColor(s.color);
     // Contiguous runs — one when gapSec is unset (the usual case), several when
@@ -277,8 +294,17 @@ export function renderChart(container: HTMLElement, opts: ChartOptions): void {
         continue;
       }
       const d = run.map(([t, v], i) => `${i === 0 ? 'M' : 'L'}${x(t).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+      // A fill under a line that has the chart to itself. Invisible unless the
+      // theme gives .hc-area an opacity.
+      if (interactive.length === 1 && !s.ghost) {
+        const base = y(Math.max(yMin, Math.min(0, yMax))).toFixed(1);
+        svg.appendChild(svgEl('path', {
+          d: `${d} L${x(run[run.length - 1][0]).toFixed(1)},${base} L${x(run[0][0]).toFixed(1)},${base} Z`,
+          fill: `url(#${gradId})`, class: 'hc-area',
+        }));
+      }
       svg.appendChild(svgEl('path', {
-        d, fill: 'none', stroke: c, 'stroke-width': s.ghost ? 1.5 : 1.8,
+        d, fill: 'none', stroke: c, 'stroke-width': s.ghost ? 1.5 : 1.8, 'data-series': s.id,
         'stroke-linejoin': 'round', 'stroke-linecap': 'round',
         ...(s.ghost ? { 'stroke-dasharray': '5 4', opacity: 0.75 } : {}),
       }));
