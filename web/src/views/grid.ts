@@ -728,6 +728,9 @@ function buildMoreStatsBoxes(
   return grid + footer;
 }
 
+/** One thing to do, in the words around its amount. */
+export interface RankNeed { verb: string; amount: string; what?: string }
+
 export type TgtRow = {
   label: string; cur: string; tgt: string; pct: number; color: string;
   etaDays?: number;   // projected/exact days to reach this target (only when unmet + projectable)
@@ -738,6 +741,7 @@ export type TgtRow = {
   key?: string;        // canonical target key — drives the goal-pacing lookup below
   pacing?: Pacing;      // computed goal pacing, only when this row carries a deadline
   deadline?: string;    // the row's raw deadline (YYYY-MM-DD), for display
+  need?: RankNeed;      // what is left, when it isn't met: "Seed 154.00 GiB more"
 };
 
 /**
@@ -765,6 +769,12 @@ export function targetRowsFor(
   const hasData = !!stats && Object.keys(stats.fields ?? {}).length > 0;
   const push = (label: string, cur: string, tgt: string, pct: number, color: string, eta?: Partial<TgtRow>) =>
     rows.push({ label, cur, tgt, pct: Math.min(100, Math.max(0, pct)), color, ...eta });
+  /** Says what the row just added still needs. */
+  const need = (left: number, verb: string, amount: string, what?: string) => {
+    if (left > 0) rows[rows.length - 1].need = { verb, amount, ...(what ? { what } : {}) };
+  };
+  const whole = (n: number) => Math.ceil(n).toLocaleString();
+  const torrents = (n: number) => n === 1 ? 'more torrent' : 'more torrents';
   const miss = (label: string, tgt: string, color: string) => {
     if (hasData) push(label, '—', tgt, 0, color, { unavailable: true });
     else if (alwaysShow) push(label, '—', tgt, 0, color);
@@ -796,37 +806,48 @@ export function targetRowsFor(
   if (targets['uploaded']) {
     const cur = strOf(stats, 'uploaded');
     const curV = parseSize(cur), tgtV = parseSize(targets['uploaded']);
-    if (cur && curV !== null && tgtV && tgtV > 0) push('Uploaded', displaySize(cur), displaySize(targets['uploaded']), (curV / tgtV) * 100, 'green', { etaDays: rateEta(curV, tgtV, rates['uploaded']), ...pacingFor('uploaded', targets['uploaded']) });
-    else miss('Uploaded', displaySize(targets['uploaded']), 'green');
+    if (cur && curV !== null && tgtV && tgtV > 0) {
+      push('Uploaded', displaySize(cur), displaySize(targets['uploaded']), (curV / tgtV) * 100, 'green', { etaDays: rateEta(curV, tgtV, rates['uploaded']), ...pacingFor('uploaded', targets['uploaded']) });
+      need(tgtV - curV, 'Upload', fmtGib(tgtV - curV), 'more');
+    } else miss('Uploaded', displaySize(targets['uploaded']), 'green');
   }
   // Downloaded
   if (targets['downloaded']) {
     const cur = strOf(stats, 'downloaded');
     const curV = parseSize(cur), tgtV = parseSize(targets['downloaded']);
-    if (cur && curV !== null && tgtV && tgtV > 0) push('Downloaded', displaySize(cur), displaySize(targets['downloaded']), (curV / tgtV) * 100, 'purple', { etaDays: rateEta(curV, tgtV, rates['downloaded']), ...pacingFor('downloaded', targets['downloaded']) });
-    else miss('Downloaded', displaySize(targets['downloaded']), 'purple');
+    if (cur && curV !== null && tgtV && tgtV > 0) {
+      push('Downloaded', displaySize(cur), displaySize(targets['downloaded']), (curV / tgtV) * 100, 'purple', { etaDays: rateEta(curV, tgtV, rates['downloaded']), ...pacingFor('downloaded', targets['downloaded']) });
+      need(tgtV - curV, 'Download', fmtGib(tgtV - curV), 'more');
+    } else miss('Downloaded', displaySize(targets['downloaded']), 'purple');
   }
   // Ratio — no projection (can't sensibly project a ratio); pacingFor covers
   // the ratio_info needed-upload figure instead.
   if (targets['ratio']) {
     const curV = parseRatio(strOf(stats, 'ratio')), tgtV = parseFloat(targets['ratio']);
-    if (strOf(stats, 'ratio') && !isNaN(curV) && !isNaN(tgtV) && tgtV > 0) push('Ratio', fmtRatio(curV), fmtRatio(tgtV), (curV / tgtV) * 100, ratioColorFor(curV, minRatio), pacingFor('ratio', targets['ratio']));
-    else miss('Ratio', fmtRatio(parseFloat(targets['ratio'])), 'amber');
+    if (strOf(stats, 'ratio') && !isNaN(curV) && !isNaN(tgtV) && tgtV > 0) {
+      push('Ratio', fmtRatio(curV), fmtRatio(tgtV), (curV / tgtV) * 100, ratioColorFor(curV, minRatio), pacingFor('ratio', targets['ratio']));
+      const up = parseSize(strOf(stats, 'uploaded')), down = parseSize(strOf(stats, 'downloaded'));
+      if (up !== null && down) need(tgtV * down - up, 'Upload', fmtGib(tgtV * down - up), 'more for the ratio');
+    } else miss('Ratio', fmtRatio(parseFloat(targets['ratio'])), 'amber');
   }
   // Seed size
   if (targets['seed_size']) {
     const cur = strOf(stats, 'seed_size');
     const curV = parseSize(cur), tgtV = parseSize(targets['seed_size']);
-    if (cur && curV !== null && tgtV && tgtV > 0) push('Seed Size', displaySize(cur), displaySize(targets['seed_size']), (curV / tgtV) * 100, 'teal', { etaDays: rateEta(curV, tgtV, rates['seed_size']), ...pacingFor('seed_size', targets['seed_size']) });
-    else miss('Seed Size', displaySize(targets['seed_size']), 'teal');
+    if (cur && curV !== null && tgtV && tgtV > 0) {
+      push('Seed Size', displaySize(cur), displaySize(targets['seed_size']), (curV / tgtV) * 100, 'teal', { etaDays: rateEta(curV, tgtV, rates['seed_size']), ...pacingFor('seed_size', targets['seed_size']) });
+      need(tgtV - curV, 'Seed', fmtGib(tgtV - curV), 'more');
+    } else miss('Seed Size', displaySize(targets['seed_size']), 'teal');
   }
   // Total uploads (uploads_approved from merged fields)
   if (targets['total_uploads']) {
     const curStr = strOf(stats, 'uploads_approved');
     const curV = parseInt(curStr.replace(/,/g, ''), 10);
     const tgtV = parseInt(targets['total_uploads'].replace(/,/g, ''), 10);
-    if (curStr && !isNaN(curV) && !isNaN(tgtV) && tgtV > 0) push('Total Uploads', curStr, targets['total_uploads'], (curV / tgtV) * 100, 'orange', pacingFor('total_uploads', targets['total_uploads']));
-    else miss('Total Uploads', targets['total_uploads'], 'orange');
+    if (curStr && !isNaN(curV) && !isNaN(tgtV) && tgtV > 0) {
+      push('Total Uploads', curStr, targets['total_uploads'], (curV / tgtV) * 100, 'orange', pacingFor('total_uploads', targets['total_uploads']));
+      need(tgtV - curV, 'Upload', whole(tgtV - curV), torrents(tgtV - curV));
+    } else miss('Total Uploads', targets['total_uploads'], 'orange');
   }
   // Account age
   const joinDate = strOf(stats, 'join_date');
@@ -845,6 +866,7 @@ export function targetRowsFor(
       const remainDays = tgtDays - curDays;
       push('Account Age', memberDur(joinDate), tgtDLabel, (curDays / tgtDays) * 100, 'blue',
         remainDays > 0 ? { etaDays: remainDays, etaExact: true } : undefined);
+      need(remainDays, 'Wait', fmtEtaDays(remainDays));
     } else if (tgtDays > 0) {
       miss('Account Age', tgtDLabel, 'blue');
     }
@@ -858,6 +880,7 @@ export function targetRowsFor(
       const pct = (curV / tgtV) * 100;
       push('Avg Seed Time', fmtSeedTime(curV), fmtSeedTime(tgtV), estimated ? Math.min(99, pct) : pct, 'pink',
         { ...(estimated ? { estimated } : {}), ...(remainSec > 0 ? { etaDays: remainSec / 86400, etaApprox: true } : {}), ...pacingFor('avg_seed', targets['avg_seed']) });
+      need(remainSec, 'Keep seeding for', fmtEtaDays(remainSec / 86400));
     }
     else if (tgtV && tgtV > 0) miss('Avg Seed Time', fmtSeedTime(tgtV), 'pink');
   }
@@ -870,6 +893,7 @@ export function targetRowsFor(
       const remainDays = (tgtV - curV) / 86400, seeding = numOf(stats, 'seeding') ?? 0;
       push('Total Seed Time', show(curV), show(tgtV), (curV / tgtV) * 100, 'pink',
         { ...(remainDays > 0 && seeding > 0 ? { etaDays: remainDays / seeding, etaApprox: true } : {}), ...pacingFor('total_seedtime', targets['total_seedtime']) });
+      if (seeding > 0) need(remainDays, 'Keep seeding for', fmtEtaDays(remainDays / seeding));
     }
     else if (tgtV && tgtV > 0) miss('Total Seed Time', show(tgtV), 'pink');
   }
@@ -881,24 +905,30 @@ export function targetRowsFor(
     const curStr = strOf(stats, 'bonus_points');
     const curV = parseInt(curStr.replace(/,/g, ''), 10);
     const tgtV = parseInt(targets['bonus_points'].replace(/,/g, ''), 10);
-    if (curStr && !isNaN(curV) && !isNaN(tgtV) && tgtV > 0) push('Bonus Points', fmtBonusPoints(curStr), fmtBonusPoints(targets['bonus_points']), (curV / tgtV) * 100, 'orange', { etaDays: rateEta(curV, tgtV, rates['bonus_points']), ...pacingFor('bonus_points', targets['bonus_points']) });
-    else miss('Bonus Points', fmtBonusPoints(targets['bonus_points']) || targets['bonus_points'], 'orange');
+    if (curStr && !isNaN(curV) && !isNaN(tgtV) && tgtV > 0) {
+      push('Bonus Points', fmtBonusPoints(curStr), fmtBonusPoints(targets['bonus_points']), (curV / tgtV) * 100, 'orange', { etaDays: rateEta(curV, tgtV, rates['bonus_points']), ...pacingFor('bonus_points', targets['bonus_points']) });
+      need(tgtV - curV, 'Earn', whole(tgtV - curV), 'more bonus points');
+    } else miss('Bonus Points', fmtBonusPoints(targets['bonus_points']) || targets['bonus_points'], 'orange');
   }
   // Adoptions — Gazelle adoption program (count; no rate to project)
   if (targets['adoptions']) {
     const curStr = strOf(stats, 'adoptions');
     const curV = parseInt(curStr.replace(/,/g, ''), 10);
     const tgtV = parseInt(targets['adoptions'].replace(/,/g, ''), 10);
-    if (curStr && !isNaN(curV) && !isNaN(tgtV) && tgtV > 0) push('Adoptions', curStr, targets['adoptions'], (curV / tgtV) * 100, 'teal', pacingFor('adoptions', targets['adoptions']));
-    else miss('Adoptions', targets['adoptions'], 'teal');
+    if (curStr && !isNaN(curV) && !isNaN(tgtV) && tgtV > 0) {
+      push('Adoptions', curStr, targets['adoptions'], (curV / tgtV) * 100, 'teal', pacingFor('adoptions', targets['adoptions']));
+      need(tgtV - curV, 'Adopt', whole(tgtV - curV), torrents(tgtV - curV));
+    } else miss('Adoptions', targets['adoptions'], 'teal');
   }
   // Snatched — Gazelle
   if (targets['snatched']) {
     const curStr = strOf(stats, 'snatched');
     const curV = parseInt(curStr.replace(/,/g, ''), 10);
     const tgtV = parseInt(targets['snatched'].replace(/,/g, ''), 10);
-    if (curStr && !isNaN(curV) && !isNaN(tgtV) && tgtV > 0) push('Snatched', curStr, targets['snatched'], (curV / tgtV) * 100, 'amber', pacingFor('snatched', targets['snatched']));
-    else miss('Snatched', targets['snatched'], 'amber');
+    if (curStr && !isNaN(curV) && !isNaN(tgtV) && tgtV > 0) {
+      push('Snatched', curStr, targets['snatched'], (curV / tgtV) * 100, 'amber', pacingFor('snatched', targets['snatched']));
+      need(tgtV - curV, 'Snatch', whole(tgtV - curV), torrents(tgtV - curV));
+    } else miss('Snatched', targets['snatched'], 'amber');
   }
 
   // Any other key targets a merged stat field directly (set from the manual
@@ -917,6 +947,7 @@ export function targetRowsFor(
     }
     if (curStr && curV !== null && tgtV !== null && tgtV > 0) {
       push(label, displaySize(curStr), displaySize(tgt), (curV / tgtV) * 100, 'teal', { etaDays: rateEta(curV, tgtV, rates[key]), ...pacingFor(key, tgt) });
+      need(tgtV - curV, `${label}:`, /[a-z]/i.test(tgt) && parseSize(tgt) !== null ? fmtGib(tgtV - curV) : whole(tgtV - curV), 'more');
     } else {
       miss(label, displaySize(tgt), 'teal');
     }
@@ -1022,7 +1053,8 @@ export function countRowsFor(g: GroupDef | undefined, stats: TrackerStatsRespons
     const curStr = strOf(stats, mc.field);
     const curV = parseInt(curStr.replace(/,/g, ''), 10);
     if (curStr && !isNaN(curV)) {
-      rows.push({ label, cur: curStr, tgt: String(mc.count), pct: Math.min(100, Math.max(0, (curV / mc.count) * 100)), color: 'teal' });
+      rows.push({ label, cur: curStr, tgt: String(mc.count), pct: Math.min(100, Math.max(0, (curV / mc.count) * 100)), color: 'teal',
+        ...(curV < mc.count ? { need: { verb: `${label}:`, amount: (mc.count - curV).toLocaleString(), what: 'more' } } : {}) });
     } else {
       // Present-but-empty: show as untrackable when the tracker returns data
       // yet omits this field, otherwise a plain pending "—".
@@ -1114,7 +1146,7 @@ function promotion(
  *  requirement furthest from being met. Null when it asks for nothing. */
 export function nextRank(
   tracker: Tracker, stats: TrackerStatsResponse | undefined, groupDefs: TrackerGroupMap | undefined,
-): { ready: boolean; days: number; more: boolean; pct: number; blocker: string } | null {
+): { ready: boolean; days: number; more: boolean; pct: number; left: TgtRow[]; either: TgtRow[][]; blocker: string } | null {
   const def = groupDefs && tracker.target_group ? findGroupDef(groupDefs, tracker.def_key, tracker.target_group) : undefined;
   const rows = [
     ...targetRowsFor(tracker.targets ?? {}, stats, tracker.min_ratio, false, tracker.target_deadlines ?? {}),
@@ -1129,10 +1161,12 @@ export function nextRank(
     const known = list.filter(r => !r.unavailable);
     return (known.length ? known : list).reduce((a, b) => b.pct < a.pct ? b : a);
   };
-  const alts = anyOf.map(req => targetRowsFor(groupRequirementsToTargets(req), stats, tracker.min_ratio, true))
-    .filter(a => a.length).map(low);
+  const ways = anyOf.map(req => targetRowsFor(groupRequirementsToTargets(req), stats, tracker.min_ratio, true)).filter(a => a.length);
+  const alts = ways.map(low);
+  const unmet = (list: TgtRow[]) => list.filter(r => r.pct < 100);
+  const either = ways.some(w => !unmet(w).length) ? [] : ways.map(unmet);
   const worst = low(alts.length ? [...rows, alts.reduce((a, b) => b.pct > a.pct ? b : a)] : rows);
-  return { ...p, pct: p.ready ? 100 : worst.pct, blocker: p.ready ? '' : `${worst.label} ${worst.unavailable ? 'not reported' : worst.cur} / ${worst.tgt}` };
+  return { ...p, pct: p.ready ? 100 : worst.pct, left: unmet(rows), either, blocker: p.ready ? '' : `${worst.label} ${worst.unavailable ? 'not reported' : worst.cur} / ${worst.tgt}` };
 }
 
 /** Build the progress-bar targets section (shared by grid cards and table).

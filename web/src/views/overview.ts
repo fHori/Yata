@@ -18,6 +18,7 @@ import type { HistoryRangeKey } from '../utils/series';
 import { localStore } from '../utils/storage';
 import type { HistorySeriesResponse } from '../types';
 import { drawRowSparks, nextRank } from './grid';
+import type { TgtRow } from './grid';
 import { presetHistory } from './history';
 
 const METRIC_KEY = 'yata.overview.metric';
@@ -96,8 +97,8 @@ function build(root: HTMLElement): void {
     </section>
     <div class="ov-panels">
       <section class="ov-panel"><h2 id="ov-ranked-title"></h2><div id="ov-ranked"></div></section>
-      <section class="ov-panel"><h2>Next rank</h2><div id="ov-next"></div></section>
       <section class="ov-panel"><h2>Needs attention</h2><div id="ov-attention"></div></section>
+      <section class="ov-panel ov-panel-wide"><h2>Next ranks</h2><div id="ov-next"></div></section>
     </div>`;
   root.querySelectorAll<HTMLElement>('[data-ov-range]').forEach(b => {
     b.onclick = () => {
@@ -157,19 +158,37 @@ function rankedHtml(series: FieldSeries[], used: Tracker[]): string {
   }).join('');
 }
 
+/** What is left for a rank, in words: what takes work, then what only takes time. */
+export function planHtml(left: TgtRow[], either: TgtRow[][]): string {
+  const say = (r: TgtRow, first: boolean) => {
+    if (r.unavailable || !r.need) return `${esc(r.label)} <b>${esc(r.tgt)}</b>${r.unavailable ? ', not reported here' : ''}`;
+    const { verb, amount, what } = r.need;
+    // A verb goes on in small letters after the first; a stat's name stays as it is.
+    return `${esc(first || verb.endsWith(':') ? verb : verb[0].toLowerCase() + verb.slice(1))} <b>${esc(amount)}</b>${what ? ` ${esc(what)}` : ''}`;
+  };
+  const list = (rows: TgtRow[], first: boolean) => rows.map((r, i) => say(r, first && !i)).join(' and ');
+  const time = (r: TgtRow) => !!(r.etaExact || r.etaApprox);
+  const parts = [...left.filter(r => !time(r)), ...left.filter(time)].map(r => [r]);
+  return [
+    ...parts.map(p => list(p, true)),
+    ...(either.length ? [either.map((w, i) => list(w, !i)).join(', or ')] : []),
+  ].map(p => `<span class="ov-do">${p}</span>`).join('');
+}
+
 function nextHtml(used: Tracker[]): string {
   const order = (n: { ready: boolean; days: number; pct: number }) => n.ready ? -1 : n.days > 0 ? n.days : 1e6 - n.pct;
   const list = used.flatMap(t => {
     const n = t.target_group ? nextRank(t, statsCache[t.id], groupDefs) : null;
     return n ? [{ t, n }] : [];
-  }).sort((a, b) => order(a.n) - order(b.n)).slice(0, ROWS);
+  }).sort((a, b) => order(a.n) - order(b.n));
   if (!list.length) return empty('No target ranks set');
   const etas = appSettings.show_target_etas !== false;
-  return list.map(({ t, n }) => row(t,
-    n.ready ? '<span class="ov-ready">Eligible now</span>'
-      : etas && n.days > 0 ? `≈ ${esc(fmtEtaDays(n.days))}${n.more ? '+' : ''}` : `${Math.floor(n.pct)}%`,
-    n.pct / 100,
-    esc(t.target_group ?? '') + (n.blocker && !n.ready ? ` · ${esc(n.blocker)}` : ''))).join('');
+  return list.slice(0, ROWS).map(({ t, n }) => `<button type="button" class="ov-item ov-plan" data-click="openTrackerDetail" data-id="${esc(t.id)}">
+    <span class="ov-plan-who"><span class="ov-item-name">${label(t)}</span><span class="ov-item-sub">to ${esc(t.target_group ?? '')}</span></span>
+    <span class="ov-plan-do">${n.ready ? '<span class="ov-ready">Eligible now</span>' : planHtml(n.left, n.either)}</span>
+    <span class="ov-bar"><span style="width:${n.pct.toFixed(1)}%"></span></span>
+    <span class="ov-item-fig">${n.ready ? '' : etas && n.days > 0 ? `≈ ${esc(fmtEtaDays(n.days))}${n.more ? '+' : ''}` : `${Math.floor(n.pct)}%`}</span>
+  </button>`).join('') + (list.length > ROWS ? empty(`${list.length - ROWS} more`) : '');
 }
 
 /** What is wrong with a tracker or waiting on it, worst first. */
