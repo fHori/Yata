@@ -2594,6 +2594,11 @@ button.link-accent{background:none;border:0;padding:0;font:inherit;cursor:pointe
   .hc-grid { stroke: var(--border2); stroke-dasharray: 3 3; }
   .hc-axis { stroke: none; }
   .hc-area { opacity: 1; }
+  .hc-share { opacity: .3; pointer-events: none; }
+  .hc-event text, .hc-band-label, .hc-share-label { font-size: 12px; font-weight: 500; }
+  .hc-band-label, .hc-share-label { pointer-events: none; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+  .hc-band-label { fill: var(--red); }
+  .hc-share-label { fill: var(--text); text-anchor: end; font-weight: 600; }
   .history-chart-card, .detail-chart-card { padding: 20px; }
   .history-chip-dot { width: 18px; height: 2px; border-radius: 0; }
   .pw-disclosure { background: none; border-width: 1px 0 0; border-radius: 0; padding: 16px 0 0; }

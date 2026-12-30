@@ -4,14 +4,16 @@
 import * as api from '../api';
 import { renderChart } from '../components/chart';
 import { appSettings, fieldOf, groupDefs, historyData, numOf, scrapeStatus, statsCache, strOf, trackers } from '../state';
+import type { ChartBand, ChartEvent } from '../components/chart';
 import type { Tracker } from '../types';
 import { loginDue } from '../utils/account';
 import { isOff, trackerStatus } from '../utils/filters';
-import { errLabel, esc, fmtEtaDays, fmtTrackerName, parseRatio } from '../utils/format';
+import { groupChangeDirection } from '../utils/group';
+import { errLabel, esc, fmtEtaDays, fmtTrackerName, outageBands, parseRatio } from '../utils/format';
 import { hnrView } from '../utils/hnr';
 import { overviewLayout } from '../utils/layout';
 import { go } from '../utils/nav';
-import { OVERVIEW_METRICS, rankTrackers, totalSeries } from '../utils/overview';
+import { OVERVIEW_METRICS, rankTrackers, shareOf, totalSeries } from '../utils/overview';
 import type { FieldSeries } from '../utils/overview';
 import { fmtSignedDelta, fmtUnitValue, HISTORY_RANGES, metricUnit } from '../utils/series';
 import type { HistoryRangeKey } from '../utils/series';
@@ -32,9 +34,12 @@ let respRange = '';
 let failed = false;
 let loading = false;
 let seq = 0;
+/** The ranked tracker pointed at, whose share of the total is shaded. */
+let lit = '';
 
 const cards = () => document.querySelectorAll<HTMLElement>('#grid-agg-cards [data-metric]');
-const label = (t: Tracker) => esc(fmtTrackerName(t.name, t.abbr ?? '', appSettings.tracker_name_mode));
+const nameOf = (t: Tracker) => fmtTrackerName(t.name, t.abbr ?? '', appSettings.tracker_name_mode);
+const label = (t: Tracker) => esc(nameOf(t));
 
 /** Reads the history again: on a new range, and when the totals' own is read. */
 export async function loadOverview(): Promise<void> {
@@ -75,13 +80,17 @@ export function renderOverview(): void {
     b.classList.toggle('active', active);
     b.setAttribute('aria-pressed', String(active));
   });
-  const ids = new Set(used.map(t => t.id));
-  const series: FieldSeries[] = respRange === range ? (resp?.series ?? []).filter(s => ids.has(s.tracker_id)) : [];
+  const series = seriesOf(used);
   drawTotal(series, used);
   set('ov-ranked-title', OVERVIEW_METRICS[metric].list);
   set('ov-ranked', rankedHtml(series, used));
   set('ov-next', nextHtml(used));
   set('ov-attention', attentionHtml(used));
+}
+
+function seriesOf(used: Tracker[]): FieldSeries[] {
+  const ids = new Set(used.map(t => t.id));
+  return respRange === range ? (resp?.series ?? []).filter(s => ids.has(s.tracker_id)) : [];
 }
 
 function build(root: HTMLElement): void {
@@ -108,6 +117,18 @@ function build(root: HTMLElement): void {
       renderOverview();
     };
   });
+  const ranked = document.getElementById('ov-ranked')!;
+  const point = (id: string) => {
+    if (id === lit) return;
+    lit = id;
+    const now = trackers.filter(t => !isOff(t));
+    drawTotal(seriesOf(now), now);
+  };
+  const on = (e: Event) => point((e.target as HTMLElement).closest<HTMLElement>('.ov-item')?.dataset['id'] ?? '');
+  ranked.addEventListener('mouseover', on);
+  ranked.addEventListener('focusin', on);
+  ranked.addEventListener('mouseleave', () => point(''));
+  ranked.addEventListener('focusout', () => point(''));
   document.getElementById('ov-history')!.onclick = () => {
     presetHistory(metric, trackers.filter(t => !isOff(t)).map(t => t.id), 'value');
     go({ page: 'view', view: 'history' });
@@ -131,11 +152,32 @@ function drawTotal(series: FieldSeries[], used: Tracker[]): void {
     return;
   }
   const unit = metricUnit(metric);
+  const who = used.find(t => t.id === lit);
+  const share = who && shareOf(metric, series, who.id, points);
   renderChart(el, {
     series: [{ id: 'total', label: OVERVIEW_METRICS[metric].label, color: '--accent', unit, points,
       ...(unit === 'percent' ? { gapSec: 1.5 * 86400 } : {}) }],
     from: points[0][0], to: resp!.range.to, height: 300, pins: [], tooltip: true, fit: true,
+    ...marks(used, unit === 'percent'),
+    ...(share ? { share: { points: share.points, label: `${nameOf(who)}: ${fmtSignedDelta(unit, share.gain)}${
+      share.part === null ? '' : `, ${share.part < .01 ? 'under 1' : Math.round(share.part * 100)}% of the change`}` } } : {}),
   });
+}
+
+/** Rank changes and outages of every tracker. Uptime shows an outage as its dip. */
+function marks(used: Tracker[], uptime: boolean): { events: ChartEvent[]; bands: ChartBand[]; spaceFlags: true } {
+  const by = new Map(used.map(t => [t.id, t]));
+  const events = (resp!.events ?? []).flatMap((e): ChartEvent[] => {
+    const t = by.get(e.tracker_id);
+    if (!t || e.kind !== 'group_change') return [];
+    return [{
+      at: e.at, label: `${nameOf(t)}: ${(e.detail.split('→')[1] ?? '').trim()}`, detail: '',
+      title: `${nameOf(t)}: ${e.detail}`, kind: groupChangeDirection(groupDefs[t.def_key], e.detail),
+    }];
+  });
+  const bands = uptime ? [] : used.flatMap(t => outageBands(resp!.outages, t.id, resp!.range.to)
+    .map(b => ({ ...b, title: `${nameOf(t)}: ${b.title}`, label: `${nameOf(t)} down` })));
+  return { events, bands, spaceFlags: true };
 }
 
 /** One line of a panel: a tracker, a figure, a bar. The whole line opens it. */

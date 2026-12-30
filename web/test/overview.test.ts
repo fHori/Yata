@@ -1,7 +1,7 @@
 // The overview layout's chart and ranked list (utils/overview.ts).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rankTrackers, totalSeries } from '../src/utils/overview';
+import { rankTrackers, shareOf, totalSeries } from '../src/utils/overview';
 
 const s = (tracker_id: string, field: string, points: [number, number][]) => ({ tracker_id, field, points });
 
@@ -42,4 +42,20 @@ test('changes rank by size, whichever way they went, and skip what did not move'
 test('ratio lists the lowest first', () => {
   const got = rankTrackers('ratio', [s('a', 'ratio', [[0, 1], [1, 4]]), s('b', 'ratio', [[1, 2]])], 1);
   assert.deepEqual(got.map(r => [r.id, r.value]), [['b', 2]]);
+});
+
+test('a share is the total less what that tracker added', () => {
+  const series = [
+    s('a', 'uploaded', [[0, 100], [10, 130]]), s('b', 'uploaded', [[0, 50], [10, 60]]),
+    s('c', 'uploaded', [[0, 9]]),
+  ];
+  const line = totalSeries('uploaded', series, {});
+  assert.deepEqual(shareOf('uploaded', series, 'a', line), { points: [[0, 159], [10, 169]], gain: 30, part: .75 });
+  assert.equal(shareOf('uploaded', series, 'c', line), null); // added nothing
+  assert.equal(shareOf('ratio', series, 'a', line), null);    // ratios don't add up
+});
+
+test('a share says no percentage when others went the other way', () => {
+  const series = [s('a', 'uploaded', [[0, 0], [10, 30]]), s('b', 'uploaded', [[0, 50], [10, 30]])];
+  assert.equal(shareOf('uploaded', series, 'a', totalSeries('uploaded', series, {}))!.part, null);
 });

@@ -92,6 +92,14 @@ export interface ChartBand {
   from: number;  // unix sec
   to: number;
   title: string; // hover text
+  label?: string; // written at its foot, where there is room
+}
+
+/** The part of a line one tracker is behind: shaded between the line and what
+ *  it would be without it. */
+export interface ChartShare {
+  points: [number, number][]; // the line without it, at the line's own times
+  label: string;
 }
 
 export interface ChartOptions {
@@ -104,6 +112,11 @@ export interface ChartOptions {
   events?: ChartEvent[];
   milestones?: ChartMilestone[];
   bands?: ChartBand[];
+  /** Of the first series. */
+  share?: ChartShare;
+  /** Leaves out an event's flag where it would run into the one before; its
+   *  line and hover text stay. For events of many trackers at once. */
+  spaceFlags?: boolean;
   // Floor the y-tick step at 1 — for whole-number metrics (uploads, seeding)
   // in value mode. Rate mode stays fractional (0.5 uploads/day is real).
   integerTicks?: boolean;
@@ -258,7 +271,7 @@ export function renderChart(container: HTMLElement, opts: ChartOptions): void {
   // One too narrow to see is left out rather than widened into a longer outage.
   const bands = (opts.bands ?? []).flatMap(b => {
     const x1 = x(Math.max(b.from, from)), x2 = x(Math.min(b.to, to));
-    return x2 - x1 >= 1 ? [{ x: x1, width: x2 - x1, title: b.title }] : [];
+    return x2 - x1 >= 1 ? [{ x: x1, width: x2 - x1, title: b.title, label: b.label }] : [];
   });
   for (const b of bands) {
     svg.appendChild(svgEl('rect', { x: b.x, width: b.width, y: M.top, height: plotH, class: 'hc-band', opacity: 0.12 }));
@@ -266,6 +279,25 @@ export function renderChart(container: HTMLElement, opts: ChartOptions): void {
 
   // Event / milestone markers are drawn LAST (after the hit layer) so their
   // hover tooltips work — see drawAnnotations() near the end.
+
+  const drawShare = (into: SVGElement, share: ChartShare) => {
+    const line = interactive[0];
+    const inFrame = (v: number) => y(Math.min(yMax, Math.max(yMin, v)));
+    const at = (p: [number, number]) => `${x(p[0]).toFixed(1)},${inFrame(p[1]).toFixed(1)}`;
+    into.appendChild(svgEl('path', {
+      d: `M${line.points.map(at).join(' L')} L${[...share.points].reverse().map(at).join(' L')} Z`,
+      fill: resolveColor(line.color), class: 'hc-share',
+    }));
+    // The label sits in the shading near its end, or under it where that is thin.
+    const px = M.left + plotW - 16;
+    const [a, b] = [line.points, share.points].map(p => inFrame(p[nearestIndex(p, from + (px - 60 - M.left) / plotW * span)][1]));
+    const [upper, lower] = [Math.min(a, b), Math.max(a, b)];
+    const py = lower - upper > 24 ? (upper + lower) / 2 + 4 : Math.min(lower + 18, M.top + plotH - 10);
+    const text = svgEl('text', { x: px, y: py, class: 'hc-share-label' });
+    text.textContent = share.label;
+    shareLabel = text; // over the line, so it goes in after it
+  };
+  let shareLabel: SVGElement | null = null;
 
   // ── Series paths ──────────────────────────────────────────────────────────
   const gradId = `hc-area-${++gradSeq}`;
@@ -276,6 +308,7 @@ export function renderChart(container: HTMLElement, opts: ChartOptions): void {
     grad.appendChild(svgEl('stop', { offset: 1, 'stop-color': c, 'stop-opacity': 0 }));
     svg.appendChild(grad);
   }
+  if (opts.share && opts.share.points.length > 1) drawShare(svg, opts.share);
   for (const s of drawable) {
     const c = resolveColor(s.color);
     // Contiguous runs — one when gapSec is unset (the usual case), several when
@@ -329,6 +362,8 @@ export function renderChart(container: HTMLElement, opts: ChartOptions): void {
       }
     }
   });
+
+  if (shareLabel) svg.appendChild(shareLabel);
 
   // ── Crosshair (updated in place on pointer moves) ─────────────────────────
   const cross = svgEl('line', { x1: 0, x2: 0, y1: M.top, y2: M.top + plotH, class: 'hc-crosshair', visibility: 'hidden' });
@@ -416,13 +451,28 @@ export function renderChart(container: HTMLElement, opts: ChartOptions): void {
   });
 
   // ── Annotations (drawn on TOP of the hit layer so hover tooltips work) ─────
+  // Text at (px, py), unless it would run into what was written there last.
+  const room = (after: number) => (px: number, text: string): number | null => {
+    const w = text.length * 6.6;
+    const at = Math.min(px, M.left + plotW - w);
+    if (at < after) return null;
+    after = at + w + 10;
+    return at;
+  };
   // Each band's foot, along the axis: the part that can be hovered.
-  for (const b of bands) {
+  const bandRoom = room(M.left);
+  for (const b of [...bands].sort((p, q) => p.x - q.x)) {
     const foot = svgEl('rect', { x: b.x, width: b.width, y: M.top + plotH - 4, height: 8, class: 'hc-band-foot', opacity: 0.5 });
     const title = svgEl('title', {});
     title.textContent = b.title;
     foot.appendChild(title);
     svg.appendChild(foot);
+    const at = b.label ? bandRoom(b.x + 4, b.label) : null;
+    if (at !== null) {
+      const text = svgEl('text', { x: at, y: M.top + plotH - 10, class: 'hc-band-label' });
+      text.textContent = b.label!;
+      svg.appendChild(text);
+    }
   }
 
   const dateStr = (t: number) => fmtDay(new Date(t * 1000));
@@ -434,7 +484,8 @@ export function renderChart(container: HTMLElement, opts: ChartOptions): void {
     promotion: 'Promoted', demotion: 'Demoted', neutral: 'Group change',
     up: 'Back online', down: 'Unreachable',
   };
-  for (const ev of opts.events ?? []) {
+  const flagRoom = room(M.left);
+  for (const ev of opts.spaceFlags ? [...opts.events ?? []].sort((p, q) => p.at - q.at) : opts.events ?? []) {
     if (ev.at < from || ev.at > to) continue;
     const ex = x(ev.at);
     const g = svgEl('g', { class: 'hc-event' });
@@ -444,9 +495,13 @@ export function renderChart(container: HTMLElement, opts: ChartOptions): void {
     g.appendChild(svgEl('line', { x1: ex, x2: ex, y1: M.top, y2: M.top + plotH, stroke: eventColor(ev.kind), 'stroke-width': 1, 'stroke-dasharray': '2 3', opacity: 0.85 }));
     // Widen the hover target with an invisible thicker line.
     g.appendChild(svgEl('line', { x1: ex, x2: ex, y1: M.top, y2: M.top + plotH, stroke: 'transparent', 'stroke-width': 8, 'pointer-events': 'stroke' }));
-    const flag = svgEl('text', { x: ex + 3, y: M.top + 9, fill: eventColor(ev.kind), 'font-size': 9, 'font-weight': 700 });
-    flag.textContent = (good(ev.kind) ? '▲ ' : bad(ev.kind) ? '▼ ' : '') + ev.label;
-    g.appendChild(flag);
+    const said = (good(ev.kind) ? '▲ ' : bad(ev.kind) ? '▼ ' : '') + ev.label;
+    const at = opts.spaceFlags ? flagRoom(ex + 3, said) : ex + 3;
+    if (at !== null) {
+      const flag = svgEl('text', { x: at, y: M.top + 9, fill: eventColor(ev.kind), 'font-size': 9, 'font-weight': 700 });
+      flag.textContent = said;
+      g.appendChild(flag);
+    }
     svg.appendChild(g);
   }
 

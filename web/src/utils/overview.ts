@@ -61,6 +61,25 @@ export function totalSeries(metric: string, series: FieldSeries[], seeding: Reco
   }
 }
 
+/** What one tracker added to a total: the total without its change, and how
+ *  much of the whole change is its own (null when that says nothing, as when
+ *  others went the other way). Only for totals that add up. */
+export function shareOf(metric: string, series: FieldSeries[], id: string, line: Points): { points: Points; gain: number; part: number | null } | null {
+  if (!['uploaded', 'downloaded', 'buffer'].includes(metric) || line.length < 2) return null;
+  const own = totalSeries(metric, series.filter(s => s.tracker_id === id), {});
+  if (!own.length) return null;
+  let i = 0;
+  const points = line.map(([t, v]): [number, number] => {
+    while (i + 1 < own.length && own[i + 1][0] <= t) i++;
+    return [t, v - (own[i][1] - own[0][1])];
+  });
+  const end = line.length - 1;
+  const gain = line[end][1] - points[end][1];
+  const all = line[end][1] - line[0][1];
+  const part = all ? gain / all : 0;
+  return gain ? { points, gain, part: part > 0 && part <= 1 ? part : null } : null;
+}
+
 export interface Ranked { id: string; value: number; share: number; unit: SeriesUnit; change: boolean }
 
 /** The trackers that matter most to a total, first the one that does most. */
