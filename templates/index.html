@@ -89,6 +89,9 @@
     </div>
     <div class="topbar-right">
       <span id="last-refresh" style="font-size:12px;color:var(--text3)"></span>
+      <button class="btn btn-ghost btn-icon btn-sm" id="jump-btn" title="Jump to… (/)" aria-label="Jump to a tracker or page" aria-haspopup="dialog" aria-keyshortcuts="/">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16" y2="16"/></svg>
+      </button>
       <a href="https://github.com/Yata-Dash/Yata-Dash" target="_blank" rel="noopener noreferrer"
          class="btn btn-ghost btn-icon btn-sm" title="View on GitHub" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">
         <i class="fa-brands fa-github" style="font-size:15px"></i>
@@ -1352,6 +1355,16 @@
       <button class="btn btn-ghost btn-sm" data-click="resetColPrefs">Reset to Default</button>
       <button class="btn btn-primary" data-click="closeColModal">Done</button>
     </div>
+  </div>
+</div>
+
+<!-- ════ Jump to… (components/jump.ts) ════ -->
+<div class="modal-backdrop jump-backdrop" id="jump-modal">
+  <div class="modal jump" role="dialog" aria-modal="true" aria-label="Jump to" tabindex="-1">
+    <input type="text" id="jump-input" class="jump-input" placeholder="Jump to a tracker or page" role="combobox" aria-expanded="true"
+      aria-controls="jump-list" aria-autocomplete="list" aria-label="Tracker or page" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+    <div class="jump-list" id="jump-list" role="listbox" aria-label="Results"></div>
+    <div class="jump-status" id="jump-status" role="status"></div>
   </div>
 </div>
 

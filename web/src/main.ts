@@ -25,6 +25,7 @@ import { initTargetsPopover, openTargetsPopover, closeTargetsPopover } from './c
 import { loadColPrefs, resetColPrefs, setScrapeStatus, scrapeStatus } from './state';
 import { errLabel } from './utils/format';
 import { importOptOutMessage } from './utils/optout';
+import { initJump } from './components/jump';
 import * as trackersTab from './components/trackersTab';
 import * as logsTab from './components/logs';
 import * as alertsTab from './components/alertsTab';
@@ -1179,6 +1180,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ends on the backdrop must NOT close it.
   wireOverlayClose(document.getElementById('col-modal'), closeColModal);
   wireOverlayClose(document.getElementById('update-modal'), closeUpdateDialog);
+  initJump({ refresh: id => { void refreshSingle(id); }, opened: trackerLinkOpened });
 
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;

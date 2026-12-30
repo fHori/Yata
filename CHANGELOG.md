@@ -10,6 +10,7 @@ All notable changes to Yata, newest first. Versions are date-based builds:
 
 - **API: how your rank looks on its tracker**: its colour, icon and sparkle, as `group_style` in `/api/summary` and `style` for your rank and your goal's in `/api/standing`. What `/api/standing` sends now stays as it is: from here on it only gains fields.
 - **DataScene**: a definition for datascene.xyz, API only and approved by its staff.
+- **Jump to a tracker or page**: press `/`, or the magnifier in the header, and type. Once one tracker is left you can also refresh it, open its site, or see it in History.
 
 ### Changed
 
