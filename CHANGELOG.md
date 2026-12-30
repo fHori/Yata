@@ -11,6 +11,7 @@ All notable changes to Yata, newest first. Versions are date-based builds:
 - **API: how your rank looks on its tracker**: its colour, icon and sparkle, as `group_style` in `/api/summary` and `style` for your rank and your goal's in `/api/standing`. What `/api/standing` sends now stays as it is: from here on it only gains fields.
 - **DataScene**: a definition for datascene.xyz, API only and approved by its staff.
 - **An Overview layout**, in Settings → Display, for any theme: pick a total to chart it, with the trackers behind it, the next ranks and what needs attention beneath. Trackers are rows that open, and a tracker's page has one large chart. History lists the trackers beside the chart and lights up the one you point at, and Pathways shows the picked path in full beside the others. *Cards* is the layout you have now.
+- **Raven, a black and white theme.**
 
 ### Changed
 

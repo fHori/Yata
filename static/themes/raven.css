@@ -1,0 +1,95 @@
+/* Theme: Raven */
+/* id: raven */
+/* swatches: #000000 #171717 #ededed #71717a */
+
+/* Black and white. Colour means status only: green, amber and red for good,
+   caution and bad. Made for the overview layout, and works with either. */
+
+[data-theme="raven"] {
+  color-scheme: dark;
+
+  --bg: #000;
+  --surface: #0a0a0a;
+  --surface2: #111;
+  --surface3: #171717;
+  --bg2: var(--surface);
+  --border: #1f1f1f;
+  --border2: #333;
+  --border-alpha: rgba(255, 255, 255, .12);
+
+  --text: #ededed;
+  --text2: #a1a1aa;
+  --text3: #888;            /* #666 is too dark to read on these surfaces */
+
+  --accent: #ededed;
+  --accent-h: #e5e5e5;
+  --accent-glow: transparent;
+  --accent-bg-sm: rgba(255, 255, 255, .06);
+  --accent-bg-md: rgba(255, 255, 255, .09);
+  --accent-border: #333;
+  --accent-border-sm: #333;
+  --accent-border-md: #444;
+
+  --green: #22c55e;
+  --red: #ef4444;
+  --amber: #f59e0b;
+  --yellow: #f59e0b;
+
+  /* Lines of a chart that compares trackers. Figures are neutral, below. */
+  --blue: #52a8ff;
+  --teal: #2dd4bf;
+  --purple: #bf7af0;
+  --orange: #ff990a;
+  --pink: #f75f8f;
+
+  --error-bg: rgba(239, 68, 68, .06);
+  --error-border: rgba(239, 68, 68, .20);
+  --error-bg-md: rgba(239, 68, 68, .10);
+  --error-bg-lg: rgba(239, 68, 68, .16);
+  --error-border-md: rgba(239, 68, 68, .28);
+  --error-border-lg: rgba(239, 68, 68, .40);
+  --amber-bg: rgba(245, 158, 11, .10);
+  --amber-border: rgba(245, 158, 11, .20);
+  --blue-bg: transparent;
+  --blue-border: #333;
+
+  --topbar-bg: #000;
+  --shadow: none;
+  --overlay-bg: rgba(0, 0, 0, .80);
+  --overlay-bg-sm: rgba(0, 0, 0, .70);
+  --table-hover: #111;
+  --btn-primary-text: #000;
+  --toggle-thumb: #000;
+  --radius: 8px;
+  --radius-sm: 6px;
+
+  --qui-dl-color: var(--text);
+  --qui-ul-color: var(--text);
+  --qui-size-color: var(--text);
+
+  /* Figures are white, whatever they measure. */
+  :is(.stat-item, .exp-stat-list, .prof-val, .tracker-table, .qui-bar, .stat-cards-row, .cap-row, .progress-fill) {
+    --blue: var(--text); --teal: var(--text); --purple: var(--text); --orange: var(--text); --pink: var(--text);
+  }
+  :is(.stat-value, .exp-stat-value, .prof-val, .tracker-table .td-mono, .sc-value, .qui-bar, .progress-fill) {
+    --green: var(--text); --amber: var(--text);
+  }
+  .qui-bar :is(.qui-speed-label, .qui-meta-label, .qui-count-label)[style] { color: var(--text2) !important; }
+  :is(.target-eta, .targets-eta:not(.targets-eta--ready), .pw-eta, .pw-req-eta) { --amber: var(--text2); }
+
+  /* Rank colours and icons come from each tracker's definition, inline. */
+  :is(.badge-group-styled, .username-inner, .targets-group-badge, .target-group-hint-name)[style*="color"] { color: var(--text) !important; }
+  .badge-group-styled { background: var(--surface3) !important; border-color: var(--border) !important; }
+  .card-perk-icons :is(i, svg) { color: var(--text3) !important; }
+  :is(.tracker-favicon, .detail-favicon, .group-sparkle::after) { filter: grayscale(1); }
+  .stat-card { --card-accent: var(--text) !important; }
+  :is(.badge-membership, .card-profile-link) { color: var(--text2); }
+  .sc-spark { filter: grayscale(1) brightness(1.6); }
+
+  .stat-src { --blue: #52a8ff; --amber: #f59e0b; } /* where a figure came from */
+  .pw-est-badge { background: none; border-color: var(--border2); color: var(--text2); }
+
+  .toggle-track:not(.on), .col-item-toggle:not(.on) { --toggle-thumb: #888; }
+  .alerts-count { color: #000; }
+  :is(.sdot, .progress-fill, .toggle-thumb) { box-shadow: none; }
+}
