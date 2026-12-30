@@ -1186,9 +1186,11 @@ document.addEventListener('DOMContentLoaded', () => {
     panel.escapeForm(); closeColModal(); closeTargetsPopover();
   });
 
-  // Re-render sparklines whenever a theme is applied so they pick up the new CSS variable values
+  // Redraw sparklines and charts whenever a theme is applied: their colours are read when drawn
   document.addEventListener('themechange', () => {
     renderAggCards(state.trackers, state.statsCache, state.historyData);
+    historyView.redrawHistory();
+    detail.redrawDetail();
   });
 
   // Same on resize. A sparkline's viewBox is measured from its box at draw

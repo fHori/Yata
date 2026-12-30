@@ -255,3 +255,14 @@ test('a change is always signed, in its own unit', () => {
   assert.equal(fmtSignedDelta('ratio', 0.125), '+0.13');
   assert.equal(fmtSignedDelta('count', -1234), '-1,234');
 });
+
+test('a size axis is stepped in the unit it is labelled in', async () => {
+  const { renderChart } = await import('../src/components/chart.ts');
+  const box = doc.createElement('div');
+  renderChart(box, {
+    series: [{ id: 'a', label: 'A', color: '#fff', unit: 'GiB', points: [[0, 0], [100, 12 * 1024]] }],
+    from: 0, to: 100, pins: [],
+  });
+  const labels = [...box.querySelectorAll('text')].map(e => e.textContent!).filter(x => /[GTP]$/.test(x));
+  assert.deepEqual(labels, ['5T', '10T']);
+});

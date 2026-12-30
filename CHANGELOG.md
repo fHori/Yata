@@ -33,6 +33,9 @@ All notable changes to Yata, newest first. Versions are date-based builds:
 - **The refresh button turns amber while Yata can't be reached**, also on phones, which have no room for "last refresh failed".
 - **The notice of a new version, or of new definitions, goes once you have them.** It stayed in the notification centre, still saying they were available.
 - **RetroFlix after its redesign**: its new classes and what each needs are in, bonus points and snatches are read again, and seeding count, seed size, tokens and unread notifications are new. If it stopped connecting, make a new API token with `profile.full` ticked.
+- **The chosen range and mode over charts can be read in themes with a pale accent**, such as Noir and Ghost. They were white on near-white.
+- **Charts take the theme's colours when the page opens on one**: opening History or a tracker's page directly could leave them in the default theme's.
+- **Size charts have round labels**, 10T instead of 9.8T, and lines start at the axis.
 
 ## [Beta-20261224]
 

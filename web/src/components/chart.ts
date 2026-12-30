@@ -209,9 +209,12 @@ export function renderChart(container: HTMLElement, opts: ChartOptions): void {
   // Durations get whole-unit ticks labelled to match the target line (and the
   // rest of the app's duration setting); everything else uses nice 1/2/5 ticks,
   // integer-stepped for whole-number metrics.
+  // Sizes are stepped in the unit they are labelled in: 40T, not 39.1T.
+  const top = Math.max(Math.abs(yMin), Math.abs(yMax));
+  const step = unit !== 'GiB' ? 1 : top >= 1024 ** 2 ? 1024 ** 2 : top >= 1024 ? 1024 : 1;
   const yticks = unit === 'seconds'
     ? durationTicks(yMin, yMax)
-    : niceTicks(yMin, yMax, 5, opts.integerTicks ? 1 : 0);
+    : niceTicks(yMin / step, yMax / step, 5, opts.integerTicks ? 1 : 0).map(v => v * step);
   for (const v of yticks) {
     svg.appendChild(svgEl('line', {
       x1: M.left, x2: M.left + plotW, y1: y(v), y2: y(v),

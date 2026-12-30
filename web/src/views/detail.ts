@@ -781,7 +781,7 @@ function drawCharts(): void {
     const refLines = isRate ? [] : targetRefLinesFor(t, m, groupDefs);
     // Clamp the window to the data (mirrors History's effectiveWindow).
     let to = lastResp.range.to;
-    const from = Math.max(lastResp.range.from, points[0][0]);
+    const from = points[0][0]; // a day's point can be stamped just before the range
     const series: ChartSeries[] = [{
       id: t.id, label: metricLabel(field) + (isRate ? ' per day' : ''), color: '--accent', unit, points,
       // Uptime's missing days are days nobody measured — break, don't join.

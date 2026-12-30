@@ -510,7 +510,8 @@ function effectiveWindow(): { from: number; to: number } {
   for (const s of chartSeries()) {
     if (s.points.length && s.points[0][0] < oldest) oldest = s.points[0][0];
   }
-  if (isFinite(oldest) && oldest > from) from = oldest;
+  // Or just before it: a day's point can be stamped at the start of that day.
+  if (isFinite(oldest)) from = oldest;
   return { from, to };
 }
 
